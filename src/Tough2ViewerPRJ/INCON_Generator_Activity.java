@@ -1,0 +1,58 @@
+/*
+ * To change this template, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package Tough2ViewerPRJ;
+
+
+import java.util.List;
+import javax.swing.JProgressBar;
+import javax.swing.SwingWorker;
+
+/**
+ *
+ * @author stebond
+ */
+class INCON_Generator_Activity extends SwingWorker<Void, Integer> {
+
+    /**
+     * Constructs the simulated activity that increments a counter from 0 to a
+     * given target.
+     *
+     * @param t the target value of the counter.
+     */
+    public INCON_Generator_Activity(int t, JProgressBar progressBar) {
+        
+        myprogressBar = progressBar;
+        myprogressBar.setMaximum(100);
+        myprogressBar.setMinimum(0);
+        myprogressBar.setStringPainted(true);
+
+    }
+
+    protected Void doInBackground() throws Exception {
+        try {
+
+            Thread.sleep(100);
+            Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.UpdatePreview(myprogressBar);
+            
+
+        } catch (InterruptedException e) {
+        }
+        return null;
+    }
+
+    protected void process(List<Integer> chunks) {
+        for (Integer chunk : chunks) {
+            //textArea.append(chunk + "\n");
+            myprogressBar.setValue(chunk);
+        }
+    }
+
+    protected void done() {
+
+        myprogressBar.setValue(100);
+    }
+    
+    private JProgressBar myprogressBar;
+}

@@ -1,0 +1,14 @@
+copy iTough2Viewer.ini .\dist\bundles\Tough2Viewer\app\iTough2Viewer.ini
+copy License.txt .\dist\bundles\Tough2Viewer\app\License.txt
+copy modflow.ini .\dist\bundles\Tough2Viewer\app\modflow.ini
+copy path.ini .\dist\bundles\Tough2Viewer\app\path.ini
+copy phase_diagrams.dat .\dist\bundles\Tough2Viewer\app\phase_diagrams.dat
+copy splash.jpg .\dist\bundles\Tough2Viewer\app\splash.jpg
+copy voro_pp.ini .\dist\bundles\Tough2Viewer\app\voro_pp.ini
+copy tough2viewer.ini .\dist\bundles\Tough2Viewer\app\tough2viewer.ini
+copy buildnumber.dat .\dist\bundles\Tough2Viewer\app\buildnumber.dat
+copy .\lib_java3d\j3dcore-ogl.dll .\dist\bundles\Tough2Viewer\runtime\bin\j3dcore-ogl.dll
+copy .\lib_java3d\j3dcore.jar .\dist\bundles\Tough2Viewer\runtime\lib\ext\j3dcore.jar
+copy .\lib_java3d\j3dutils.jar .\dist\bundles\Tough2Viewer\runtime\lib\ext\j3dutils.jar
+copy .\lib_java3d\vecmath.jar .\dist\bundles\Tough2Viewer\runtime\lib\ext\vecmath.jar
+copy color_maps.xml .\dist\bundles\Tough2Viewer\app\color_maps.xml

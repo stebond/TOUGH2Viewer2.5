@@ -1,0 +1,1 @@
+copy buildnumber.dat .\dist\buildnumber.dat

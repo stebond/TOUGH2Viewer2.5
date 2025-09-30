@@ -1,0 +1,9 @@
+***********************************************************************
+**                     VORO2MESH 1.2 - 2019                          **
+**                   S. Bondua', V. Bortolotti                       **
+**             DICAM - University of Bologna,  Italy                 **
+** A tool for computing voronoi tessellatione for TOUGH2 simulations **
+***********************************************************************
+config.hh->tolerance=1e-06
+
+Starting read data voro.par file...
