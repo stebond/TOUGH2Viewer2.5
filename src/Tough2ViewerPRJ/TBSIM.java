@@ -13,6 +13,10 @@ import java.util.List;
 import java.util.Random;
 import org.apache.commons.math3.special.BesselJ;
 import org.apache.commons.math3.special.Gamma;
+import org.apache.commons.math3.random.MersenneTwister;
+import org.apache.commons.math3.random.RandomGenerator;
+import org.apache.commons.math3.distribution.NormalDistribution;
+import org.apache.commons.math3.distribution.GammaDistribution;
 
 /**
  *
@@ -24,8 +28,8 @@ public class TBSIM {
     double y0=0.0;
     double z0=0.0;
 
-    int nx = 150;
-    int ny = 150;
+    int nx = 140;
+    int ny = 160;
     int nz = 1;
     double dx = 1.0;
     double dy = 1.0;
@@ -46,9 +50,9 @@ public class TBSIM {
     double ang1 = 0;
     double ang2 = 0;
     double ang3 = 0;
-    double[][] model = {{it, a1, a2, a3, ang1, ang2, ang3}};
-    double cc[] = {0.9};
-    double b[] = {0.5};
+    double[][] model = {{it, a1, a2, a3, ang1, ang2, ang3},{2,a1, a2, a3, ang1, ang2, ang3}};
+    double cc[] = {0.7,0.2};
+    double b[] = {1.0,0.5};
     double nugget = 0.1;
 
     // Simulation parameters
@@ -63,7 +67,7 @@ public class TBSIM {
     int octant = 0;
     int ndata = 0;
     double[][] simucoord;
-    double[][] datacoord=new double[1][3];
+    double[][] datacoord;
     double[] ydata;
     double[][] tableZY;
 
@@ -73,6 +77,16 @@ public class TBSIM {
     String header="";
     double eps=1.0e-25;
     
+    //this is used for the RADN (equal distribution
+    private RandomGenerator RANDgenerator;
+    
+    //these two are used for the RANDN_matlab function (gaussian distribution!)
+    private RandomGenerator RANDNgenerator;
+    private NormalDistribution RANDNnormal;
+    //SEARCH VARIABLES
+    private int nxsup, nysup, nzsup;
+    private double xmnsup, ymnsup, zmnsup, xsizsup, ysizsup, zsizsup;
+    private int[] ixsbtosr, iysbtosr, izsbtosr, nisb;
     
     
     public void test()
@@ -84,6 +98,27 @@ public class TBSIM {
 
         // Grid parameters
         // Run the turning bands algorithm (placeholder)
+        runTurningBandsSimulation();
+    }
+    public void test2()
+    {
+        //--------------------------------------------------------------------------------------------------------
+        // CONDITIONAL SIMULATIONS
+        // TESTING THE REPRODUCTION OF THE VARIOGRAM
+        //--------------------------------------------------------------------------------------------------------
+
+        // Grid parameters
+        // Run the turning bands algorithm (placeholder)
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         runTurningBandsSimulation();
     }
     private double[][] gridgenerator(double[] block)
@@ -218,17 +253,18 @@ public class TBSIM {
             tableZY = trimmedTable;
         }
         
-    for (int i = 0; i < nst; i++) {
+        for (int i = 0; i < nst; i++) {
             double modelType = model[i][0];
             double param = b[i];
 
-            if (modelType == 3) { // Gamma model
+            if (modelType == 3)
+            { // Gamma model
                 if (param <= 0) {
                     throw new IllegalArgumentException("The parameter of the gamma model must be positive");
                 }
-
             } else if (modelType == 4) { // Stable model
-                if (param > 2) {
+                if (param > 2)
+                {
                     throw new IllegalArgumentException("The parameter of the stable model must be less than 2");
                 } else if (param <= 0) {
                     throw new IllegalArgumentException("The parameter of the stable model must be positive");
@@ -239,14 +275,12 @@ public class TBSIM {
                 } else if (param > 1) {
                     model[i][0] = 4.5; // Spectral method
                 }
-
             } else if (modelType == 8) { // Bessel-J model
                 if (param < 0.5) {
                     throw new IllegalArgumentException("The parameter of the Bessel-J model must be greater than 0.5");
                 } else if (param == 0.5) {
                     model[i][0] = 7; // Cardinal sine model
                 }
-
             } else if (modelType == 9) { // Bessel-K model
                 if (param <= 0) {
                     throw new IllegalArgumentException("The parameter of the Bessel-K model must be positive");
@@ -255,15 +289,12 @@ public class TBSIM {
                 } else if (param > 0.5) {
                     model[i][0] = 9.5; // Spectral method
                 }
-
             } else if (modelType == 10) { // Generalized Cauchy model
                 if (param <= 0) {
                     throw new IllegalArgumentException("The parameter of the generalized Cauchy model must be positive");
                 }
-
             } else if (modelType == 12) { // Linear model
                 order[i] = 0;
-
             } else if (modelType == 13) { // Power model
                 if (param <= 0) {
                     throw new IllegalArgumentException("The exponent of the power model must be positive");
@@ -274,7 +305,6 @@ public class TBSIM {
                     model[i][0] = 13.5;
                 }
                 order[i] = (int) Math.ceil(param / 2) - 1;
-
             } else if (modelType == 14) { // Mixed power model
                 if (param <= 0) {
                     throw new IllegalArgumentException("The exponent of the mixed power model must be positive");
@@ -283,7 +313,6 @@ public class TBSIM {
                     throw new IllegalArgumentException("The exponent of the mixed power model must be less than 2");
                 }
                 order[i] = 0;
-
             } else if (modelType == 15) { // Spline model
                 if (param < 0) {
                     throw new IllegalArgumentException("The exponent of the spline model must be positive");
@@ -297,16 +326,16 @@ public class TBSIM {
 
         // Calcola il massimo ordine
         int maxOrder = Arrays.stream(order).max().orElse(-1);
-
-        if (simucoord != null && simucoord.length > 0) {
+        if (simucoord != null && simucoord.length > 0)
+        {
             double[] minsimucoord = new double[3];
             double[] maxsimucoord = new double[3];
-
-            if (simucoord.length > 1) {
+            if (simucoord.length > 1)
+            {
                 Arrays.fill(minsimucoord, Double.POSITIVE_INFINITY);
                 Arrays.fill(maxsimucoord, Double.NEGATIVE_INFINITY);
-
-                for (double[] coord : simucoord){
+                for (double[] coord : simucoord)
+                {
                     for (int i = 0; i < 3; i++){
                         minsimucoord[i] = Math.min(minsimucoord[i], coord[i]);
                         maxsimucoord[i] = Math.max(maxsimucoord[i], coord[i]);
@@ -316,11 +345,9 @@ public class TBSIM {
                 minsimucoord = simucoord[0];
                 maxsimucoord = simucoord[0];
             }
-
             x0 = minsimucoord[0];
             y0 = minsimucoord[1];
             z0 = minsimucoord[2];
-
             if (maxsimucoord[0] > minsimucoord[0] + eps) {
                 nx = 100;
                 dx = (maxsimucoord[0] - minsimucoord[0]) / (nx - 1);
@@ -328,7 +355,6 @@ public class TBSIM {
                 nx = 1;
                 dx = 1;
             }
-
             if (maxsimucoord[1] > minsimucoord[1] + eps) {
                 ny = 100;
                 dy = (maxsimucoord[1] - minsimucoord[1]) / (ny - 1);
@@ -336,7 +362,6 @@ public class TBSIM {
                 ny = 1;
                 dy = 1;
             }
-
             if (maxsimucoord[2] > minsimucoord[2] + eps) {
                 nz = 100;
                 dz = (maxsimucoord[2] - minsimucoord[2]) / (nz - 1);
@@ -344,38 +369,34 @@ public class TBSIM {
                 nz = 1;
                 dz = 1;
             }
-
             // Stampa dei parametri
             System.out.println("x0 = " + x0 + ", dx = " + dx + ", nx = " + nx);
             System.out.println("y0 = " + y0 + ", dy = " + dy + ", ny = " + ny);
             System.out.println("z0 = " + z0 + ", dz = " + dz + ", nz = " + nz);
         }
-    
-        int m0 = datacoord.length;
-
+        int m0 = 0;
+        if(datacoord!=null)m0=datacoord.length;
         if (m0 > 0) {
             ArrayList<double[]> filteredCoord = new ArrayList<>();
             ArrayList<Double> filteredYdata = new ArrayList<>();
-
             for (int i = 0; i < ydata.length; i++) {
                 if (ydata[i] > limits[0] && ydata[i] < limits[1]) {
                     filteredCoord.add(datacoord[i]);
                     filteredYdata.add(ydata[i]);
                 }
             }
-
             // Conversione in array
             datacoord = filteredCoord.toArray(new double[0][]);
             ydata = filteredYdata.stream().mapToDouble(Double::doubleValue).toArray();
         }
-
         // Stampa risultati
         System.out.println("datacoord = " + Arrays.deepToString(datacoord));
         System.out.println("ydata = " + Arrays.toString(ydata));
         //remove data outside limits..
         // Filtered results
-        
-        if (datacoord.length > 0) {
+        m0=0;
+        if(datacoord!=null)m0=datacoord.length;
+        if (m0 > 0) {
             List<double[]> filteredDatacoord = new ArrayList<>();
             List<Double> filteredYdata = new ArrayList<>();
             for (int i = 0; i < ydata.length; i++) {
@@ -388,8 +409,10 @@ public class TBSIM {
             datacoord = filteredDatacoord.toArray(new double[0][]);
             ydata = filteredYdata.stream().mapToDouble(Double::doubleValue).toArray();
         }
-        
- if (datacoord.length > 0) {
+        m0=0;
+        double[][] searchRotationMatrix=new double[3][3];
+        if(datacoord!=null)m0=datacoord.length;
+        if (m0 > 0) {
             flag *= 2;
             // Rotation-reduction matrix
             double[][] dummy_model=new double[1][7];
@@ -400,7 +423,7 @@ public class TBSIM {
             dummy_model[1][4]=angles[0];
             dummy_model[1][5]=angles[1];
             dummy_model[1][6]=angles[2];
-            double[][] searchRotationMatrix = setrot(dummy_model, 1);
+            searchRotationMatrix = setrot(dummy_model, 1);
             // Apply rotation to data coordinates
             double[][] tmp = multiplyMatrix(datacoord, searchRotationMatrix);
             // Define extremal points of the simulation grid
@@ -417,7 +440,6 @@ public class TBSIM {
 
             // Rotate extremal points
             double[][] rotatedX = multiplyMatrix(x, searchRotationMatrix);
-
             // Find min and max for each dimension
             double minx = minColumn(rotatedX, 0);
             double maxx = maxColumn(rotatedX, 0);
@@ -425,16 +447,13 @@ public class TBSIM {
             double maxy = maxColumn(rotatedX, 1);
             double minz = minColumn(rotatedX, 2);
             double maxz = maxColumn(rotatedX, 2);
-
             // Filter out data outside the bounds
             List<double[]> filteredDatacoord = new ArrayList<>();
             List<Double> filteredYdata = new ArrayList<>();
-
             for (int i = 0; i < tmp.length; i++) {
                 double xVal = tmp[i][0];
                 double yVal = tmp[i][1];
                 double zVal = tmp[i][2];
-
                 if (xVal >= minx - 1 && xVal <= maxx + 1 &&
                     yVal >= miny - 1 && yVal <= maxy + 1 &&
                     zVal >= minz - 1 && zVal <= maxz + 1) {
@@ -442,46 +461,53 @@ public class TBSIM {
                     filteredYdata.add(ydata[i]);
                 }
             }
-
             // Convert back to arrays if needed
             datacoord = filteredDatacoord.toArray(new double[0][]);
             ydata = filteredYdata.stream().mapToDouble(Double::doubleValue).toArray();
         }
-    
+   
         // Generate seed_vdc
-        Random rand = new Random(seed);
+        
+        RANDNgenerator = new MersenneTwister(seed);
+        RANDNnormal = new NormalDistribution(RANDNgenerator, 0.0, 1.0);
+        //% Create seed numbers
+        //%--------------------
+        //
+        //rand('state',seed);
+        //randn('state',seed);
+        //seed_vdc = ceil(1e7*rand(1,nst));
+        //seed_line = ceil(1e7*rand(nst*nrealiz,max(nlines)));
+        RANDgenerator = new MersenneTwister(seed);
+        RANDNgenerator = new MersenneTwister(seed);
+        RANDNnormal = new NormalDistribution(RANDNgenerator, 0.0, 1.0);
+        //Random rand = new Random(seed);
         int[] seed_vdc = new int[nst];
         for (int i = 0; i < nst; i++) {
-            seed_vdc[i] = (int) Math.ceil(1e7 * rand.nextDouble());
+            seed_vdc[i] = (int) Math.ceil(1.0e7 * RANDgenerator.nextDouble());
         }
         // Generate seed_line
         int[][] seed_line = new int[nst * nrealiz][findMaxArray(nlines)];
         for (int i = 0; i < nst * nrealiz; i++) {
             for (int j = 0; j < findMaxArray(nlines); j++) {
-                seed_line[i][j] = (int) Math.ceil(1e7 * rand.nextDouble());
+                seed_line[i][j] = (int) Math.ceil(1e7 * RANDgenerator.nextDouble());
             }
         }
         double minx, miny, minz, maxx, maxy, maxz;
+        m0=0;
+        if(datacoord!=null)m0=datacoord.length;
         if (m0 > 0) {
-            
-            
-
             double[] xData = Arrays.stream(datacoord).mapToDouble(row -> row[0]).toArray();
             double[] yData = Arrays.stream(datacoord).mapToDouble(row -> row[1]).toArray();
             double[] zData = Arrays.stream(datacoord).mapToDouble(row -> row[2]).toArray();
-
             xData = append(xData, x0 - block[0] / 2);
             yData = append(yData, y0 - block[1] / 2);
             zData = append(zData, z0 - block[2] / 2);
-
             minx = Arrays.stream(xData).min().getAsDouble();
             miny = Arrays.stream(yData).min().getAsDouble();
             minz = Arrays.stream(zData).min().getAsDouble();
-
             xData = append(xData, x0 + (nx - 1) * dx + block[0] / 2);
             yData = append(yData, y0 + (ny - 1) * dy + block[1] / 2);
             zData = append(zData, z0 + (nz - 1) * dz + block[2] / 2);
-
             maxx = Arrays.stream(xData).max().getAsDouble();
             maxy = Arrays.stream(yData).max().getAsDouble();
             maxz = Arrays.stream(zData).max().getAsDouble();
@@ -494,23 +520,22 @@ public class TBSIM {
             maxy = y0 + (ny - 1) * dy + block[1] / 2;
             maxz = z0 + (nz - 1) * dz + block[2] / 2;
         }
-
         double[][] extremeCoord = {
             {minx, miny, minz}, {minx, miny, maxz},
             {minx, maxy, minz}, {minx, maxy, maxz},
             {maxx, miny, minz}, {maxx, miny, maxz},
             {maxx, maxy, minz}, {maxx, maxy, maxz}
         };
-       
-        
-
         // Initialization
         double[][][] all_lines = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][3][nst];
         double[][] all_offset = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
-        double[][] valid_lines = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
+        double[][] all_r = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
+        double[][] all_phi = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
+        double[][] all_theta = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
+        
+        int[][] valid_lines = new int[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
         double[] total_nugget = new double[nrealiz];
         Arrays.fill(total_nugget, nugget);
-
         double[][][] model_rotationmatrix = new double[3][3][nst];
         double[] sigma = new double[nst];
         for (int i = 0; i < nst; i++) {
@@ -518,62 +543,491 @@ public class TBSIM {
             double[][] V = vdc(nlines[i], nrealiz, seed_vdc[i]);
             double[][] R = setrot(model, i);
             model_rotationmatrix[i] = R;
-
             double[][] lines = multiplyMatrix(V, transpose(R));
             for (int j = 0; j < lines.length; j++) {
                 all_lines[j][0][i] = lines[j][0];
                 all_lines[j][1][i] = lines[j][1];
                 all_lines[j][2][i] = lines[j][2];
             }
-
             // Spherical covariance model?
             if (model[i][0]== 1) {
                 double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
                 sigma[i] = 2 * Math.sqrt(3 * cc[i] / nlines[i]);
-
-                for (int j = 0; j < x[0].length; j++) {
-                    double minVal = 0.0;//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
-                    all_offset[j][i] = minVal - rand.nextDouble();
+                for (int j = 0; j < x.length; j++) {
+                    double minVal = findMinArray(x[j]);
+                    all_offset[j][i] = minVal - RANDgenerator.nextDouble();
                 }
-
+                
                 double[] interval_number = new double[x[0].length];
                 for (int j = 0; j < x[0].length; j++) {
-                    double minVal =0.0;//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
-                    double maxVal =0.0;// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
+                    double minVal =minColumn(x,j);//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
+                    double maxVal =maxColumn(x,j);// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
                     interval_number[j] = maxVal - minVal;
                 }
-
                 for (int j = 0; j < interval_number.length; j++) {
-                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1.0 : 0.0;
+                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1 : 0;
                 }
-
                 int invalidCount = 0;
                 for (int j = 0; j < valid_lines.length; j++) {
                     if (valid_lines[j][i] == 0.0) invalidCount++;
                 }
-
+                for (int r = 0; r < total_nugget.length; r++) {
+                    total_nugget[r] += invalidCount * cc[i] / nlines[i];
+                }
+            // Exponential covariance model?
+            // ------------------------------
+            } else if (model[i][0] == 2) {
+                int size = nlines[i] * nrealiz;                
+                // v = randn(6, size)
+                double[][] v = randn_matlab(6, size); 
+                // w = 3 * rand(1, size)
+                double[] w = ScalarArray(3.0,rand_matlab(1, size)[0]); // assuming rand returns double[][]
+                // v[4][j] = v[4][j] * (w[j] > 1)
+                // v[5][j] = v[5][j] * (w[j] > 1)
+                for (int j = 0; j < size; j++) {
+                if (w[j] <= 1) {
+                    v[4][j] = 0.0;
+                    v[5][j] = 0.0;
+                    }
+                }
+                // G = 0.5 * sum(v.^2)' * ones(1,3)
+                double[] G = new double[size];
+                for (int j = 0; j < size; j++) {
+                double sumSq = 0.0;
+                for (int k = 0; k < 6; k++) {
+                    sumSq += v[k][j] * v[k][j];
+                    }
+                    G[j] = 0.5 * sumSq;
+                }
+                // lines = lines ./ G
+                for (int j = 0; j < lines.length; j++) {
+                    for (int k = 0; k < lines[0].length; k++) {
+                        lines[j][k] /= G[j];
+                    }
+                }
+//              x = extreme_coord*lines';
+//              sigma(i) = 2*sqrt(3*cc(i)./nlines(i));
+                double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
+                sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
+                //all_lines(1:nrealiz*nlines(i),:,i) = lines;
+                for (int row = 0; row < size; row++) {
+                    for (int col = 0; col < 3; col++) {
+                        all_lines[row][col][i] = lines[row][col];
+                    }
+                }
+//              all_offset(1:nrealiz*nlines(i),i) = min(x)' - rand(nrealiz*nlines(i),1);
+                 for (int j = 0; j < x.length; j++) {
+                    double minVal = findMinArray(x[j]);
+                    all_offset[j][i] = minVal - RANDgenerator.nextDouble();
+                }
+        //    % Identify the lines for which the scale factor is too small
+        //    % The simulation along these lines will be replaced by a nugget effect
+        //    interval_number = max(x)'-min(x)';
+        //    nottoosmall = (interval_number < max_intervalnumber);
+        //    valid_lines(1:nrealiz*nlines(i),i) = nottoosmall;
+        //    invalid_lines = reshape(1-nottoosmall,nlines(i),nrealiz);
+        //    total_nugget = total_nugget + sum(invalid_lines)*cc(i)./nlines(i);
+                double[] interval_number = new double[x[0].length];
+                for (int j = 0; j < x[0].length; j++) {
+                    double minVal =minColumn(x,j);//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
+                    double maxVal =maxColumn(x,j);// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
+                    interval_number[j] = maxVal - minVal;
+                }
+                for (int j = 0; j < interval_number.length; j++) {
+                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1 : 0;
+                }
+                int invalidCount = 0;
+                for (int j = 0; j < valid_lines.length; j++) {
+                    if (valid_lines[j][i] == 0.0) invalidCount++;
+                }
+                for (int r = 0; r < total_nugget.length; r++) {
+                    total_nugget[r] += invalidCount * cc[i] / nlines[i];
+                }
+                
+            }else if (model[i][0] == 3) {
+//                % Gamma covariance model?
+//                %------------------------
+                
+                int size = nlines[i] * nrealiz;                
+                // v = randn(6, size)
+                double[][] v = randn_matlab(6, size); 
+                // w = 3 * rand(1, size)
+                double[] w = ScalarArray(3.0,rand_matlab(1, size)[0]); // assuming rand returns double[][]
+                // v[4][j] = v[4][j] * (w[j] > 1)
+                // v[5][j] = v[5][j] * (w[j] > 1)
+                for (int j = 0; j < size; j++) {
+                if (w[j] <= 1) {
+                    v[4][j] = 0.0;
+                    v[5][j] = 0.0;
+                    }
+                }
+                //G = 0.5*(sum(v.^2)'./gamrnd(b(i),1,nlines(i)*nrealiz,1)) * ones(1,3);  
+                // G = 0.5 * sum(v.^2)' * ones(1,3)
+                double[] G = new double[size];
+                for (int j = 0; j < size; j++) {
+                double sumSq = 0.0;
+                for (int k = 0; k < 6; k++) {
+                    sumSq += v[k][j] * v[k][j];
+                    }
+                    G[j] = 0.5 * sumSq;
+                }
+                double[][] tmp=multiply(gamrnd_matlab((b[i]),1,nlines[i]*nrealiz,1),ones_matlab(1,3));
+                // lines = lines ./ G
+                for (int j = 0; j < lines.length; j++) {
+                    for (int k = 0; k < lines[0].length; k++) {
+                        lines[j][k] /= G[j];
+                    }
+                }
+//              x = extreme_coord*lines';
+//              sigma(i) = 2*sqrt(3*cc(i)./nlines(i));
+                double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
+                sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
+                //all_lines(1:nrealiz*nlines(i),:,i) = lines;
+                for (int row = 0; row < size; row++) {
+                    for (int col = 0; col < 3; col++) {
+                        all_lines[row][col][i] = lines[row][col];
+                    }
+                }
+//              all_offset(1:nrealiz*nlines(i),i) = min(x)' - rand(nrealiz*nlines(i),1);
+                for (int j = 0; j < x[0].length; j++) {
+                    double minVal = findMinArray(x[j]);
+                    all_offset[j][i] = minVal - RANDgenerator.nextDouble();
+                }
+        //    % Identify the lines for which the scale factor is too small
+        //    % The simulation along these lines will be replaced by a nugget effect
+        //    interval_number = max(x)'-min(x)';
+        //    nottoosmall = (interval_number < max_intervalnumber);
+        //    valid_lines(1:nrealiz*nlines(i),i) = nottoosmall;
+        //    invalid_lines = reshape(1-nottoosmall,nlines(i),nrealiz);
+        //    total_nugget = total_nugget + sum(invalid_lines)*cc(i)./nlines(i);
+                double[] interval_number = new double[x[0].length];
+                for (int j = 0; j < x[0].length; j++) {
+                    double minVal =minColumn(x,j);//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
+                    double maxVal =maxColumn(x,j);// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
+                    interval_number[j] = maxVal - minVal;
+                }
+                for (int j = 0; j < interval_number.length; j++) {
+                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1 : 0;
+                }
+                int invalidCount = 0;
+                for (int j = 0; j < valid_lines.length; j++) {
+                    if (valid_lines[j][i] == 0.0) invalidCount++;
+                }
                 for (int r = 0; r < total_nugget.length; r++) {
                     total_nugget[r] += invalidCount * cc[i] / nlines[i];
                 }
             }
+            int fineciclo=1;            
         }
-
         // Output or further processing...
     
+        total_nugget = sqrt_array_matlab(total_nugget);
+        double max_nugget = findMaxArray(total_nugget);
 
+        //%--------------------------------------------------------------------------------------------
+        //% NON CONDITIONAL SIMULATION AT THE DATA LOCATIONS
+        //%-------------------------------------------------
+        double[][] simudata = new double[m0][nrealiz];
+        double[] weights;
+        if (m0 > 0)
+        {
+            System.out.println("\nSimulation at data locations");
 
-       
+            // How many data locations can be simulated simultaneously?
+            int m2 = Math.max(1, Math.min(m0, ntok));
+
+            // Build sequence array: [0, m2, 2*m2, ..., m0]
+            List<Integer> sequence = new ArrayList<>();
+            for (int s = 0; s < m0; s += m2) {
+                sequence.add(s);
+            }
+            sequence.add(m0);
+
         
+        // Seed for nugget simulation
+            int seed_nugget_data = (int) Math.ceil(1e7 * RANDgenerator.nextDouble());
+
+        // Loop over the sequences of datapoint
+            for (int n = 0; n < sequence.size() - 1; n++){
+                int start = sequence.get(n);
+                int end = sequence.get(n + 1);
+                int[] index = new int[end - start];
+                for (int j = 0; j < index.length; j++)
+                {
+                    index[j] = start + j;
+                }
+
+                // Extract datacoord subset
+                double[][] datacoordSubset = new double[index.length][];
+                for (int j = 0; j < index.length; j++) {
+                    datacoordSubset[j] = datacoord[index[j]];
+                }
+
+                // Call tbmain
+                double[][] result = tbmain(
+                datacoordSubset, model, sigma, nlines, nrealiz, seed_line,
+                all_lines, all_offset,
+                all_r,
+                all_phi,
+                all_theta,
+                valid_lines
+                );
+
+            // Assign result to simudata
+                for (int j = 0; j < index.length; j++) {
+                    simudata[index[j]] = result[j];
+                }
+            }
+        //
+        }else{
+            //disp(' ');
+            //disp('Simulation at the grid nodes');
+            //disp(' ');
+            //
+            //
+            //% How many rows can be simulated simultaneously?
+            //%-----------------------------------------------
+            //
+            //ntok = ceil(ntok/ng);
+            //m1 = max(1,min(ny,floor(ntok/nx)));
+            //rows = [[0:m1:ny-0.5] ny];
+            //m2 = length(rows)-1;
+            //m3 = m2*nz;
+            
+            ntok=(int)Math.ceil((double)ntok/(double)ng);
+            int m1 =(int) Math.max(1,Math.min(ny,Math.floor(ntok/nx)));
+            
+            List<Double> rows_tmp = new ArrayList<>();
+            for (double val = 0; val <= ny - 0.5; val += m1) {
+                rows_tmp.add(val);
+            }
+            rows_tmp.add((double)ny); // aggiunge ny alla fine
+            double[] rows=new double[rows_tmp.size()];
+            for(int i=0;i<rows_tmp.size();i++)rows[i]=rows_tmp.get(i);
+            int m2=ny;
+            int m3 =m2*nz;
+            //seed_nugget = ceil(1e7*rand(1,m3));
+            int[] seed_nugget = new int[m3];
+            for (int i = 0; i < nst; i++) {
+                seed_vdc[i] = (int) Math.ceil(1.0e7 * RANDgenerator.nextDouble());
+            }
+            /////////////////////////////////////////
+            ////////////////////////////////////////
+            for (int n = 0; n < m3; n++) {
+                int nnz = (int) Math.floor(n / m2);
+                int nny = n - nnz * m2;
+
+                // index = [rows(nny):rows(nny+1)-1]'
+                List<Integer> index = new ArrayList<>();
+                for (int i = (int) rows[nny]; i <= (int) rows[nny + 1] - 1; i++) {
+                    index.add(i);
+                }
+
+                int m4 = index.size(); // number of rows to simulate
+                int m5 = m4 * nx;      // number of blocks to simulate
+                int m6 = m5 * (int)ng;      // number of points discretizing the blocks
+
+                // Coordinates of the points to simulate
+                double[][] coord0 = new double[m4][3];
+                for (int i = 0; i < m4; i++) {
+                    coord0[i][0] = x0;
+                    coord0[i][1] = y0 + index.get(i) * dy;
+                    coord0[i][2] = z0 + nnz * dz;
+                }
+                
+                
+                double[][] blk_coord = new double[m4 * nx][3];
+                for (int i = 0; i < m4; i++) {
+                    for (int j = 0; j < nx; j++) {
+                        int idx = i * nx + j;
+                        blk_coord[idx][0] = coord0[i][0] + j * dx;
+                        blk_coord[idx][1] = coord0[i][1];
+                        blk_coord[idx][2] = coord0[i][2];
+                    }
+                }
+                
+                int blkSize = blk_coord.length;
+                double[][] coord = new double[blkSize * (int)ng][3];
+                for (int i = 0; i < blkSize; i++) {
+                    for (int j = 0; j < ng; j++) {
+                        int idx = i * (int)ng + j;
+                        coord[idx][0] = blk_coord[i][0] - grid[j % m5][0];
+                        coord[idx][1] = blk_coord[i][1] - grid[j % m5][1];
+                        coord[idx][2] = blk_coord[i][2] - grid[j % m5][2];
+                    }
+                }
+                double[][] simu = tbmain(coord, model, sigma, nlines, nrealiz, seed_line, all_lines, all_offset,
+                             all_r, all_phi, all_theta, valid_lines); // <-- placeholder
+
+                if (max_nugget > 1e-10) {
+                    RANDNgenerator.setSeed(seed_nugget[n]);
+                //simu = simu + (ones(m6,1)*total_nugget).*randn(m6,nrealiz);
+                     double[][] nugget_matrix = multiply(multiply(ones_matlab(m6,1),total_nugget),randn_matlab(m6,nrealiz));
+                
+                    simu = matrix_add(simu,nugget_matrix);
+                    
+                }
+    //          %-----------------------------                
+    //          % Prepare conditioning kriging
+    //          %-----------------------------
+
+                double[][] residuals=new double[1][1];
+                if (Double.isInfinite(radius[0])) {
+                    residuals=matrix_subtract(multiply(ydata,ones_matlab(1,nrealiz)),simudata);
+                    
+                    
+                    
+                    
+                } else if (radius[0] > 1e-10) {
+                    for (int i = 0; i < m5; i++) {
+            
+                        double[] block_centre = computeBlockCentre(coord,i,ng);
+                        double[][] datacoord_i=new double[1][1]; 
+                        double[][] datavalue_i; 
+//                        search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata,datacoord_i,datavalue_i);
+                                         
+
+           
+
+            if (datacoord_i.length > 0) {
+//                 weights = krige(datacoord_i, slice3D(coord, i * ng, (i + 1) * ng), model, cc, b,
+//                                           nugget + 1e-7, model_rotationmatrix, maxOrder); // <-- placeholder
+//                simu = addWeights(simu, weights, residuals_i, i, ng); // <-- da implementare
+            } else if (flag > 1) {
+                System.out.println("\nWARNING - No data found in moving neighborhood. Corresponding results may be senseless\n");
+                flag--;
+            }
+        }
+    }
+
+    simu = backtr(simu, tableZY, zmin, zmax, tail); // <-- placeholder
+
+    if (ng > 1) {
+//        simu = reshapeAndAverage(simu, ng, m5, nrealiz); // <-- da implementare
+    }
+
+//    progress[n + 1] = 10 * (int) Math.floor((10.0 * (n + 1)) / m3);
+//    if (progress[n + 1] > progress[n]) {
+//        System.out.println("  " + progress[n + 1] + "% completed");
+//        try { Thread.sleep(1); } catch (InterruptedException e) {}
+//    }
+
+//    writeSimuToFile(fid, outputformat, simu); // <-- da implementare
+}
+
+            
+            
+            //////////////////////////////////////////
+            //////////////////////////////////////////
+        }
+        
+        try (FileWriter writer = new FileWriter(filename)) {
+            
+            
+            //StringBuilder outputFormat = new StringBuilder();
+            //for (int i = 0; i < nrealiz; i++) {
+             //  ;
+            //}
+
+            // Scrittura dell'intestazione se richiesta
+            if (true) {
+                writer.write("Simulated values\n");
+                writer.write(nrealiz);
+                for (int i = 1; i <= nrealiz; i++) {
+                    writer.write("Realization no." + i);
+                }
+            }
+
+            // Inizializzazione della variabile di progresso
+            int progress = 0;
+
+            
+            writer.write("\n");
+            
+            System.out.println("Simulation completed. Output written to " + filename);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        
+        if (simucoord != null && simucoord.length > 0) {
+            System.out.println();
+            System.out.println("Simulation at scattered locations");
+            System.out.println();
+
+            int m1 = simucoord.length;
+            ntok = (int) Math.ceil((double) ntok / ng);
+            int m2 = Math.max(1, Math.min(m1, ntok));
+
+            // Costruzione della sequenza [0, m2, 2*m2, ..., m1]
+            List<Integer> sequence = new ArrayList<>();
+            for (int i = 0; i < m1; i += m2) {
+                sequence.add(i);
+            }
+            if (sequence.get(sequence.size() - 1) != m1) {
+                sequence.add(m1);
+            }
+
+            int lengthsequence = sequence.size() - 1;
+
+            // Generazione dei seed casuali
+            int[] seed_nugget = new int[lengthsequence];
+            
+            for (int i = 0; i < lengthsequence; i++) {
+                seed_nugget[i] = (int) Math.ceil(1e7 * RANDgenerator.nextDouble());
+            }
+            for (int n = 0; n < sequence.size() - 1; n++) {
+                int start = sequence.get(n);
+                int end = sequence.get(n + 1);
+                m1 = end - start;
+                double[][] coord = new double[m1 * (int)ng][3];
+
+                for (int i = 0; i < m1; i++) {
+                    for (int j = 0; j < ng; j++) {
+                        for (int d = 0; d < 3; d++) {
+                            coord[i * (int)ng + j][d] = simucoord[start + i][d] - grid[j][d];
+                        }
+                    }
+                }
+
+                m2 = m1 * (int)ng;
+                // Non-conditional simulation
+                double[][] simu = tbmain(coord, model, sigma, nlines, nrealiz, seed_line,
+                                     all_lines, all_offset, all_r, all_phi, all_theta, valid_lines);
+                
+                // Add nugget effect
+                if (max_nugget > 1e-12) {
+//                    if max_nugget > eps
+//                    randn('state',seed_nugget(n));
+//                    simu = simu + (ones(m2,1)*total_nugget).*randn(m2,nrealiz);
+//                    end
+                    RANDNgenerator.setSeed(seed_nugget);
+                    double[][] tmp=multiply(multiply(ones_matlab(m2,1),total_nugget),randn_matlab(m2,nrealiz));
+                    
+                }
 
 
+            }
+            // (Qui potresti continuare con la simulazione vera e propria)
+        }else{
+        
+        
+        
+        
+            
+            
+            
+        }
+        ///
 
-
+        
+        
+        
 // This is a placeholder. You would need to implement or integrate a geostatistical library
         // that supports turning bands simulation in Java.
         System.out.println("Running turning bands simulation...");
         // Simulated values would be written to the output file here.
         try (FileWriter writer = new FileWriter(filename)) {
-            rand = new Random(seed);
+            Random rand = new Random(seed);
             for (int i = 0; i < nx * ny; i++) {
                 for (int j = 0; j < nrealiz; j++) {
                     double value = nugget + cc[0] * rand.nextDouble(); // Dummy simulation
@@ -586,8 +1040,53 @@ public class TBSIM {
             e.printStackTrace();
         }
     
+    
+}
+    public double[] computeBlockCentre(double[][] coord, int i, double ng) {
+    double[] blockCentre = new double[3];
+    int start = (i - 1) * (int)ng;
+    int end = i * (int)ng;
+
+    for (int dim = 0; dim < 3; dim++) {
+        double sum = 0.0;
+        for (int j = start; j < end; j++) {
+            sum += coord[j][dim];
+        }
+        blockCentre[dim] = sum / ng;
     }
 
+    return blockCentre;
+}
+public double[][] randn_matlab(int row, int col)
+{
+    double[][] matrix=new double[row][col];
+    for(int i=0;i<row;i++){
+        for(int j=0;j<col;j++){
+           matrix[i][j] = RANDNnormal.sample(); 
+        }
+    }
+    return matrix;
+}
+public double[][] rand_matlab(int row, int col)
+{
+    double[][] matrix=new double[row][col];
+    for(int i=0;i<row;i++){
+        for(int j=0;j<col;j++){
+           matrix[i][j] = RANDgenerator.nextDouble(); 
+        }
+    }
+    return matrix;
+}
+double[] sqrt_array_matlab(double[] array)
+{
+    
+    double[] results=new double[array.length];
+    for (int i=0;i<array.length;i++)
+    {
+        results[i]=Math.sqrt(array[i]);
+    }
+    return results;
+}
 // Helper method to append a value to an array
     public double[] append(double[] array, double value) {
         double[] result = Arrays.copyOf(array, array.length + 1);
@@ -620,7 +1119,7 @@ public double minColumn(double[][] matrix, int col) {
     }
 
 public double maxColumn(double[][] matrix, int col) {
-        double max = -Double.MAX_VALUE;
+        double max = -Double.MIN_VALUE;
         for (double[] row : matrix) {
             if (row[col] > max) max = row[col];
         }
@@ -639,7 +1138,17 @@ public double maxColumn(double[][] matrix, int col) {
         }
         return max;
     }
-public int findMaxArray(int[] array) {
+    public double[] ScalarArray(double scalar, double[] array) {
+        if (array == null || array.length == 0) {
+            throw new IllegalArgumentException("Array must not be null or empty.");
+        }
+        
+        for (int i = 0; i < array.length; i++) {
+            array[i]=scalar*array[i];
+            }
+        return array;
+    }
+    public int findMaxArray(int[] array) {
         if (array == null || array.length == 0) {
             throw new IllegalArgumentException("Array must not be null or empty.");
         }
@@ -650,6 +1159,18 @@ public int findMaxArray(int[] array) {
             }
         }
         return max;
+    }
+    public double findMinArray(double[] array) {
+        if (array == null || array.length == 0) {
+            throw new IllegalArgumentException("Array must not be null or empty.");
+        }
+        double min = array[0];
+        for (int i = 1; i < array.length; i++) {
+            if (array[i] < min) {
+                min = array[i];
+            }
+        }
+        return min;
     }
 
     public double[] dual(
@@ -762,7 +1283,46 @@ public int findMaxArray(int[] array) {
                     result[i][j] += A[i][k] * B[k][j];
         return result;
     }
-
+    // Funzioni ausiliarie: moltiplicazione, trasposizione, risoluzione sistema
+    private  double[][] multiply(double[] A, double[][] B) {
+        int m = A.length, n = B[0].length, p = B.length;
+        double[][] A_matrix=new double[1][m];
+        
+        for (int i = 0; i < m; i++)
+                   A_matrix[0][m]= A[i];
+        
+        return multiply(A_matrix,B);
+    }
+    private  double[][] matrix_add(double[][] A, double[][] B) {
+        int m = A.length, n = A[0].length;
+        double[][] result = new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                result[i][j] = A[i][j] + B[i][j];
+        return result;
+    }
+    private  double[][] matrix_subtract(double[][] A, double[][] B) {
+        int m = A.length, n = A[0].length;
+        double[][] result = new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                result[i][j] = A[i][j] - B[i][j];
+        return result;
+    }
+    private  double[][] multiply_scalar(double[][] A, double B) {
+        int m = A.length;
+        int n=A[0].length;
+        double[][] result = new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                result[i][j] = A[i][j] * B;
+        return result;
+    }
+    private  double[][] multiply(double[][] A, double[] B) {
+        double[][] matrix=new double[B.length][1];
+        
+        return multiply(A,matrix);
+    }
     private  double[][] transpose(double[][] A) {
         int m = A.length, n = A[0].length;
         double[][] result = new double[n][m];
@@ -778,11 +1338,12 @@ public int findMaxArray(int[] array) {
         throw new UnsupportedOperationException("Linear system solver not implemented");
     }
 
-    public double[] backtr(double[] y, double[][] table, double zmin, double zmax, double[] tail)
+    public double[][] backtr(double[][] y, double[][] table, double zmin, double zmax, int[] tail)
     {
         int p = table.length;
         int n = y.length;
-        double[] z = new double[n];
+        int m=y[0].length;
+        double[][] z = new double[n][m];
 
         // Se la tabella è vuota, restituisci y
         if (table == null || table.length == 0) {
@@ -792,30 +1353,35 @@ public int findMaxArray(int[] array) {
         // Lower tail extrapolation
         double z1 = table[0][0];
         double y1 = table[0][1];
-        for (int i = 0; i < n; i++) {
-            if (y[i] < y1) {
-                double b0 = (z1 - zmin) * Math.exp(-tail[0] * y1);
-                z[i] = zmin + b0 * Math.exp(tail[0] * y[i]);
+        for(int j=0;j<m;j++){
+            for (int i = 0; i < n; i++) {
+                if (y[i][j] < y1) {
+                    double b0 = (z1 - zmin) * Math.exp(-(double)tail[0] * y1);
+                    z[i][j] = zmin + b0 * Math.exp((double)tail[0] * y[i][j]);
+                }
             }
         }
 
         // Upper tail extrapolation
         double zp = table[p - 1][0];
         double yp = table[p - 1][1];
-        for (int i = 0; i < n; i++) {
-            if (y[i] > yp) {
-                double bp = (zp - zmax) * Math.exp(tail[1] * yp);
-                z[i] = zmax + bp * Math.exp(-tail[1] * y[i]);
+        for(int j=0;j<m;j++){
+            for (int i = 0; i < n; i++) {
+                if (y[i][j] > yp) {
+                    double bp = (zp - zmax) * Math.exp(tail[1] * yp);
+                    z[i][j] = zmax + bp * Math.exp(-tail[1] * y[i][j]);
+                }
             }
         }
 
         // Interpolazione per i valori intermedi
-        for (int i = 0; i < n; i++) {
-            if (y[i] >= y1 && y[i] <= yp) {
-                z[i] = linearInterp(table, y[i]);
+        for(int j=0;j<m;j++){
+                for (int i = 0; i < n; i++) {
+                if (y[i][j] >= y1 && y[i][j] <= yp) {
+                    z[i][j] = linearInterp(table, y[i][j]);
+                }
             }
         }
-
         return z;
     }
 
@@ -1179,6 +1745,65 @@ public double kv(double v, double x) {
      * OUTPUT:
      *   rotred_matrix: 3x3 matrix for rotation and reduction
      */
+    
+public double[] setDual(
+        double[][] model,         // [nst][...]
+        double[] coord,           // [3]
+        double[] cc,              // [nst]
+        double[] b,               // [nst]
+        double[][] datacoord,     // [m0][3]
+        double[][][] modelRotationMatrix, // [nst][3][3]
+        int maxOrder
+    ) {
+        if (datacoord == null || datacoord.length == 0) {
+            return new double[] {0.0};
+        }
+
+        int nst = model.length;
+        int m0 = datacoord.length;
+        double[] k0 = new double[m0];
+
+        for (int i = 0; i < nst; i++) {
+            double[][] R = modelRotationMatrix[i];
+            double[] hNorm = new double[m0];
+
+            for (int j = 0; j < m0; j++) {
+                double[] diff = new double[3];
+                for (int k = 0; k < 3; k++) {
+                    diff[k] = coord[k] - datacoord[j][k];
+                }
+
+                double[][] rotated = multiply(R, diff);
+                hNorm[j] = Math.sqrt(rotated[0][0]*rotated[0][0] + rotated[1][0]*rotated[1][0] + rotated[2][0]*rotated[2][0]);
+            }
+
+//            double[] C = cova(model[i][0], hNorm, b[i]);
+            for (int j = 0; j < m0; j++) {
+//                k0[j] += cc[i] * C[j];
+            }
+        }
+
+        // Polynomial terms
+        List<Double> fl0 = new ArrayList<>();
+        for (int i1 = 0; i1 <= maxOrder; i1++) {
+            for (int i2 = 0; i2 <= maxOrder - i1; i2++) {
+                for (int i3 = 0; i3 <= maxOrder - i1 - i2; i3++) {
+                    double term = Math.pow(coord[0], i1) * Math.pow(coord[1], i2) * Math.pow(coord[2], i3);
+                    fl0.add(term);
+                }
+            }
+        }
+
+        // Combine k0 and fl0
+        double[] result = new double[k0.length + fl0.size()];
+        System.arraycopy(k0, 0, result, 0, k0.length);
+        for (int i = 0; i < fl0.size(); i++) {
+            result[k0.length + i] = fl0.get(i);
+        }
+
+        return result;
+    }
+
     public  double[][] setrot(double[][] model, int it) {
         double deg2rad = Math.PI / 180.0;
 
@@ -1360,22 +1985,25 @@ public class SetDual {
      * Search for the data located near location "coord" according to the neighborhood parameters
      * (search_rotationmatrix, octant, ndata), using the superblock search strategy
      */
-    public SearchResult search(
+    public void search(
             double[][] datacoord,
             double[][] datavalue,
             double[] coord,
             double[][] search_rotationmatrix,
             int octant,
             int ndata,
-            int nxsup, int nysup, int nzsup,
-            double xmnsup, double ymnsup, double zmnsup,
-            double xsizsup, double ysizsup, double zsizsup,
-            int[] ixsbtosr, int[] iysbtosr, int[] izsbtosr,
-            int[] nisb
+            double[][] datacoordSel, 
+            double[][] datavalueSel
+//            ,
+//            int nxsup, int nysup, int nzsup,
+//            double xmnsup, double ymnsup, double zmnsup,
+//            double xsizsup, double ysizsup, double zsizsup,
+//            int[] ixsbtosr, int[] iysbtosr, int[] izsbtosr,
+//            int[] nisb
     ) {
         // If datacoord is empty, return as is
         if (datacoord == null || datacoord.length == 0) {
-            return new SearchResult(datacoord, datavalue);
+            return;
         }
 
         // First selection of data according to super-block search
@@ -1406,8 +2034,8 @@ public class SetDual {
         }
 
         // Select the acceptable neighboring data
-        double[][] datacoordSel = new double[Ilist.size()][3];
-        double[][] datavalueSel = new double[Ilist.size()][datavalue[0].length];
+        datacoordSel = new double[Ilist.size()][3];
+        datavalueSel = new double[Ilist.size()][datavalue[0].length];
         for (int i = 0; i < Ilist.size(); i++) {
             datacoordSel[i] = datacoord[Ilist.get(i)];
             datavalueSel[i] = datavalue[Ilist.get(i)];
@@ -1416,7 +2044,7 @@ public class SetDual {
         // Second selection of data according to radius, angles and octant
         int n = datacoordSel.length;
         if (n == 0) {
-            return new SearchResult(datacoordSel, datavalueSel);
+            return;
         }
 
         // Compute the reduced distances between data and location to estimate
@@ -1495,18 +2123,10 @@ public class SetDual {
             datavalueFinal[i] = datavalueSel[Ifinal.get(i)];
         }
 
-        return new SearchResult(datacoordFinal, datavalueFinal);
+        return;
     } 
 
-    // Result class to hold outputs
-    public  class SearchResult {
-        public double[][] datacoord;
-        public double[][] datavalue;
-        public SearchResult(double[][] datacoord, double[][] datavalue) {
-            this.datacoord = datacoord;
-            this.datavalue = datavalue;
-        }
-    }
+    
       /**
      * Build template of super-blocks centered at the block containing the node to simulate
      *
@@ -1728,6 +2348,37 @@ public class SetDual {
         return org.apache.commons.math3.special.Gamma.gamma(x);
     }
 
+    public double[][] gamrnd_matlab(double shape,double scale, int rows, int cols) {
+        double[][] result = new double[rows][cols];
+        GammaDistribution gamma = new GammaDistribution(shape, scale);
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                result[i][j] = gamma.sample();
+            }
+        }
+        return result;
+    }
+    public double[][] ones_matlab(int rows,int cols)
+    {
+        double[][] results=new double[rows][cols];
+        for(int i=0;i<rows;i++){
+            for(int j=0;j<cols;j++){
+                results[i][j]=1.0;
+            }
+        }
+        return results;
+    }
+    public double[][] zeros_matlab(int rows,int cols)
+    {
+        double[][] results=new double[rows][cols];
+        for(int i=0;i<rows;i++){
+            for(int j=0;j<cols;j++){
+                results[i][j]=0.0;
+            }
+        }
+        return results;
+    }
+
     // Helper: solve linear system (use a library like EJML, JAMA, or Apache Commons Math)
     private  double[][] solveLinearSystem(double[][] A, double[][] B) {
         // Placeholder: use a real linear solver in production!
@@ -1746,80 +2397,78 @@ public class SetDual {
         int[][] seed,
         double[][][] all_lines,
         double[][] all_offset,
-        double[][][] all_r,
-        double[][][] all_phi,
-        double[][][] all_theta,
+        double[][] all_r,
+        double[][] all_phi,
+        double[][] all_theta,
         int[][] valid_lines
-    ) {
+    )
+    {
         int nst = model.length;
         int m = coord.length;
         double[][] simu = new double[m][nrealiz];
 
         for (int i = 0; i < nst; i++) {
             double modelType = model[i][0];
-
             for (int k = 0; k < nrealiz; k++) {
                 int start = k * nlines[i];
                 int end = (k + 1) * nlines[i];
-
-                double[][] lines=new double[1][1];// = slice(all_lines[i], start, end);
+                double[][] lines=slice(all_lines, i,start, end);
                 int[] valid = getValidIndices(valid_lines[i], start, end);
                 int nbvalid = valid.length;
-
                 double[][] x = multiply(coord, transpose(lines));
-                double[][] offset = repeatRow(slice(all_offset[i], start, end), m);
-                int[][] intervalNumber = floor(subtract(x, offset,0), 1);
-                double[][] position=new double[1][1];// = subtract(subtract(x, offset,0), intervalNumber, 0.5);
+
+                double[][] offset = multiply(ones_matlab(m,1),slice(all_offset,i, start, end));
+                double[][] intervalNumber = floor(subtract(x, offset,0), 1);
+                double[][] position= subtract(subtract(x, offset,0), intervalNumber, 0.5);
                 int[] state = seed[k * nst + i];
-
-                if (modelType < 4.5 || modelType == 9) {
-                    // Spherical, exponential, gamma, stable (b<1) and K-Bessel (b<0.5) models
-                    for (int j = 0; j < nbvalid; j++) {
-                        int lineIdx = valid[j] - start;
-                        setRandomSeed(state[lineIdx]);
-                        int maxnum = max(intervalNumber, lineIdx);
-                        double[] slope = generateSlope(sigma[i], maxnum);
-                        for (int row = 0; row < m; row++) {
-                            int idx = intervalNumber[row][lineIdx] - 1;
-                            simu[row][k] += slope[idx] * position[row][lineIdx];
-                        }
+            if (modelType < 4.5 || modelType == 9) {
+                   // Spherical, exponential, gamma, stable (b<1) and K-Bessel (b<0.5) models
+                for (int j = 0; j < nbvalid; j++) {
+                    int lineIdx = valid[j] - start;
+                    //setRandomSeed(state[lineIdx]);
+                    int maxnum = (int)max(intervalNumber, lineIdx);
+                    double[] slope = generateSlope(sigma[i], maxnum);
+                    for (int row = 0; row < m; row++) {
+                        int idx = (int)intervalNumber[row][lineIdx] - 1;
+                        simu[row][k] += slope[idx] * position[row][lineIdx];
                     }
-
-                } else if (modelType == 5) {
+                }
+                
+            } else if (modelType == 5) {
                     // Cubic model
                     for (int j = 0; j < nbvalid; j++) {
                         int lineIdx = valid[j] - start;
                         setRandomSeed(state[lineIdx]);
-                        int maxnum = max(intervalNumber, lineIdx);
+                        int maxnum =(int) max(intervalNumber, lineIdx);
                         double[] slope = generateSlope(sigma[i], maxnum);
                         for (int row = 0; row < m; row++) {
-                            int idx = intervalNumber[row][lineIdx] - 1;
+                            int idx = (int)intervalNumber[row][lineIdx] - 1;
                             double pos = position[row][lineIdx];
                             simu[row][k] += slope[idx] * (0.25 * pos - Math.pow(pos, 3));
                         }
                     }
 
                 } else if (modelType < 12) {
-                    // Stable (b>1), Gaussian, cardinal sine, Bessel J, Bessel K (b>0.5),
-                    // generalized Cauchy and exponential sine models
-                    double[][] r = repeatColumn(all_r[i][k], m);
-                    double[][] phi = repeatColumn(all_phi[i][k], m);
-                    for (int row = 0; row < m; row++) {
-                        double sum = 0;
-                        for (int col = 0; col < nlines[i]; col++) {
-                            sum += Math.cos(r[col][row] * x[row][col] + phi[col][row]);
-                        }
-                        simu[row][k] += sigma[i] * sum;
-                    }
+//                    // Stable (b>1), Gaussian, cardinal sine, Bessel J, Bessel K (b>0.5),
+//                    // generalized Cauchy and exponential sine models
+//                    double[][] r = repeatColumn(all_r[i][k], m);
+//                    double[][] phi = repeatColumn(all_phi[i][k], m);
+//                    for (int row = 0; row < m; row++) {
+//                        double sum = 0;
+//                        for (int col = 0; col < nlines[i]; col++) {
+//                            sum += Math.cos(r[col][row] * x[row][col] + phi[col][row]);
+//                        }
+//                        simu[row][k] += sigma[i] * sum;
+//                    }
 
                 } else if (modelType == 12) {
                     // Linear model
                     for (int j = 0; j < nlines[i]; j++) {
                         setRandomSeed(state[j]);
-                        int maxnum = max(intervalNumber, j);
+                        int maxnum = (int)max(intervalNumber, j);
                         double[] stairs = cumulativeSum(sigma[i], maxnum);
                         for (int row = 0; row < m; row++) {
-                            int idx = intervalNumber[row][j] - 1;
+                            int idx = (int)intervalNumber[row][j] - 1;
                             simu[row][k] += stairs[idx];
                         }
                     }
@@ -1827,11 +2476,11 @@ public class SetDual {
                 } else if (modelType == 13) {
                     // Power model (b <= 1)
                     for (int j = 0; j < nlines[i]; j++) {
-                        setRandomSeed(state[j]);
-                        int maxnum = max(intervalNumber, j);
+                        ///setRandomSeed(state[j]);
+                        int maxnum = (int)max(intervalNumber, j);
                         double[] value = generateRandomValues(sigma[i], maxnum);
                         for (int row = 0; row < m; row++) {
-                            int idx = intervalNumber[row][j] - 1;
+                            int idx = (int)intervalNumber[row][j] - 1;
                             simu[row][k] += value[idx];
                         }
                     }
@@ -1841,37 +2490,55 @@ public class SetDual {
                     double[][] xProj = multiply(coord, transpose(lines));
                     for (int row = 0; row < m; row++) {
                         for (int col = 0; col < nlines[i]; col++) {
-                            double xVal = Math.pow(xProj[row][col], all_phi[0][0][i]);
-                            double rVal = all_r[i][k][col];
+                            double xVal =0.0;// Math.pow(xProj[row][col], all_phi[0][0][i]);
+                            double rVal =0.0;// all_r[i][k][col];
                             simu[row][k] += sigma[i] * rVal * xVal;
                         }
                     }
 
                 } else if (modelType >= 13.2) {
-                    // Power (b > 1), mixed power and spline models
-                    double[][] r = repeatColumn(all_r[i][k], m);
-                    double[][] phi = repeatColumn(all_phi[i][k], m);
-                    double[][] theta = repeatColumn(all_theta[i][k], m);
-                    for (int row = 0; row < m; row++) {
-                        double sum = 0;
-                        for (int col = 0; col < nlines[i]; col++) {
-                            sum += theta[col][row] * Math.cos(r[col][row] * x[row][col] + phi[col][row]);
-                        }
-                        simu[row][k] += sigma[i] * sum;
-                    }
+//                    // Power (b > 1), mixed power and spline models
+//                    double[][] r = repeatColumn(all_r[i][k], m);
+//                    double[][] phi = repeatColumn(all_phi[i][k], m);
+//                    double[][] theta = repeatColumn(all_theta[i][k], m);
+//                    for (int row = 0; row < m; row++) {
+//                        double sum = 0;
+//                        for (int col = 0; col < nlines[i]; col++) {
+//                            sum += theta[col][row] * Math.cos(r[col][row] * x[row][col] + phi[col][row]);
+//                        }
+//                        simu[row][k] += sigma[i] * sum;
+//                    }
                 }
             }
-        }
+        
 
+        
+        }
         return simu;
     }
 
 
-    // Slice a 2D array from start to end (exclusive)
-    public  double[] slice(double[] array, int start, int end) {
-        return Arrays.copyOfRange(array, start, end);
+    // Slice a 3D array from start to end (exclusive)
+    public  double[][] slice(double[][][] array,int i, int start, int end) {
+        double [][] matrix=new double[end-start][3];
+        for(int j=0;j<end-start;j++)
+            for(int k=0;k<3;k++){
+            {
+                matrix[j][k]=array[j][k+start][i];
+            }
+        }
+        return matrix;
     }
-
+// Slice a 2D array from start to end (exclusive)
+    public  double[] slice(double[][] array,int i, int start, int end) {
+        double [] matrix=new double[end-start];
+        for(int j=0;j<end-start;j++)
+        { 
+                matrix[j]=array[j][i];
+            
+        }
+        return matrix;
+    }
     
     // Subtract two matrices and add scalar offset
     public  double[][] subtract(double[][] A, double[][] B, double offset) {
@@ -1891,9 +2558,9 @@ public  int[][] subtract(int[][] A, int[][] B, int offset) {
         return result;
     }
     // Floor operation and convert to integer
-    public  int[][] floor(double[][] matrix, double offset) {
+    public  double[][] floor(double[][] matrix, double offset) {
         int rows = matrix.length, cols = matrix[0].length;
-        int[][] result = new int[rows][cols];
+        double[][] result = new double[rows][cols];
         for (int i = 0; i < rows; i++)
             for (int j = 0; j < cols; j++)
                 result[i][j] = (int) Math.floor(matrix[i][j] + offset);
@@ -1969,6 +2636,13 @@ public  int[][] subtract(int[][] A, int[][] B, int offset) {
     public  int max(int[][] matrix, int colIndex) {
         int maxVal = Integer.MIN_VALUE;
         for (int[] row : matrix) {
+            if (row[colIndex] > maxVal) maxVal = row[colIndex];
+        }
+        return maxVal;
+    }
+    public  double max(double[][] matrix, int colIndex) {
+        double maxVal = -Double.MIN_VALUE;
+        for (double[] row : matrix) {
             if (row[colIndex] > maxVal) maxVal = row[colIndex];
         }
         return maxVal;
