@@ -1225,6 +1225,15 @@ private void read2DVariabilityModelFromFile() {
         jButton18 = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         jButton19 = new javax.swing.JButton();
+        jTabbedPane7 = new javax.swing.JTabbedPane();
+        jPanel23 = new javax.swing.JPanel();
+        jPanel24 = new javax.swing.JPanel();
+        jPanel25 = new javax.swing.JPanel();
+        jTabbedPane8 = new javax.swing.JTabbedPane();
+        jPanel26 = new javax.swing.JPanel();
+        jPanel28_3DVTB = new javax.swing.JPanel();
+        jPanel28_Plot3DVarTB = new javax.swing.JPanel();
+        jPanel27 = new javax.swing.JPanel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("GeoStatistical Parameters Generator (GPG)");
@@ -2659,21 +2668,131 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
+        javax.swing.GroupLayout jPanel23Layout = new javax.swing.GroupLayout(jPanel23);
+        jPanel23.setLayout(jPanel23Layout);
+        jPanel23Layout.setHorizontalGroup(
+            jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 1193, Short.MAX_VALUE)
+        );
+        jPanel23Layout.setVerticalGroup(
+            jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 627, Short.MAX_VALUE)
+        );
+
+        jTabbedPane7.addTab("Parameters", jPanel23);
+
+        javax.swing.GroupLayout jPanel24Layout = new javax.swing.GroupLayout(jPanel24);
+        jPanel24.setLayout(jPanel24Layout);
+        jPanel24Layout.setHorizontalGroup(
+            jPanel24Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 1193, Short.MAX_VALUE)
+        );
+        jPanel24Layout.setVerticalGroup(
+            jPanel24Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 627, Short.MAX_VALUE)
+        );
+
+        jTabbedPane7.addTab("3D Spatial Variability", jPanel24);
+
+        jPanel28_Plot3DVarTB.setBorder(javax.swing.BorderFactory.createTitledBorder("jPanel28_Plot3DVarTB"));
+
+        javax.swing.GroupLayout jPanel28_Plot3DVarTBLayout = new javax.swing.GroupLayout(jPanel28_Plot3DVarTB);
+        jPanel28_Plot3DVarTB.setLayout(jPanel28_Plot3DVarTBLayout);
+        jPanel28_Plot3DVarTBLayout.setHorizontalGroup(
+            jPanel28_Plot3DVarTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 687, Short.MAX_VALUE)
+        );
+        jPanel28_Plot3DVarTBLayout.setVerticalGroup(
+            jPanel28_Plot3DVarTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 465, Short.MAX_VALUE)
+        );
+
+        javax.swing.GroupLayout jPanel28_3DVTBLayout = new javax.swing.GroupLayout(jPanel28_3DVTB);
+        jPanel28_3DVTB.setLayout(jPanel28_3DVTBLayout);
+        jPanel28_3DVTBLayout.setHorizontalGroup(
+            jPanel28_3DVTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel28_3DVTBLayout.createSequentialGroup()
+                .addGap(23, 23, 23)
+                .addComponent(jPanel28_Plot3DVarTB, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel28_3DVTBLayout.setVerticalGroup(
+            jPanel28_3DVTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel28_3DVTBLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(jPanel28_Plot3DVarTB, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        javax.swing.GroupLayout jPanel26Layout = new javax.swing.GroupLayout(jPanel26);
+        jPanel26.setLayout(jPanel26Layout);
+        jPanel26Layout.setHorizontalGroup(
+            jPanel26Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel26Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel28_3DVTB, javax.swing.GroupLayout.PREFERRED_SIZE, 725, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        jPanel26Layout.setVerticalGroup(
+            jPanel26Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel26Layout.createSequentialGroup()
+                .addGap(15, 15, 15)
+                .addComponent(jPanel28_3DVTB, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(44, Short.MAX_VALUE))
+        );
+
+        jTabbedPane8.addTab("3D Variogram", jPanel26);
+
+        javax.swing.GroupLayout jPanel27Layout = new javax.swing.GroupLayout(jPanel27);
+        jPanel27.setLayout(jPanel27Layout);
+        jPanel27Layout.setHorizontalGroup(
+            jPanel27Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 737, Short.MAX_VALUE)
+        );
+        jPanel27Layout.setVerticalGroup(
+            jPanel27Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 574, Short.MAX_VALUE)
+        );
+
+        jTabbedPane8.addTab("Histogram", jPanel27);
+
+        javax.swing.GroupLayout jPanel25Layout = new javax.swing.GroupLayout(jPanel25);
+        jPanel25.setLayout(jPanel25Layout);
+        jPanel25Layout.setHorizontalGroup(
+            jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel25Layout.createSequentialGroup()
+                .addGap(0, 456, Short.MAX_VALUE)
+                .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 737, javax.swing.GroupLayout.PREFERRED_SIZE))
+        );
+        jPanel25Layout.setVerticalGroup(
+            jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel25Layout.createSequentialGroup()
+                .addGap(32, 32, 32)
+                .addComponent(jTabbedPane8, javax.swing.GroupLayout.DEFAULT_SIZE, 613, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+
+        jTabbedPane7.addTab("Run and Results", jPanel25);
+
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
-                .addGap(96, 96, 96)
-                .addComponent(jButton19)
-                .addContainerGap(1029, Short.MAX_VALUE))
+                .addContainerGap()
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 1193, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton19))
+                .addContainerGap(16, Short.MAX_VALUE))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
-                .addGap(58, 58, 58)
+                .addContainerGap()
                 .addComponent(jButton19)
-                .addContainerGap(632, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jTabbedPane7, javax.swing.GroupLayout.DEFAULT_SIZE, 666, Short.MAX_VALUE)
+                .addContainerGap())
         );
 
         jTabbedPane1.addTab("Turning Band", jPanel3);
@@ -3441,9 +3560,37 @@ private void read2DVariabilityModelFromFile() {
 
     private void jButton19ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton19ActionPerformed
         TBSIM myTBSIM=new TBSIM();
-        myTBSIM.test();
+        double[][] results=myTBSIM.test();
+        
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dx));
+        jTextField16.setText(Double.toString(myTBSIM.dx));
+        
+        int pippo=0;
+        double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
+        int nx=myTBSIM.nx;
+        int ny=myTBSIM.ny;
+        int nz=myTBSIM.nz;
+        sim_array3D=new double[nx][ny][nz];
+        sim_array2D=new double[nx][ny];
         
         
+        for(int i=0;i<nx;i++)
+        {
+            for(int j=0;j<ny;j++)
+            {
+                sim_array2D[i][j]=matrixresults[i][j][0][0];
+                for(int k=0;k<nz;k++)
+                {
+                    double a=matrixresults[i][j][k][0];
+                    sim_array3D[i][j][k]=a;
+                }
+            }
+        }
+        update_VarioExperimentalArray3D();
+        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+        createImageBackGround();
+        update_chart_map(jPanel11);
     }//GEN-LAST:event_jButton19ActionPerformed
 
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
@@ -3568,6 +3715,13 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JPanel jPanel20;
     private javax.swing.JPanel jPanel21;
     private javax.swing.JPanel jPanel22;
+    private javax.swing.JPanel jPanel23;
+    private javax.swing.JPanel jPanel24;
+    private javax.swing.JPanel jPanel25;
+    private javax.swing.JPanel jPanel26;
+    private javax.swing.JPanel jPanel27;
+    private javax.swing.JPanel jPanel28_3DVTB;
+    private javax.swing.JPanel jPanel28_Plot3DVarTB;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
@@ -3587,6 +3741,8 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JTabbedPane jTabbedPane4;
     private javax.swing.JTabbedPane jTabbedPane5;
     private javax.swing.JTabbedPane jTabbedPane6;
+    private javax.swing.JTabbedPane jTabbedPane7;
+    private javax.swing.JTabbedPane jTabbedPane8;
     private javax.swing.JTable jTable1;
     private javax.swing.JTable jTableVariogramModel;
     private javax.swing.JTextField jTextField1;
