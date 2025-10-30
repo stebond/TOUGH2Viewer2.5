@@ -25,7 +25,20 @@ import org.apache.commons.math3.distribution.GammaDistribution;
  * @author stefano.bondua
  */
 public class TBSIM {
+    
+    boolean scattered=false;
+    String fileWithCoordinates="none";
     String WorkingFolder="";
+    int coord_colx=1;
+    int coord_coly=2;
+    int coord_colz=3;
+    int yvariable_col=6;
+    boolean nscore_transformData=false;
+    int nst_coord_colx=1;
+    int nst_coord_coly=2;
+    int nst_coord_colz=3;
+    String fileWith_nscore_transorm="none";
+    
     double x0=1.0;
     double y0=2.0;
     double z0=3.0;
@@ -74,9 +87,9 @@ public class TBSIM {
     double[][] tableZY;
 
     // Output file
-    String filename = "tbsim_nc.out";
-    int nbdecimal = 3;
-    String header="";
+    String output_filename = "tbsim.out";
+    int nbdecimal = 4;
+    int header=0;
     double eps=1.0e-25;
     
     //this is used for the RADN (equal distribution
@@ -89,6 +102,7 @@ public class TBSIM {
     private int nxsup, nysup, nzsup;
     private double xmnsup, ymnsup, zmnsup, xsizsup, ysizsup, zsizsup;
     private int[] ixsbtosr, iysbtosr, izsbtosr, nisb;
+    
     private double[][] SimuResults;//the first 3 columns are x,y,z.
     public double [][][][] SimuResults4DMtx;
     
@@ -791,7 +805,7 @@ public class TBSIM {
 ////    %-------------------------------------------------------------------------------------------
 ////    % Open output file and prepare output format
 ////    %-------------------------------------------------------------------------------------------
-        try (FileWriter writer = new FileWriter(filename)) {
+        try (FileWriter writer = new FileWriter(output_filename)) {
         // Scrittura dell'intestazione se richiesta
             if (true) {
                 writer.write("Simulated values\n");
@@ -800,7 +814,7 @@ public class TBSIM {
                 }
             }
             writer.write("\n");
-            System.out.println("Header created. Header written to " + filename);
+            System.out.println("Header created. Header written to " + output_filename);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -1521,7 +1535,7 @@ public double kv(double v, double x) {
 
         return h * sum;
     }
-    public void writeparameters() {
+    public void WriteDummyParametersFile() {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("tbsim.par"))) {
 
             writer.write("                  Parameters for TBSIM\n");
@@ -2833,7 +2847,217 @@ public  double[][] ceil(double[][] matrix, double offset) {
         }
         return minVal;
     }
+    
+public void ParameterWriteToFile(String filename) {
+    int commentColumn = 50;
+            try (FileWriter writer = new FileWriter(filename)) {
+            writer.write("                  Parameters for TBSIM\n");
+            writer.write("                  ********************");
+            writer.write("\n");
+            writer.write("\n");
+            writer.write("START OF PARAMETERS:\n");
+            // Simulation type
+            writer.write(formatLine((scattered ? "1" : "0"), "type of simulation: 0=gridded; 1=scattered",commentColumn));
+            writer.write(formatLine(fileWithCoordinates, "file with coordinates",commentColumn));
+            writer.write(formatLine(coord_colx + " " + coord_coly + " " + coord_colz , "coordinate columns",commentColumn));
+            writer.write(formatLine(x0 + " " + y0 + " " + z0 ,"origin coordinates",commentColumn));
+
+            // Grid dimensions
+            writer.write(formatLine(nx + " " + ny + " " + nz ,"grid size",commentColumn));
+            writer.write(formatLine(dx + " " + dy + " " + dz ,"cell size",commentColumn));
+            writer.write(formatLine(nd[0] + " " + nd[1] + " " + nd[2] ,"block discretization",commentColumn));
+
+            // Conditioning data
+            writer.write(formatLine(fileWith_nscore_transorm ,"conditioning data file",commentColumn));
+            writer.write(formatLine(nst_coord_colx + " " + nst_coord_coly + " " + nst_coord_colz ,"coordinate columns",commentColumn));
+            writer.write(formatLine(Integer.toString(yvariable_col) ,"column for Gaussian data",commentColumn));
+            writer.write(formatLine(limits[0] + " " + limits[1] ,"trimming limits",commentColumn));
+            writer.write(formatLine("nscore.trn","transformation table file",commentColumn));
+            writer.write(formatLine(zmin + " " + zmax ,"min and max values",commentColumn));
+            writer.write(formatLine(tail[0] + " " + tail[1] ,"tail extrapolation parameters",commentColumn));
+
+            // Model parameters
+            writer.write(formatLine(model.length + " " + nugget ,"number of structures and nugget",commentColumn));
+            for (int i = 0; i < model.length; i++) {
+                writer.write(formatLine((int)model[i][0] + " " + cc[i] + " " +
+                             model[i][1] + " " + model[i][2] + " " + model[i][3] + " " +
+                             model[i][4] + " " + model[i][5] + " " + model[i][6] + " " +
+                             b[i] + " " + nlines[i] ,"structure " + (i + 1) ,commentColumn));
+            }
+
+            // Simulation settings
+            writer.write(formatLine(Integer.toString(nrealiz) ,"number of realizations",commentColumn));
+            writer.write(formatLine(Integer.toString(seed) ,"random seed",commentColumn));
+            writer.write(formatLine(radius[0] + " " + radius[1] + " " + radius[2] ,"search radii",commentColumn));
+            writer.write(formatLine(angles[0] + " " + angles[1] + " " + angles[2] ,"search angles",commentColumn));
+            writer.write(formatLine(Integer.toString(octant) ,"divide in octants",commentColumn));
+            writer.write(formatLine(Integer.toString(ndata) ,"number of data",commentColumn));
+
+            // Output
+            writer.write(formatLine(output_filename ,"output file name",commentColumn));
+            writer.write(formatLine(Integer.toString(nbdecimal) ,"number of decimals",commentColumn));
+            writer.write(formatLine(Integer.toString(header) ,"header flag",commentColumn));
+            writer.write(formatLine(Integer.toString(ntok) ,"maximum number of locations to simulate simultaneously",commentColumn));
+
+            writer.write("\n");
+            writer.write("Available model types:\n");
+            writer.write("        1: spherical\n");
+            writer.write("        2: exponential\n");
+            writer.write("        3: gamma (parameter b > 0)\n");
+            writer.write("        4: stable (parameter b < 2)\n");
+            writer.write("        5: cubic\n");
+            writer.write("        6: Gaussian\n");
+            writer.write("        7: cardinal sine\n");
+            writer.write("        8: J-Bessel (parameter b > 0.5)\n");
+            writer.write("        9: K-Bessel (parameter b > 0)\n");
+            writer.write("       10: generalized Cauchy (parameter b > 0)\n");
+            writer.write("       11: exponential sine\n");
+            writer.write("       12: linear\n");
+            writer.write("       13: power (exponent b > 0)\n");
+            writer.write("       14: mixed power (exponent b <= 2)\n");
+            writer.write("       15: spline (exponent b = even integer)\n");
+
+            
+            System.out.println("File written successfully: " + filename);
+        } catch (IOException e) {
+            System.err.println("Error writing file: " + e.getMessage());
+        }
+    }
+    String formatLine(String value, String comment, int commentColumn) {
+                StringBuilder line = new StringBuilder(value);
+                while (line.length() < commentColumn) {
+                    line.append(" ");
+                }
+                line.append("% ").append(comment).append("\n");
+                return line.toString();
+    }
+    public void ParameterReadFromFile(String filename) {
+    try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+        String line;
+        int lineIndex = 0;
+        int modelIndex = 0;
+
+        while ((line = reader.readLine()) != null) {
+            // Skip empty lines and header
+            
+            if (line.trim().isEmpty() || line.contains("START OF PARAMETERS:") || line.contains("Parameters for TBSIM")||line.contains("*****")) {
+                continue;
+            }
+
+
+            // Remove comment
+            int commentPos = line.indexOf('%');
+            if (commentPos != -1) {
+                line = line.substring(0, commentPos).trim();
+            }
+
+            if (line.isEmpty()) continue;
+
+            String[] tokens = line.split("\\s+");
+
+            switch (lineIndex) {
+                case 0: scattered = tokens[0].equals("1"); break;
+                case 1: fileWithCoordinates = tokens[0]; break;
+                case 2:
+                    coord_colx =(int)Double.parseDouble(tokens[0]);
+                    coord_coly = (int)Double.parseDouble(tokens[1]);
+                    coord_colz =(int)Double.parseDouble(tokens[2]);
+                    break;
+                case 3:
+                    x0 = Double.parseDouble(tokens[0]);
+                    y0 = Double.parseDouble(tokens[1]);
+                    z0 = Double.parseDouble(tokens[2]);
+                    break;
+                case 4:
+                    nx = Integer.parseInt(tokens[0]);
+                    ny = Integer.parseInt(tokens[1]);
+                    nz = Integer.parseInt(tokens[2]);
+                    break;
+                case 5:
+                    dx = Double.parseDouble(tokens[0]);
+                    dy = Double.parseDouble(tokens[1]);
+                    dz = Double.parseDouble(tokens[2]);
+                    break;
+                case 6:
+                    nd[0] = Integer.parseInt(tokens[0]);
+                    nd[1] = Integer.parseInt(tokens[1]);
+                    nd[2] = Integer.parseInt(tokens[2]);
+                    break;
+                case 7: fileWith_nscore_transorm = tokens[0]; break;
+                case 8:
+                    nst_coord_colx = Integer.parseInt(tokens[0]);
+                    nst_coord_coly = Integer.parseInt(tokens[1]);
+                    nst_coord_colz = Integer.parseInt(tokens[2]);
+                    break;
+                case 9: yvariable_col = Integer.parseInt(tokens[0]); break;
+                case 10:
+                    limits[0] = Double.parseDouble(tokens[0]);
+                    limits[1] = Double.parseDouble(tokens[1]);
+                    break;
+                case 11: /* skip transformation table filename */ break;
+                case 12:
+                    zmin = Double.parseDouble(tokens[0]);
+                    zmax = Double.parseDouble(tokens[1]);
+                    break;
+                case 13:
+                    tail[0] = Integer.parseInt(tokens[0]);
+                    tail[1] = Integer.parseInt(tokens[1]);
+                    break;
+                case 14:
+                    int nStruct = Integer.parseInt(tokens[0]);
+                    nugget = Double.parseDouble(tokens[1]);
+                    model = new double[nStruct][7];
+                    cc = new double[nStruct];
+                    b = new double[nStruct];
+                    nlines = new int[nStruct];
+                    break;
+                default:
+                    int structStart = 15;
+                    if (lineIndex >= structStart && modelIndex < model.length) {
+                        model[modelIndex][0] = Double.parseDouble(tokens[0]);
+                        cc[modelIndex] = Double.parseDouble(tokens[1]);
+                        for (int i = 0; i < 6; i++) {
+                            model[modelIndex][i + 1] = Double.parseDouble(tokens[i + 2]);
+                        }
+                        b[modelIndex] = Double.parseDouble(tokens[8]);
+                        nlines[modelIndex] = Integer.parseInt(tokens[9]);
+                        modelIndex++;
+                    } else {
+                        int offset = structStart + model.length;
+                        switch (lineIndex - offset) {
+                            case 0: nrealiz = Integer.parseInt(tokens[0]); break;
+                            case 1: seed = Integer.parseInt(tokens[0]); break;
+                            case 2:
+                                radius[0] = Double.parseDouble(tokens[0]);
+                                radius[1] = Double.parseDouble(tokens[1]);
+                                radius[2] = Double.parseDouble(tokens[2]);
+                                break;
+                            case 3:
+                                angles[0] = Double.parseDouble(tokens[0]);
+                                angles[1] = Double.parseDouble(tokens[1]);
+                                angles[2] = Double.parseDouble(tokens[2]);
+                                break;
+                            case 4: octant = Integer.parseInt(tokens[0]); break;
+                            case 5: ndata = Integer.parseInt(tokens[0]); break;
+                            case 6: output_filename = tokens[0]; break;
+                            case 7: nbdecimal = Integer.parseInt(tokens[0]); break;
+                            case 8: header = Integer.parseInt(tokens[0]); break;
+                            case 9: ntok = Integer.parseInt(tokens[0]); break;
+                        }
+                    }
+                    break;
+            }
+
+            lineIndex++;
+        }
+
+        System.out.println("Parameters read successfully from: " + filename);
+    } catch (IOException e) {
+        System.err.println("Error reading file: " + e.getMessage());
+    }
 }
+}
+
 
     // Helper methods (slice, transpose, multiply, subtract, floor, repeatRow, repeatColumn, setRandomSeed,
     // generateSlope, cumulativeSum, generateRandomValues, getValidIndices, max) need to be implemented separately.
