@@ -58,15 +58,15 @@ public class TBSIM {
     int[] tail = {1, 1};
 
     // Model parameters
-    int it = 1;   // model type
-    double a1 = 50;
-    double a2 = 25;
-    double a3 = 50;
-    double ang1 = 45;
+    int it = 4;   // model type
+    double a1 = 10;
+    double a2 = 10;
+    double a3 = 10;
+    double ang1 = 0;
     double ang2 = 0;
     double ang3 = 0;
     double[][] model = {{it, a1, a2, a3, ang1, ang2, ang3},{1,a1, a2, a3, ang1, ang2, ang3}};
-    double cc[] = {0.6,0.3};
+    double cc[] = {0.7,0.2};
     double b[] = {0.5,1.0};
     double nugget = 0.1;
 
@@ -126,16 +126,7 @@ public class TBSIM {
 
         // Grid parameters
         // Run the turning bands algorithm (placeholder)
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+    
         runTurningBandsSimulation();
     }
     private double[][] gridgenerator(double[] block)
@@ -594,7 +585,7 @@ public class TBSIM {
                 }
             // Exponential covariance model?
             // ------------------------------
-            } else if (model[i][0] == 2) {
+            } else if (model[i][0] == 2) { 
                 int size = nlines[i] * nrealiz;                
                 // v = randn(6, size)
                 double[][] v = randn_matlab(6, size); 
@@ -611,11 +602,11 @@ public class TBSIM {
                 // G = 0.5 * sum(v.^2)' * ones(1,3)
                 double[] G = new double[size];
                 for (int j = 0; j < size; j++) {
-                double sumSq = 0.0;
-                for (int k = 0; k < 6; k++) {
-                    sumSq += v[k][j] * v[k][j];
-                    }
-                    G[j] = 0.5 * sumSq;
+                    double sumSq = 0.0;
+                    for (int k = 0; k < 6; k++) {
+                        sumSq += v[k][j] * v[k][j];
+                        }
+                        G[j] = 0.5 * sumSq;
                 }
                 // lines = lines ./ G
                 for (int j = 0; j < lines.length; j++) {
@@ -683,23 +674,16 @@ public class TBSIM {
                     v[5][j] = 0.0;
                     }
                 }
-                //G = 0.5*(sum(v.^2)'./gamrnd(b(i),1,nlines(i)*nrealiz,1)) * ones(1,3);  
-                // G = 0.5 * sum(v.^2)' * ones(1,3)
-                double[] G = new double[size];
-                for (int j = 0; j < size; j++) {
-                double sumSq = 0.0;
-                for (int k = 0; k < 6; k++) {
-                    sumSq += v[k][j] * v[k][j];
-                    }
-                    G[j] = 0.5 * sumSq;
-                }
-                double[][] tmp=multiply(gamrnd_matlab((b[i]),1,nlines[i]*nrealiz,1),ones_matlab(1,3));
-                // lines = lines ./ G
-                for (int j = 0; j < lines.length; j++) {
-                    for (int k = 0; k < lines[0].length; k++) {
-                        lines[j][k] /= G[j];
-                    }
-                }
+                //G = 0.5*(sum(v.^2)'./gamrnd(b(i),1,nlines(i)*nrealiz,1)) * ones(1,3); 
+                double[][] gammarnd=gamrnd_matlab(b[i],1,nlines[i]*nrealiz,1);
+                double[][] v2=elementWiseMultiply(v,v);
+                double[][] sumv2=matrix_sum_col(v2);
+                double[][] sumv2_t=transpose(sumv2);
+                double[][] sumv2_t_div_gammarnd=elementWiseDivision(sumv2_t,gammarnd);
+                double[][] G=multiply(sumv2_t_div_gammarnd,ones_matlab(1,3));
+                G=multiply_scalar(G,0.5);
+                lines=elementWiseDivision(lines,G);
+
 //              x = extreme_coord*lines';
 //              sigma(i) = 2*sqrt(3*cc(i)./nlines(i));
                 double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
@@ -741,7 +725,98 @@ public class TBSIM {
                 for (int r = 0; r < total_nugget.length; r++) {
                     total_nugget[r] += invalidCount * cc[i] / nlines[i];
                 }
+            }else if (model[i][0] == 4) {
+//            % Stable covariance model with parameter <1?
+//            %-------------------------------------------
+                int size = nlines[i] * nrealiz;                
+                // v = randn(6, size)
+                double[][] v = randn_matlab(6, size); 
+                // w = 3 * rand(1, size)
+                double[] w = ScalarArray(3.0,rand_matlab(1, size)[0]); // assuming rand returns double[][]
+                // v[4][j] = v[4][j] * (w[j] > 1)
+                // v[5][j] = v[5][j] * (w[j] > 1)
+                for (int j = 0; j < size; j++) {
+                if (w[j] <= 1) {
+                    v[4][j] = 0.0;
+                    v[5][j] = 0.0;
+                    }
+                }
+//    e = -log(rand(nlines(i)*nrealiz,1));
+//    f = pi*rand(nlines(i)*nrealiz,1)-pi/2;            
+                double[][] e=matrix_log(rand_matlab(size,1));
+                double[][] zeros=new double[size][1];
+                double[][] f1=multiply_scalar(rand_matlab(size,1),Math.PI);
+                double[][] f=subtract(f1,zeros,-Math.PI/2.0);
+                double[][] f_minus_piDiv2=subtract(f,zeros,-Math.PI/2.0);
+                double[][] b_x_f_minus_piDiv2=multiply_scalar(f_minus_piDiv2,b[i]);
+                double[][] sin1=matrix_sin(b_x_f_minus_piDiv2);
+                double[][] cosf=matrix_cos(f);
+                double[][] cosf_elev_1_div_b=matrix_pow(cosf,1.0/b[i]);
+                double[][] cos2=matrix_cos(subtract(f,b_x_f_minus_piDiv2,0.0));
+                double[][] cos2_div_e=elementWiseDivision(cos2,e);
+                double c=(1-b[i])/b[i];
+                double[][] cos2_div_e_elevated_c=matrix_pow(cos2_div_e,c);
+                double[][] M1=elementWiseDivision(sin1,cosf_elev_1_div_b);
+                double[][] M2=elementWiseMultiply(M1,cos2_div_e_elevated_c); 
+                double[][] stable=matrix_abs(M2);
+        //    stable = abs( sin(b(i)*(f-pi/2))./(cos(f).^(1./b(i))).*(cos(f-b(i)*(f-pi/2))./e).^((1-b(i))./b(i)) );
+        //                 b_x_f_minus_piDiv2               
+        //    G = 0.5*(sum(v.^2)'./stable) * ones(1,3); 
+                double[][] v2=elementWiseMultiply(v,v);
+                double[][] sumv2=matrix_sum_col(v2);
+                double[][] sumv2_t=transpose(sumv2);
+                double[][] P1=elementWiseDivision(sumv2_t,stable);
+                double[][] G=multiply(P1,ones_matlab(1,3));
+                G=multiply_scalar(G,0.5);
+                lines=elementWiseDivision(lines,G);
+                //    lines = lines./G;
+        //      x = extreme_coord*lines';
+        //      sigma(i) = 2*sqrt(3*cc(i)./nlines(i));
+                double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
+                sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
+                //all_lines(1:nrealiz*nlines(i),:,i) = lines;
+                for (int row = 0; row < size; row++) {
+                    for (int col = 0; col < 3; col++) {
+                        all_lines[row][col][i] = lines[row][col];
+                    }
+                }
+                double [][] minValCols_x=findMinMatrixCols(x);//matrix 1x10000
+                double[][] minValCols_x_t=transpose(minValCols_x);//matrix 10000x1
+                double[][] rand_tmp=rand_matlab(nrealiz*nlines[i],1);//matrix 10000x1
+                //all_offset(1:nrealiz*nlines(i),i) = min(x)' - rand(nrealiz*nlines(i),1);
+                double[][] all_offset_col=matrix_subtract(minValCols_x_t,rand_tmp);//matrix1 1000x1
+                for(int ir=0;ir<all_offset_col.length;ir++)
+                {
+                    all_offset[ir][i]=all_offset_col[ir][0];
+                }        //    % Identify the lines for which the scale factor is too small
+        //    % The simulation along these lines will be replaced by a nugget effect
+        //    interval_number = max(x)'-min(x)';
+        //    nottoosmall = (interval_number < max_intervalnumber);
+        //    valid_lines(1:nrealiz*nlines(i),i) = nottoosmall;
+        //    invalid_lines = reshape(1-nottoosmall,nlines(i),nrealiz);
+        //    total_nugget = total_nugget + sum(invalid_lines)*cc(i)./nlines(i);
+                double[] interval_number = new double[x[0].length];
+                for (int j = 0; j < x[0].length; j++) {
+                    double minVal =minColumn(x,j);//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
+                    double maxVal =maxColumn(x,j);// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
+                    interval_number[j] = maxVal - minVal;
+                }
+                for (int j = 0; j < interval_number.length; j++) {
+                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1 : 0;
+                }
+                int invalidCount = 0;
+                for (int j = 0; j < valid_lines.length; j++) {
+                    if (valid_lines[j][i] == 0.0) invalidCount++;
+                }
+                for (int r = 0; r < total_nugget.length; r++) {
+                    total_nugget[r] += invalidCount * cc[i] / nlines[i];
+                }
+
             }
+            
+            
+            
+            
             int fineciclo=1;            
         }
         
@@ -828,11 +903,11 @@ public class TBSIM {
         if (simucoord != null && simucoord.length > 0) {
             
 //        %--------------------------------------------------------------------------------------------
-//        % CONDITIONAL SIMULATION AT SCATTERED LOCATIONS
+//        % CONDITIONAL SIMULATION AT GRID LOCATIONS
 //        %--------------------------------------------------------------------------------------------
             
             System.out.println();
-            System.out.println("Simulation at scattered locations");
+            System.out.println("Simulation at specified Points coordinates");
             System.out.println();
 
             int m1 = simucoord.length;
@@ -892,10 +967,10 @@ public class TBSIM {
         }else{
         
 ////    %--------------------------------------------------------------------------------------------
-////    % CONDITIONAL SIMULATION AT GRIDDED LOCATIONS->>we create the grid location and, in case, the subgridding
+////    %  SIMULATION AT GRIDDED LOCATIONS->>we create the grid location and, in case, the subgridding
 ////    %--------------------------------------------------------------------------------------------
             System.out.println();
-            System.out.println("Simulation at scattered locations");
+            System.out.println("Simulation at GRIDDED locations");
             System.out.println();
             //% How many rows can be simulated simultaneously?
             //%-----------------------------------------------
@@ -970,19 +1045,6 @@ public class TBSIM {
                         coord[idx][2] = blk_coord[i][2] - grid[j % m5][2];
                     }
                 }
-//                %---------------------------
-//                % Non-conditional simulation
-//                %---------------------------
-//                try{
-//                    seed_line=readMatrix2D("seed_line.txt");
-//                } catch (IOException e) {
-//                    e.printStackTrace();
-//                }
-//                try{
-//                    all_offset=readMatrix2D("all_offset.txt");
-//                } catch (IOException e) {
-//                    e.printStackTrace();
-//                }
                 
                 double[][] simu = tbmain(coord, model, sigma, nlines, nrealiz, seed_line, all_lines, all_offset,
                              all_r, all_phi, all_theta, valid_lines); // <-- placeholder
@@ -1061,6 +1123,7 @@ public class TBSIM {
           //////////////////////////////////////////
           //////////////////////////////////////////
         }
+    System.out.println("TBMAIN COMPLETED!\n");
     return  SimuResults;   
     }
     
@@ -1080,6 +1143,23 @@ public double[][] elementWiseMultiply(double[][] A, double[][] B) {
     }
     return result;
 }
+public double[][] elementWiseDivision(double[][] A, double[][] B) {
+    int rows = A.length;
+    int cols = A[0].length;
+
+    // Verifica che le dimensioni siano compatibili
+    if (B.length != rows || B[0].length != cols) {
+        throw new IllegalArgumentException("Le matrici devono avere le stesse dimensioni.");
+    }
+    double[][] result = new double[rows][cols];
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < cols; j++) {
+            result[i][j] = A[i][j] / B[i][j];
+        }
+    }
+    return result;
+}
+
 
     public double[] computeBlockCentre(double[][] coord, int i, double ng) {
     double[] blockCentre = new double[3];
@@ -1390,6 +1470,60 @@ public double maxColumn(double[][] matrix, int col) {
             for (int j = 0; j < n; j++)
                 result[j][i] = A[i][j];
         return result;
+    }
+    
+    private  double[][] matrix_log(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.log( A[i][j]);
+        return results;
+    }
+    private  double[][] matrix_sin(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.sin( A[i][j]);
+        return results;
+    }
+    private  double[][] matrix_abs(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.abs( A[i][j]);
+        return results;
+    }
+    private  double[][] matrix_cos(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.cos( A[i][j]);
+        return results;
+    }
+    private  double[][] matrix_pow(double[][] A,double pow) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.pow(A[i][j],pow);
+        return results;
+    }
+    private  double matrix_sum(double[][] A) {
+        double sum=0.0;
+        int m = A.length, n = A[0].length;
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                sum += A[i][j];
+        return sum;
     }
     private  double[][] transpose(double[] A) {
         int m = A.length;
@@ -2530,10 +2664,6 @@ public class SetDual {
                 int[] valid = getValidIndices(getColumn(valid_lines, i), start, end);
                 int nbvalid = valid.length;
                 double[][] x = multiply(coord, transpose(lines));//140x1000
-                    if(i==0)
-                    {
-                        int mydebug=1;
-                    }
                 double[] mySlice=slice(all_offset,i, start, end);
                 double[][] mySlice_t=transpose(mySlice);
                 double[][] offset = multiply(ones_matlab(m,1),mySlice_t);
@@ -2570,7 +2700,7 @@ public class SetDual {
                     // Cubic model
                     for (int j = 0; j < nbvalid; j++) {
                         int lineIdx = valid[j] - start;
-                        setRandomSeed(state[lineIdx]);
+                        
                         int maxnum =(int) max(intervalNumber, lineIdx);
                         double[] slope = generateSlope(sigma[i], maxnum,0);
                         for (int row = 0; row < m; row++) {
@@ -2581,24 +2711,42 @@ public class SetDual {
                     }
 
                 } else if (modelType < 12) {
-//                    // Stable (b>1), Gaussian, cardinal sine, Bessel J, Bessel K (b>0.5),
-//                    // generalized Cauchy and exponential sine models
-//                    double[][] r = repeatColumn(all_r[i][k], m);
-//                    double[][] phi = repeatColumn(all_phi[i][k], m);
-//                    for (int row = 0; row < m; row++) {
-//                        double sum = 0;
-//                        for (int col = 0; col < nlines[i]; col++) {
-//                            sum += Math.cos(r[col][row] * x[row][col] + phi[col][row]);
-//                        }
-//                        simu[row][k] += sigma[i] * sum;
-//                    }
+               
+//                    % Stable (b>1), Gaussian, cardinal sine, Bessel J, Bessel K (b>0.5), 
+//                    % generalized Cauchy and exponential sine models
 
+//                    % Loop over the realizations
+//                    %---------------------------
+//                    % Project the points to simulate over the lines of the i-th nested structure
+//                    %---------------------------------------------------------------------------
+//      
+//                    index = [(k-1)*nlines(i)+1:k*nlines(i)];
+//                    lines = all_lines(index,:,i);
+//                    x = coord*lines';    
+//                    r = all_r(1:nlines(i),k,i) * ones(1,m);
+//                    phi = all_phi(1:nlines(i),k,i) * ones(1,m);
+//                    simu(:,k) = simu(:,k) + sigma(i)*sum(cos(r.*x'+phi))';    
+                      double[][] r=multiply(all_r,ones_matlab(1,m));
+                      double[][] phi=multiply(all_phi,ones_matlab(1,m));
+                      double[][] r_multiply_xt=elementWiseMultiply(r,transpose(x));
+                      double[][] rxphi=matrix_add(r_multiply_xt,phi);
+                      //double sum=matrix_sum(rxphi);
+                      for (int j = 0; j < nbvalid; j++) {
+                        for (int row = 0; row < m; row++) {
+                            
+                            //simu[row][k] += sigma(i)*sum(cos(r.*x'+phi))';
+                            //simu[row][k] += matrix(sigma(i),sum);
+                        }
+                    }
+
+                      
                 } else if (modelType == 12) {
                     // Linear model
                     for (int j = 0; j < nlines[i]; j++) {
-                        setRandomSeed(state[j]);
+                       
                         int maxnum = (int)max(intervalNumber, j);
-                        double[] stairs = cumulativeSum(sigma[i], maxnum);
+                        
+                        double[] stairs = generateStairs(sigma[i], maxnum);
                         for (int row = 0; row < m; row++) {
                             int idx = (int)intervalNumber[row][j] - 1;
                             simu[row][k] += stairs[idx];
@@ -2710,6 +2858,15 @@ public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
                 result[i][j] = A[i][j] - B[i][j] + offset;
         return result;
     }
+    public  double[][] matrix_sum_col(double[][] A) {
+        int rows = A.length, cols = A[0].length;
+        double[][] result = new double[1][cols];
+        for (int j = 0; j < cols; j++)
+            for (int i = 0; i < rows; i++)
+                result[0][j] += A[i][j];
+        return result;
+    }
+   
 public  int[][] subtract(int[][] A, int[][] B, int offset) {
         int rows = A.length, cols = A[0].length;
         int[][] result = new int[rows][cols];
@@ -2755,13 +2912,7 @@ public  double[][] ceil(double[][] matrix, double offset) {
         return result;
     }
 
-    // Set random seed for reproducibility
-    public  void setRandomSeed(int seedValue) {
-        Random rand = new Random(seedValue);
-        // Use rand.nextDouble() or similar for custom RNG
-        // For matrix operations, use Apache Commons Math or EJML
-    }
-
+   
     // Generate slope values for partition method
     public  double[] generateSlope(double sigma, int size, int state) {
         double[] slope = new double[size];
@@ -2771,6 +2922,24 @@ public  double[][] ceil(double[][] matrix, double offset) {
         }
         return slope;
     }
+    public double[] generateStairs(double sigma_i, int maxnum) {
+    double[][] randn = randn_matlab(maxnum, 1); // genera numeri normali
+    int[] steps = new int[maxnum];
+    double[] stairs = new double[maxnum];
+
+    // Genera passi ±1
+    for (int j = 0; j < maxnum; j++) {
+        steps[j] = (randn[j][0] > 0) ? 1 : -1;
+    }
+
+    // Calcola somma cumulativa
+    stairs[0] = sigma_i * steps[0];
+    for (int j = 1; j < maxnum; j++) {
+        stairs[j] = stairs[j - 1] + sigma_i * steps[j];
+    }
+
+    return stairs;
+}
 
     // Generate cumulative sum for linear model
     public  double[] cumulativeSum(double sigma, int size) {

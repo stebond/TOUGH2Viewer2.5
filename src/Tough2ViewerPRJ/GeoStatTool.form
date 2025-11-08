@@ -4313,7 +4313,7 @@
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField72">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="10.0"/>
+                        <Property name="text" type="java.lang.String" value="1.0"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JLabel" name="jLabel70">
@@ -4328,7 +4328,7 @@
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField74">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="5.0"/>
+                        <Property name="text" type="java.lang.String" value="1.0"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JLabel" name="jLabel71">
@@ -4358,12 +4358,12 @@
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField77">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="100.0"/>
+                        <Property name="text" type="java.lang.String" value="0.0"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField78">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="100.0"/>
+                        <Property name="text" type="java.lang.String" value="0.0"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JLabel" name="jLabel74">
@@ -4373,7 +4373,7 @@
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField79">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="50.0"/>
+                        <Property name="text" type="java.lang.String" value="0.0"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField80">
@@ -4438,13 +4438,12 @@
                     </Component>
                     <Component class="javax.swing.JCheckBox" name="jCheckBox6">
                       <Properties>
-                        <Property name="selected" type="boolean" value="true"/>
                         <Property name="text" type="java.lang.String" value="create a header in the output file? 1=yes, 0=no"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JTextField" name="jTextField86">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="5000"/>
+                        <Property name="text" type="java.lang.String" value="200"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JLabel" name="jLabel79">
@@ -4556,6 +4555,15 @@
                                 <Column editable="true" title="cc" type="java.lang.Object">
                                   <Data value="0.9"/>
                                 </Column>
+                                <Column editable="true" title="a1" type="java.lang.Object">
+                                  <Data value="10.0"/>
+                                </Column>
+                                <Column editable="true" title="a2" type="java.lang.Object">
+                                  <Data value="10.0"/>
+                                </Column>
+                                <Column editable="true" title="a3" type="java.lang.Object">
+                                  <Data value="10.0"/>
+                                </Column>
                                 <Column editable="true" title="ang1" type="java.lang.Object">
                                   <Data value="0.0"/>
                                 </Column>
@@ -4564,15 +4572,6 @@
                                 </Column>
                                 <Column editable="true" title="ang3" type="java.lang.Object">
                                   <Data value="0.0"/>
-                                </Column>
-                                <Column editable="true" title="h1" type="java.lang.Object">
-                                  <Data value="10.0"/>
-                                </Column>
-                                <Column editable="true" title="h2" type="java.lang.Object">
-                                  <Data value="10.0"/>
-                                </Column>
-                                <Column editable="true" title="h3" type="java.lang.Object">
-                                  <Data value="10.0"/>
                                 </Column>
                                 <Column editable="true" title="b" type="java.lang.Object">
                                   <Data value="1.0"/>

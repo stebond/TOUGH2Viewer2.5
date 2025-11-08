@@ -17,8 +17,8 @@ nscore.trn                                        % transformation table file
 0.0 1.0                                           % min and max values
 1 1                                               % tail extrapolation parameters
 2 0.1                                             % number of structures and nugget
-1 0.6 50.0 25.0 50.0 45.0 0.0 0.0 0.5 1000        % structure 1
-1 0.3 50.0 25.0 50.0 45.0 0.0 0.0 1.0 1000        % structure 2
+3 0.7 10.0 10.0 10.0 0.0 0.0 0.0 0.5 1000         % structure 1
+1 0.2 10.0 10.0 10.0 0.0 0.0 0.0 1.0 1000         % structure 2
 10                                                % number of realizations
 9784498                                           % random seed
 0.0 0.0 0.0                                       % search radii

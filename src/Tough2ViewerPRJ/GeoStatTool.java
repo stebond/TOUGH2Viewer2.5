@@ -358,7 +358,7 @@ private void read2DVariabilityModelFromFile() {
     }
     public void GetTBSIM_parametersFromGUI(TBSIM myTBSIM) {
         
-        myTBSIM.scattered=jRadioButton1.isSelected();
+        myTBSIM.scattered=jRadioButton2.isSelected();
         myTBSIM.fileWithCoordinates=jTextField64.getText();
         String CoordColumns=jTextField65.getText();
         String[] parts = CoordColumns.trim().split("\\s+");
@@ -488,7 +488,8 @@ private void read2DVariabilityModelFromFile() {
     jTextField85.setText(String.valueOf(myTBSIM.nbdecimal));
     jCheckBox6.setSelected(myTBSIM.header == 1);
     jTextField86.setText(String.valueOf(myTBSIM.ntok));
-
+    int nst=myTBSIM.model.length;
+    jComboBox2.setSelectedIndex(nst);
     // Update jTable2 with model parameters
     DefaultTableModel modelTable = (DefaultTableModel) jTable2.getModel();
     modelTable.setRowCount(0); // Clear existing rows
@@ -2921,13 +2922,13 @@ private void read2DVariabilityModelFromFile() {
 
         jTextField71.setText("0.0");
 
-        jTextField72.setText("10.0");
+        jTextField72.setText("1.0");
 
         jLabel70.setText("minimum and maximum values for untransformed variable");
 
         jTextField73.setText("1.0");
 
-        jTextField74.setText("5.0");
+        jTextField74.setText("1.0");
 
         jLabel71.setText("parameters for lower-tail and upper-tail extrapolation");
 
@@ -2939,13 +2940,13 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel73.setText("seed number");
 
-        jTextField77.setText("100.0");
+        jTextField77.setText("0.0");
 
-        jTextField78.setText("100.0");
+        jTextField78.setText("0.0");
 
         jLabel74.setText("maximum search radii in the rotated system");
 
-        jTextField79.setText("50.0");
+        jTextField79.setText("0.0");
 
         jTextField80.setText("0.0");
 
@@ -2971,10 +2972,9 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel78.setText("number of decimals for values in the output file");
 
-        jCheckBox6.setSelected(true);
         jCheckBox6.setText("create a header in the output file? 1=yes, 0=no");
 
-        jTextField86.setText("5000");
+        jTextField86.setText("200");
 
         jLabel79.setText("maximum number of locations to simulate simultaneously");
 
@@ -3180,10 +3180,10 @@ private void read2DVariabilityModelFromFile() {
 
         jTable2.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {"1", "0.9", "0.0", "0.0", "0.0", "10.0", "10.0", "10.0", "1.0", "1000"}
+                {"1", "0.9", "10.0", "10.0", "10.0", "0.0", "0.0", "0.0", "1.0", "1000"}
             },
             new String [] {
-                "It", "cc", "ang1", "ang2", "ang3", "h1", "h2", "h3", "b", "nlines"
+                "It", "cc", "a1", "a2", "a3", "ang1", "ang2", "ang3", "b", "nlines"
             }
         ));
         jScrollPane8.setViewportView(jTable2);
@@ -4223,15 +4223,41 @@ private void read2DVariabilityModelFromFile() {
         {
             for(int i=0;i<number_of_structures-rowcount;i++)
             {
-                model.addRow(new Object[]{"1","0.0","0.0","0.0","0.0","10.0","10.0","10.0","1.0","1000"});
+                model.addRow(new Object[]{"1","0.0","10.0","10.0","10.0","0.0","0.0","0.0","1.0","1000"});
             }
         }
        
     }//GEN-LAST:event_jComboBox2ActionPerformed
 
     private void jButton25ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton25ActionPerformed
+        TBSIM myTBSIM=new TBSIM();
+        GetTBSIM_parametersFromGUI(myTBSIM);
+        myTBSIM.ParameterWriteToFile("TBSIM_LASt_run.par");
+        myTBSIM.runTurningBandsSimulation();
+        double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
+        int nx=myTBSIM.nx;
+        int ny=myTBSIM.ny;
+        int nz=myTBSIM.nz;
+        sim_array3D=new double[nx][ny][nz];
+        sim_array2D=new double[nx][ny];
         
         
+        for(int i=0;i<nx;i++)
+        {
+            for(int j=0;j<ny;j++)
+            {
+                sim_array2D[i][j]=matrixresults[i][j][0][0];
+                for(int k=0;k<nz;k++)
+                {
+                    double a=matrixresults[i][j][k][0];
+                    sim_array3D[i][j][k]=a;
+                }
+            }
+        }
+        update_VarioExperimentalArray3D();
+        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+        createImageBackGround();
+        update_chart_map(jPanel11);
         int dummy_done=0;
         
         
