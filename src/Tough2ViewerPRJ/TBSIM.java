@@ -65,9 +65,9 @@ public class TBSIM {
     double ang1 = 0;
     double ang2 = 0;
     double ang3 = 0;
-    double[][] model = {{it, a1, a2, a3, ang1, ang2, ang3},{1,a1, a2, a3, ang1, ang2, ang3}};
+    double[][] model = {{it, a1, a2, a3, ang1, ang2, ang3},{it,a1, a2, a3, ang1, ang2, ang3}};
     double cc[] = {0.7,0.2};
-    double b[] = {0.5,1.0};
+    double b[] = {1.1,1.2};
     double nugget = 0.1;
 
     // Simulation parameters
@@ -533,8 +533,8 @@ public class TBSIM {
         // Initialization
         double[][][] all_lines = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][3][nst];
         double[][] all_offset = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
-        double[][] all_r = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
-        double[][] all_phi = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
+        double[][][] all_r = new double[Arrays.stream(nlines).max().getAsInt()][nrealiz][nst];
+        double[][][] all_phi = new double[Arrays.stream(nlines).max().getAsInt()][nrealiz][nst];
         double[][] all_theta = new double[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
         
         int[][] valid_lines = new int[nrealiz * Arrays.stream(nlines).max().getAsInt()][nst];
@@ -619,11 +619,12 @@ public class TBSIM {
                 double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
                 sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
                 //all_lines(1:nrealiz*nlines(i),:,i) = lines;
-                for (int row = 0; row < size; row++) {
-                    for (int col = 0; col < 3; col++) {
-                        all_lines[row][col][i] = lines[row][col];
-                    }
-                }
+                copyToSlice(lines,all_lines,i);
+//                for (int row = 0; row < size; row++) {
+//                    for (int col = 0; col < 3; col++) {
+//                        all_lines[row][col][i] = lines[row][col];
+//                    }
+//                }
                 double [][] minValCols_x=findMinMatrixCols(x);//matrix 1x10000
                 double[][] minValCols_x_t=transpose(minValCols_x);//matrix 10000x1
                 double[][] rand_tmp=rand_matlab(nrealiz*nlines[i],1);//matrix 10000x1
@@ -689,11 +690,12 @@ public class TBSIM {
                 double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
                 sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
                 //all_lines(1:nrealiz*nlines(i),:,i) = lines;
-                for (int row = 0; row < size; row++) {
-                    for (int col = 0; col < 3; col++) {
-                        all_lines[row][col][i] = lines[row][col];
-                    }
-                }
+                copyToSlice(lines,all_lines,i);
+//                for (int row = 0; row < size; row++) {
+//                    for (int col = 0; col < 3; col++) {
+//                        all_lines[row][col][i] = lines[row][col];
+//                    }
+//                }
                 double [][] minValCols_x=findMinMatrixCols(x);//matrix 1x10000
                 double[][] minValCols_x_t=transpose(minValCols_x);//matrix 10000x1
                 double[][] rand_tmp=rand_matlab(nrealiz*nlines[i],1);//matrix 10000x1
@@ -775,11 +777,12 @@ public class TBSIM {
                 double[][] x = multiplyMatrix(extremeCoord, transpose(lines));
                 sigma[i] = 2 * Math.sqrt(3.0 * cc[i] / nlines[i]);
                 //all_lines(1:nrealiz*nlines(i),:,i) = lines;
-                for (int row = 0; row < size; row++) {
-                    for (int col = 0; col < 3; col++) {
-                        all_lines[row][col][i] = lines[row][col];
-                    }
-                }
+                copyToSlice(lines,all_lines,i);
+//                for (int row = 0; row < size; row++) {
+//                    for (int col = 0; col < 3; col++) {
+//                        all_lines[row][col][i] = lines[row][col];
+//                    }
+//                }
                 double [][] minValCols_x=findMinMatrixCols(x);//matrix 1x10000
                 double[][] minValCols_x_t=transpose(minValCols_x);//matrix 10000x1
                 double[][] rand_tmp=rand_matlab(nrealiz*nlines[i],1);//matrix 10000x1
@@ -812,10 +815,147 @@ public class TBSIM {
                     total_nugget[r] += invalidCount * cc[i] / nlines[i];
                 }
 
+            }else if (model[i][0] == 4.5)
+            {
+//                 % Stable model with parameter >1?
+//                 %--------------------------------
+//    elseif (model(i,1) == 4.5)
+//    sigma(i) = sqrt(2*cc(i)./nlines(i));
+                sigma[i] = 2 * Math.sqrt(210.0 * cc[i] / nlines[i]);
+                int size = nlines[i] * nrealiz;                
+//    t = randn(nlines(i),nrealiz).^2 + randn(nlines(i),nrealiz).^2 + randn(nlines(i),nrealiz).^2;
+                double[][] t1=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t2=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t3=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t=matrix_add(t1,matrix_add(t2,t3));
+                double[][] sqrt_t=matrix_sqrt(multiply_scalar(t,6.0));
+                copyToSlice(sqrt_t,all_r,i);
+                
+//    all_r(1:nlines(i),1:nrealiz,i) = sqrt(6*t);
+//    e = -log(rand(nlines(i)*nrealiz,1));
+//    f = pi*rand(nlines(i)*nrealiz,1)-pi/2;
+                double[][] zeros=new double[size][1];
+                double[][] e=subtract(zeros,matrix_log(rand_matlab(size,1)),0);
+                
+                double[][] f1=multiply_scalar(rand_matlab(size,1),Math.PI);
+                double[][] f=subtract(f1,zeros,-Math.PI/2.0);
+                double[][] f_minus_piDiv2=subtract(f,zeros,-Math.PI/2.0);
+                double[][] b_x_f_minus_piDiv2=multiply_scalar(f_minus_piDiv2,b[i]/2.0);//Here is different from the previous case!!!
+                double[][] sin1=matrix_sin(b_x_f_minus_piDiv2);
+                double[][] cosf=matrix_cos(f);
+                double[][] cosf_elev_2_div_b=matrix_pow(cosf,2.0/b[i]);//Here is different from the previous case!!!
+                double[][] cos2=matrix_cos(subtract(f,b_x_f_minus_piDiv2,0.0));
+                double[][] cos2_div_e=elementWiseDivision(cos2,e);
+                double c=(1-b[i])/b[i]*2.0;//Here is different from the previous case!!!
+                double[][] cos2_div_e_elevated_c=matrix_pow(cos2_div_e,c);
+                double[][] M1=elementWiseDivision(sin1,cosf_elev_2_div_b);
+                double[][] M2=elementWiseMultiply(M1,cos2_div_e_elevated_c); 
+                double[][] G=matrix_abs(M2);
+                G=multiply(G,ones_matlab(1,3));
+                G=matrix_sqrt(multiply_scalar(G,1.0/3.0));
+                lines=elementWiseMultiply(lines,G);
+                copyToSlice(lines,all_lines,i);
+//                for(int i_row=0;i_row<size;i_row++)
+//                {
+//                    for(int j_col=0;j_col<lines[0].length;j_col++)
+//                    {
+//                        all_lines[i_row][j_col][i]=lines[i_row][j_col];
+//                    }
+//                }
+                double[][] twopirand=multiply_scalar(rand_matlab(nlines[i],nrealiz),2.0*Math.PI);
+                copyToSlice(twopirand,all_phi,i);
+//    G = abs( sin(b(i)/2*(f-pi/2))./(cos(f).^(2./b(i))).*(cos(f-b(i)/2*(f-pi/2))./e).^((1-b(i)/2)./b(i)*2) )*ones(1,3);
+//    lines = lines.*sqrt(G/3);
+//    all_lines(1:nrealiz*nlines(i),:,i) = lines;
+//    all_phi(1:nlines(i),1:nrealiz,i) = 2*pi*rand(nlines(i),nrealiz);
+                
+                
+            }else if (model[i][0] == 5)
+            {
+//                % Cubic covariance model?
+//                %------------------------
+////                elseif (model(i,1) == 5)
+//    x = extreme_coord*lines';
+//    sigma(i) = 2*sqrt(210*cc(i)./nlines(i));
+//    all_lines(1:nrealiz*nlines(i),:,i) = lines;
+//    all_offset(1:nrealiz*nlines(i),i) = min(x)' - rand(nrealiz*nlines(i),1);
+//
+//    % Identify the lines for which the scale factor is too small
+//    % The simulation along these lines will be replaced by a nugget effect
+//    interval_number = max(x)'-min(x)';
+//    nottoosmall = (interval_number < max_intervalnumber);
+//    valid_lines(1:nrealiz*nlines(i),i) = nottoosmall;
+//    invalid_lines = reshape(1-nottoosmall,nlines(i),nrealiz);
+//    total_nugget = total_nugget + sum(invalid_lines)*cc(i)./nlines(i);
+                double[][] x = multiplyMatrix(extremeCoord, transpose(lines));                
+                sigma[i] = 2 * Math.sqrt(210.0 * cc[i] / nlines[i]);
+                double [][] minValCols_x=findMinMatrixCols(x);//matrix 1x10000
+                double[][] minValCols_x_t=transpose(minValCols_x);//matrix 10000x1
+                double[][] rand_tmp=rand_matlab(nrealiz*nlines[i],1);//matrix 10000x1
+                //rand_tmp=multiply_scalar(rand_tmp,-1.0);
+//all_offset(1:nrealiz*nlines(i),i) = min(x)' - rand(nrealiz*nlines(i),1);
+                double[][] all_offset_col=matrix_subtract(minValCols_x_t,rand_tmp);//matrix1 1000x1
+                for(int ir=0;ir<all_offset_col.length;ir++)
+                {
+                    all_offset[ir][i]=all_offset_col[ir][0];
+                }
+                double[] interval_number = new double[x[0].length];
+                for (int j = 0; j < x[0].length; j++) {
+                    double minVal =minColumn(x,j);//Arrays.stream(x).mapToDouble(row -> row[j]).min().getAsDouble();
+                    double maxVal =maxColumn(x,j);// Arrays.stream(x).mapToDouble(row -> row[j]).max().getAsDouble();
+                    interval_number[j] = maxVal - minVal;
+                }
+                for (int j = 0; j < interval_number.length; j++) {
+                    valid_lines[j][i] = (interval_number[j] < max_intervalnumber) ? 1 : 0;
+                }
+                int invalidCount = 0;
+                for (int j = 0; j < valid_lines.length; j++) {
+                    if (valid_lines[j][i] == 0.0) invalidCount++;
+                }
+                for (int r = 0; r < total_nugget.length; r++) {
+                    total_nugget[r] += invalidCount * cc[i] / nlines[i];
+                }
+                
+                
+            }else if (model[i][0] == 6)
+            {
+//              % Gaussian covariance model?
+//              %---------------------------
+//              elseif (model(i,1) == 6)
+//              sigma(i) = sqrt(2*cc(i)./nlines(i));
+                sigma[i] = Math.sqrt(2.0 * cc[i] / nlines[i]);
+//              t = randn(nlines(i),nrealiz).^2 + randn(nlines(i),nrealiz).^2 + randn(nlines(i),nrealiz).^2;
+                double[][] t1=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t2=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t3=matrix_pow(randn_matlab(nlines[i],nrealiz),2.0);
+                double[][] t=matrix_add(t1,matrix_add(t2,t3));
+              //all_r(1:nlines(i),1:nrealiz,i) = sqrt(2*t);
+                double[][] sqrt_t_2=matrix_sqrt(multiply_scalar(t,2.0));
+                copyToSlice(sqrt_t_2,all_r,i);
+//              
+//              all_phi(1:nlines(i),1:nrealiz,i) = 2*pi*rand(nlines(i),nrealiz);
+                double[][] twopirand=multiply_scalar(rand_matlab(nlines[i],nrealiz),2.0*Math.PI);
+                copyToSlice(twopirand,all_phi,i);
+            }else if (model[i][0] == 7)
+            {
+//          % Cardinal sine covariance model?
+//          %--------------------------------
+//              elseif (model(i,1) == 7)
+//              sigma(i) = sqrt(2*cc(i)./nlines(i));
+                sigma[i] = Math.sqrt(2.0 * cc[i] / nlines[i]);
+//              t = 2*rand(nlines(i),nrealiz)-1;
+                double[][] zeros=zeros_matlab(nlines[i],nrealiz);
+                double[][] t0=multiply_scalar(rand_matlab(nlines[i],nrealiz),2.0);
+                double[][] t=subtract(t0,zeros,-1.0);
+                double[][] signt=matrix_sign(t);
+ //             all_r(1:nlines(i),1:nrealiz,i) = sign(t);
+                copyToSlice(signt,all_r,i);
+//              all_phi(1:nlines(i),1:nrealiz,i) = 2*pi*rand(nlines(i),nrealiz);
+                double[][] twopirand=multiply_scalar(rand_matlab(nlines[i],nrealiz),2.0*Math.PI);
+                copyToSlice(twopirand,all_phi,i);
+            
+            
             }
-            
-            
-            
             
             int fineciclo=1;            
         }
@@ -1490,6 +1630,15 @@ public double maxColumn(double[][] matrix, int col) {
                 results[i][j]=Math.sin( A[i][j]);
         return results;
     }
+    private  double[][] matrix_sqrt(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.sqrt(A[i][j]);
+        return results;
+    }
     private  double[][] matrix_abs(double[][] A) {
         
         int m = A.length, n = A[0].length;
@@ -1515,6 +1664,15 @@ public double maxColumn(double[][] matrix, int col) {
         for (int i = 0; i < m; i++)
             for (int j = 0; j < n; j++)
                 results[i][j]=Math.pow(A[i][j],pow);
+        return results;
+    }
+    private  double[][] matrix_sign(double[][] A) {
+        
+        int m = A.length, n = A[0].length;
+        double[][] results=new double[m][n];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                results[i][j]=Math.signum(A[i][j]);
         return results;
     }
     private  double matrix_sum(double[][] A) {
@@ -2645,8 +2803,8 @@ public class SetDual {
         int[][] seed,
         double[][][] all_lines,
         double[][] all_offset,
-        double[][] all_r,
-        double[][] all_phi,
+        double[][][] all_r,
+        double[][][] all_phi,
         double[][] all_theta,
         int[][] valid_lines
     )
@@ -2725,19 +2883,23 @@ public class SetDual {
 //                    x = coord*lines';    
 //                    r = all_r(1:nlines(i),k,i) * ones(1,m);
 //                    phi = all_phi(1:nlines(i),k,i) * ones(1,m);
-//                    simu(:,k) = simu(:,k) + sigma(i)*sum(cos(r.*x'+phi))';    
-                      double[][] r=multiply(all_r,ones_matlab(1,m));
-                      double[][] phi=multiply(all_phi,ones_matlab(1,m));
-                      double[][] r_multiply_xt=elementWiseMultiply(r,transpose(x));
-                      double[][] rxphi=matrix_add(r_multiply_xt,phi);
-                      //double sum=matrix_sum(rxphi);
-                      for (int j = 0; j < nbvalid; j++) {
-                        for (int row = 0; row < m; row++) {
-                            
-                            //simu[row][k] += sigma(i)*sum(cos(r.*x'+phi))';
-                            //simu[row][k] += matrix(sigma(i),sum);
-                        }
+//                    simu(:,k) = simu(:,k) + sigma(i)*sum(cos(r.*x'+phi))';
+
+                    double[][] all_r_slice=slice3D_2D(all_r,i);
+                    double[][] all_phi_slice=slice3D_2D(all_phi,i);
+                    double[][] r=multiply(all_r_slice,ones_matlab(1,m));
+                    double[][] phi=multiply(all_phi_slice,ones_matlab(1,m));
+                    double[][] r_multiply_xt=elementWiseMultiply(r,transpose(x));
+                    double[][] cos_rxt_phi=matrix_cos(matrix_add(r_multiply_xt,phi));
+                    double[][] sum=matrix_sum_col(cos_rxt_phi);
+                    double[][] sumt=transpose(sum);
+                    double[][] sigma_sum=multiply_scalar(sumt,sigma[i]);
+                    for (int row = 0; row < sigma_sum.length; row++) {
+
+                        //simu[row][k] += sigma(i)*sum(cos(r.*x'+phi))';
+                        simu[row][k]+=sigma_sum[row][0];
                     }
+                    
 
                       
                 } else if (modelType == 12) {
@@ -2827,6 +2989,20 @@ public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
         }
     }
 
+/**
+ * Copy the Matrix B[][] in to the matrix A[][][] at the sliceIndex
+ * @param B Matrix B[][]
+ * @param A MATRIX A[][][] (output)
+ * @param sliceIndex the position n which B is copied in A
+ */
+public void copyToSlice(double[][] B, double[][][] A, int sliceIndex)
+{
+    for (int i = 0; i < B.length; i++) {
+        for (int j = 0; j < B[i].length; j++) {
+            A[i][j][sliceIndex] = B[i][j];
+        }
+    }
+}
     // Slice a 3D array from start to end (exclusive)
     public  double[][] slice(double[][][] array,int i, int start, int end) {
         double [][] matrix=new double[end-start][3];
@@ -2837,6 +3013,19 @@ public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
             }
         }
         return matrix;
+    }
+    public  double[][] slice3D_2D(double[][][] matrix3D,int sliceIndex) {
+        int rows=matrix3D.length;
+        int cols=matrix3D[0].length;
+        int slices=matrix3D[0][0].length;
+        double [][] matrix2D=new double[rows][cols];
+        for(int i_row=0;i_row<rows;i_row++)
+            for(int j_col=0;j_col<cols;j_col++){
+            {
+                matrix2D[i_row][j_col]=matrix3D[i_row][j_col][sliceIndex];
+            }
+        }
+        return matrix2D;
     }
 // Slice a 2D array from start to end (exclusive)
     public  double[] slice(double[][] array,int i, int start, int end) {
