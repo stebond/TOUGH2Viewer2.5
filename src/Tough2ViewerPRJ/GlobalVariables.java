@@ -9510,6 +9510,12 @@ public boolean read_TOUGHREACT_file(File file) {
                         if (linea.contentEquals("   ELEM1 ELEM2  INDEX    FLOH      FLOH/FLOF       FLOF       FLO(GAS)     VAPDIF       FLO(LIQ.)    VEL(GAS)     VEL(LIQ.)")) {
                             standard_reading = 1;
                         }
+                        if (linea.contentEquals("   ELEM1  ELEM2  INDEX  FLOH      FLOH/FLOF       FLOF       FLO(NaCl)    FLO(CO2)     FLO(GAS)     FLO(LIQ.)    VEL(GAS)    VEL(LIQ.)")) {
+                          standard_reading = 2;
+
+//       1     71   1 -.441085E+07 0.124411E+07 -.354538E+01 -.137617E+00 -.151989E-02 0.000000E+00 -.354538E+01 0.00000E+00 -.60700E-04
+//   3    8    15                    
+                        }
                         trovato = linea.lastIndexOf(chiave);
                         if (trovato < 0)//[20-01-2016]There is some cases where in the second flow table, there is not "INDEX" keyword.
                         //in this case we consider that the flow variables starts from elem2
@@ -9592,10 +9598,10 @@ public boolean read_TOUGHREACT_file(File file) {
                                     trovato = linea.indexOf(blockname1, 0);
                                     if (trovato >= 0) {
                                         //if(linea.substring(trovato-1, trovato).contentEquals(" "))//eliminato:non tutti hanno uno spazio..
-                                        //questo ulteriore controllo verifca se per caso il carattere precedente non � un o spazio
+                                        //questo ulteriore controllo verifca se per caso il carattere precedente non è un o spazio
                                         //infatti se i nomi sono "2    " e "30   " si verifica che potrei trovare la stringa in
                                         //un nome simile, tipo "130  " e quindi sbagliare il tutto.
-                                        //poi c'� anche il caso degli allineati a destra ma non lo guardiamo per ora..'
+                                        //poi c'è anche il caso degli allineati a destra ma non lo guardiamo per ora..'
                                         {
                                             temp_Array[j * 2] = trovato;
                                             temp_Array[j * 2 + 1] = trovato + blockname1.length();
@@ -9618,6 +9624,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         fine_elem2 = max(temp_Array[1], temp_Array[3]);
                         sort(temp_Array);
+                        if(standard_reading==2)fine_elem2=15;
                         /////////////////////////////////////////////////////////////////////////////////
                         String sottostringa = linea.substring(fine_elem2);
                         //se voglio mettere un qualcosa lo devo mettere qui TOUGHREACT 2022!!!!!!!!!!
@@ -9633,7 +9640,23 @@ public boolean read_TOUGHREACT_file(File file) {
                             n_arrayFLUX[7] = 85;
                             n_arrayFLUX[8] = 98;
                             n_arrayFLUX[9] = 111;
-                        } else {
+                        } else if(standard_reading == 2)
+                        {
+                            n_arrayFLUX = new int[11];
+                            n_arrayFLUX[0] = 0;
+                            n_arrayFLUX[1] = 8;
+                            n_arrayFLUX[2] = 19;
+                            n_arrayFLUX[3] = 32;
+                            n_arrayFLUX[4] = 45;
+                            n_arrayFLUX[5] = 58;
+                            n_arrayFLUX[6] = 71;
+                            n_arrayFLUX[7] = 84;
+                            n_arrayFLUX[8] = 97;
+                            n_arrayFLUX[9] = 110;
+                            n_arrayFLUX[10] = 122;
+                            
+                        }
+                        else{
                             n_arrayFLUX = JoeStringUtils1.subDivision(sottostringa);
                         }
 
@@ -9645,17 +9668,37 @@ public boolean read_TOUGHREACT_file(File file) {
                             FluxFound = false;
                             return readOK;
                         }
-
-                        //ora devo considerare di prendere tutta la riga perch� mi servono le connessioni...
-                        int[] temp_Array2 = new int[n_arrayFLUX.length + 4];
-                        for(int i = 0; i < 4; i++) {
-                            temp_Array2[i] = temp_Array[i];
+                        if(standard_reading==0||standard_reading==1)//gli altri due casi sono stati fatti a mano!!
+                        {
+                            //ora devo considerare di prendere tutta la riga perch� mi servono le connessioni...
+                            int[] temp_Array2 = new int[n_arrayFLUX.length + 4];
+                            for(int i = 0; i < 4; i++) {
+                                temp_Array2[i] = temp_Array[i];
+                            }
+                            for (int i = 0; i < n_arrayFLUX.length; i++) {
+                                temp_Array2[i + 4] = n_arrayFLUX[i] + temp_Array[3];
+                            }
+                            n_arrayFLUX = new int[temp_Array2.length];
+                            System.arraycopy(temp_Array2, 0, n_arrayFLUX, 0, n_arrayFLUX.length);
+                        }else if(standard_reading==2)//qui ci siam persi il caso 1.......
+                        {
+                            n_arrayFLUX = new int[15];
+                            n_arrayFLUX[0] = 3;
+                            n_arrayFLUX[1] = 8;
+                            n_arrayFLUX[2] = 10;
+                            n_arrayFLUX[3] = 15;
+                            n_arrayFLUX[5] = 19;
+                            n_arrayFLUX[6] = 32;
+                            n_arrayFLUX[7] = 45;
+                            n_arrayFLUX[8] = 58;
+                            n_arrayFLUX[9] = 71;
+                            n_arrayFLUX[10] = 84;
+                            n_arrayFLUX[11] = 97;
+                            n_arrayFLUX[12] = 110;
+                            n_arrayFLUX[13] = 122;
+                            n_arrayFLUX[14] = 134;
+                            
                         }
-                        for (int i = 0; i < n_arrayFLUX.length; i++) {
-                            temp_Array2[i + 4] = n_arrayFLUX[i] + temp_Array[3];
-                        }
-                        n_arrayFLUX = new int[temp_Array2.length];
-                        System.arraycopy(temp_Array2, 0, n_arrayFLUX, 0, n_arrayFLUX.length);
                         ///facciamo la tabella delle connessioni qui un a volta per tutte!!!!
                         n_arrayFLOWArrayList.add(n_arrayFLUX);
                         int nc = get_n_connections();

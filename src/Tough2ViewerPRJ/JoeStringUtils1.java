@@ -217,6 +217,10 @@ public class JoeStringUtils1 {
         int[] n = new int[n_eleme + 1];
         n[0] = 0;
         for (int i = 1; i < n_eleme; i++) {
+            String tmp=elementi[i - 1];
+            int test=n[i - 1] + 1;
+            int test2=elementi[i - 1].length();
+            int pippo=in.indexOf(elementi[i - 1], n[i - 1] + 1);
             n[i] = in.indexOf(elementi[i - 1], n[i - 1] + 1) + elementi[i - 1].length();
         }
         n[n_eleme] = in.length();

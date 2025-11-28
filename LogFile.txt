@@ -1641,3 +1641,11 @@ number of vertex= 65536
 number of vertex= 65536
 number of vertex= 65536
 number of vertex= 131072
+number of vertex= 0
+number of vertex= 0
+number of vertex= 400
+tough2viewer.dat created. Please Close and repoen the model using the Voro++ dialog box!
+number of vertex= 0
+tough2viewer.dat created. Please Close and repoen the model using the Voro++ dialog box!
+tough2viewer.dat created. Please Close and repoen the model using the Voro++ dialog box!
+number of vertex= 0

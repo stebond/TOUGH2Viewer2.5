@@ -1447,6 +1447,7 @@ private void read2DVariabilityModelFromFile() {
         jButton25 = new javax.swing.JButton();
         jButton26 = new javax.swing.JButton();
         jButton27 = new javax.swing.JButton();
+        jButton28 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("GeoStatistical Parameters Generator (GPG)");
@@ -3377,6 +3378,13 @@ private void read2DVariabilityModelFromFile() {
 
         jTabbedPane7.addTab("Run and Results", jPanel25);
 
+        jButton28.setText("TEST_conditioned");
+        jButton28.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton28ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
@@ -3385,14 +3393,19 @@ private void read2DVariabilityModelFromFile() {
                 .addContainerGap()
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 1193, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton19))
+                    .addGroup(jPanel3Layout.createSequentialGroup()
+                        .addComponent(jButton19)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton28)))
                 .addContainerGap(16, Short.MAX_VALUE))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jButton19)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jButton19)
+                    .addComponent(jButton28))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 671, Short.MAX_VALUE)
                 .addContainerGap())
@@ -4165,6 +4178,7 @@ private void read2DVariabilityModelFromFile() {
         TBSIM myTBSIM=new TBSIM();
         
         double[][] results=myTBSIM.test();
+        
         myTBSIM.WriteDummyParametersFile();
         myTBSIM.ParameterWriteToFile("TBSIM2.par");
         myTBSIM.ParameterReadFromFile("TBSIM2.par");
@@ -4318,6 +4332,46 @@ private void read2DVariabilityModelFromFile() {
         }
     }//GEN-LAST:event_jButton26ActionPerformed
 
+    private void jButton28ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton28ActionPerformed
+       TBSIM myTBSIM=new TBSIM();
+        myTBSIM.setTestN2();
+        
+        double[][] results=myTBSIM.test();
+        
+        myTBSIM.WriteDummyParametersFile();
+        myTBSIM.ParameterWriteToFile("TBSIM2.par");
+        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dx));
+        jTextField16.setText(Double.toString(myTBSIM.dx));
+        
+        int pippo=0;
+        double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
+        int nx=myTBSIM.nx;
+        int ny=myTBSIM.ny;
+        int nz=myTBSIM.nz;
+        sim_array3D=new double[nx][ny][nz];
+        sim_array2D=new double[nx][ny];
+        
+        
+        for(int i=0;i<nx;i++)
+        {
+            for(int j=0;j<ny;j++)
+            {
+                sim_array2D[i][j]=matrixresults[i][j][0][0];
+                for(int k=0;k<nz;k++)
+                {
+                    double a=matrixresults[i][j][k][0];
+                    sim_array3D[i][j][k]=a;
+                }
+            }
+        }
+        update_VarioExperimentalArray3D();
+        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+        createImageBackGround();
+        update_chart_map(jPanel11);
+    }//GEN-LAST:event_jButton28ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -4345,6 +4399,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton25;
     private javax.swing.JButton jButton26;
     private javax.swing.JButton jButton27;
+    private javax.swing.JButton jButton28;
     private javax.swing.JButton jButton3;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
