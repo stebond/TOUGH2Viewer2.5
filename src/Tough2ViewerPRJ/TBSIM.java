@@ -11,12 +11,15 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import org.apache.commons.math3.distribution.BetaDistribution;
 import org.apache.commons.math3.special.BesselJ;
+
+
 import org.apache.commons.math3.special.Gamma;
 import org.apache.commons.math3.random.MersenneTwister;
 import org.apache.commons.math3.random.RandomGenerator;
@@ -32,9 +35,9 @@ public class TBSIM {
     boolean scattered=false;
     String fileWithCoordinates="none";
     String WorkingFolder="";
-    int coord_colx=1;
-    int coord_coly=2;
-    int coord_colz=3;
+    int coord_colx=0;
+    int coord_coly=1;
+    int coord_colz=2;
     int yvariable_col=6;
     boolean nscore_transformData=false;
     int nst_coord_colx=1;
@@ -230,7 +233,7 @@ ntok = 500;
 //radius = [100 100 150];
 radius[0]=100;
 radius[1]=100;
-radius[2]=100;
+radius[2]=150;
 //angles = [0 0 0];
 angles[0]=0.0;
 angles[1]=0.0;
@@ -538,13 +541,13 @@ header = 0;
             datacoord = filteredDatacoord.toArray(new double[0][]);
             ydata = filteredYdata.stream().mapToDouble(Double::doubleValue).toArray();
         }
-        m0=0;
+        m0=datacoord.length;
         double[][] searchRotationMatrix=new double[3][3];
         if(datacoord!=null)m0=datacoord.length;
         if (m0 > 0) {
             flag *= 2;
             // Rotation-reduction matrix         
-            searchRotationMatrix = setrot(1);
+            searchRotationMatrix = setrot(-1);
             // Apply rotation to data coordinates
             double[][] tmp = multiplyMatrix(datacoord, searchRotationMatrix);
             // Define extremal points of the simulation grid
@@ -580,6 +583,9 @@ header = 0;
                     zVal >= minz - 1 && zVal <= maxz + 1) {
                     filteredDatacoord.add(datacoord[i]);
                     filteredYdata.add(ydata[i]);
+                }else
+                {
+                    int iii=1;
                 }
             }
             // Convert back to arrays if needed
@@ -587,6 +593,10 @@ header = 0;
             ydata = filteredYdata.stream().mapToDouble(Double::doubleValue).toArray();
         }
    
+        
+        
+        
+        
         // Generate seed_vdc
         
         RANDNgenerator = new MersenneTwister(seed);
@@ -1634,7 +1644,7 @@ header = 0;
 //          %-----------------------------                
 //          % Prepare conditioning kriging
 //          %-----------------------------
-                        if (Double.isInfinite(radius[0])) {
+            if (Double.isInfinite(radius[0])) {
                 residuals=matrix_subtract(multiply(ydata,ones_matlab(1,nrealiz)),simudata);
                 weights=dual(datacoord,residuals,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
             }
@@ -1771,17 +1781,19 @@ header = 0;
                     {
                         //        block_centre = [mean(coord((i-1)*ng+1:i*ng,1)) mean(coord((i-1)*ng+1:i*ng,2)) mean(coord((i-1)*ng+1:i*ng,3))];
                         double[] block_centre = computeBlockCentre(coord,i,ng);
-                        double[][] datacoord_i=null; 
-                        double[][] datavalue_i=null ;
                         //        % Search for neighboring data
 //        [datacoord_i,residuals_i] = search(datacoord,residuals,block_centre,search_rotationmatrix,octant,ndata,nxsup, ...
 //                         nysup,nzsup,xmnsup,ymnsup,zmnsup,xsizsup,ysizsup,zsizsup,ixsbtosr,iysbtosr,izsbtosr,nisb);                        
-                        search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata,datacoord_i,datavalue_i);
-//                      % Substitution of residuals
+                        //search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata,datacoord_i,datavalue_i);
+                        List<double[][]> SearchResults=search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata);
+                        double[][] datacoord_i=SearchResults.get(0);
+                        double[][] datavalue_i=SearchResults.get(1);    
+                        //% Substitution of residuals
 //                      if ~isempty(datacoord_i) % samples are found in the kriging neighborhood
                         if(datacoord_i==null)
                         {
  //                         weights = krige(datacoord_i,coord((i-1)*ng+1:i*ng,:),model,cc,b,nugget+1e-7,model_rotationmatrix,maxorder);
+                            
                             weights= krige(datacoord_i,coord,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
 ///                         simu((i-1)*ng+1:i*ng,:) = simu((i-1)*ng+1:i*ng,:) + weights'*residuals_i;
 
@@ -1892,12 +1904,11 @@ header = 0;
                 }
                //% Non-conditional simulation
                //%---------------------------
-               //6666
+                double[][] simu = tbmain(coord, model, sigma, nlines, nrealiz, seed_line, all_lines, all_offset,
+                             all_r, all_phi, all_theta, valid_lines);
+//6666
 //             % Add nugget effect NUGGETEFFECT_03
 //             %------------------
-
-                double[][] simu = tbmain(coord, model, sigma, nlines, nrealiz, seed_line, all_lines, all_offset,
-                             all_r, all_phi, all_theta, valid_lines); // <-- placeholder
                 if (max_nugget > eps) {
                     RANDNgenerator.setSeed((int)seed_nugget[0][n]);
                     //simu = simu + (ones(m6,1)*total_nugget).*randn(m6,nrealiz);
@@ -1923,13 +1934,25 @@ header = 0;
                 } else if (radius[0] > eps) {
                     for (int i = 0; i < m5; i++) {
                         double[] block_centre = computeBlockCentre(coord,i,ng);
-                        double[][] datacoord_i=null; 
-                        double[][] datavalue_i=null ;
-                        search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata,datacoord_i,datavalue_i);
+                        List<double[][]> SearchResults=search(datacoord, residuals, block_centre, searchRotationMatrix, octant, ndata);
+                        double[][] datacoord_i=SearchResults.get(0);
+                        double[][] residuals_i=SearchResults.get(1);
                         if (datacoord_i.length > 0) {
-//                              weights = krige(datacoord_i, slice3D(coord, i * ng, (i + 1) * ng), model, cc, b,
-//                                           nugget + 1e-7, model_rotationmatrix, maxOrder); // <-- placeholder
-//                              simu = addWeights(simu, weights, residuals_i, i, ng); // <-- da implementare
+                            double[][] coord_i=new double[ng][3];
+                            //coord((i-1)*ng+1:i*ng,:) this instruction get only the 25 data around the node...
+                            for(int i1=0;i1<ng;i1++)
+                            {   
+                                for(int j1=0;j1<3;j1++)
+                                {
+                                    coord_i[i1][j1]=coord[i*ng+i1][j1];
+                                }
+                                
+                            }
+                            weights= krige(datacoord_i,coord_i,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
+   //                       simu((i-1)*ng+1:i*ng,:) = simu((i-1)*ng+1:i*ng,:) + weights'*residuals_i;                      
+                            updateSimuBlock(simu,i,ng,weights,residuals_i);
+                          
+
                         } else if (flag > 1) {
                             System.out.println("\nWARNING - No data found in moving neighborhood. Corresponding results may be senseless\n");
                             flag--;
@@ -1981,7 +2004,65 @@ header = 0;
     System.out.println("TBMAIN COMPLETED!\n");
     return  SimuResults;   
     }
-    
+ 
+public void updateSimuBlock(
+        double[][] simu,
+        int i,
+        double ng,
+        double[][] weights,
+        double[][] residuals_i
+) {
+    // Convert ng from double to int (it represents a count of rows)
+    int ngInt = (int) ng;
+
+    // Compute inclusive-exclusive row range for the target block.
+    // MATLAB slice (i-1)*ng+1 : i*ng translates to Java rows [(i-1)*ng .. i*ng-1].
+    int startRow = i  * ngInt;
+    int endRowExcl = (i+1) * ngInt;
+
+    // Basic bounds checking to avoid IndexOutOfBounds.
+    if (startRow < 0 || endRowExcl > simu.length) {
+        throw new IllegalArgumentException("Block rows out of range: startRow=" + startRow + ", endRowExcl=" + endRowExcl
+                + ", simu.length=" + simu.length);
+    }
+
+    // Extract the existing block from 'simu' into 'simuBlock' (shape: ng × numCols).
+    int numCols = simu[0].length;
+    double[][] simuBlock = new double[ngInt][numCols];
+    for (int r = startRow; r < endRowExcl; r++) {
+        // Copy each row to avoid modifying 'simu' before we compute the sum
+        simuBlock[r - startRow] = Arrays.copyOf(simu[r], numCols);
+    }
+
+    // Compute weights' (transpose of weights).
+    // Expected shapes:
+    //   weights:    ng × K
+    //   weights^T:  K × ng
+    double[][] weightsT = transpose(weights);
+
+    // Compute product = weights' * residuals_i.
+    // Expected shapes:
+    //   weights^T:  K × ng
+    //   residuals_i: K × N
+    //   product:    (weights^T * residuals_i) => ng × N
+    double[][] product = multiply(weightsT, residuals_i);
+
+    // Sanity check: product must match the block shape (ng × numCols).
+    if (product.length != ngInt || product[0].length != numCols) {
+        throw new IllegalArgumentException("Dimension mismatch: product is " +
+                product.length + "×" + product[0].length + ", expected " + ngInt + "×" + numCols);
+    }
+
+    // Add the product to the extracted block.
+    // updatedBlock = simuBlock + product (element-wise).
+    double[][] updatedBlock = matrix_add(simuBlock, product);
+
+    // Write the updated block back into 'simu'.
+    for (int r = startRow; r < endRowExcl; r++) {
+        simu[r] = Arrays.copyOf(updatedBlock[r - startRow], numCols);
+    }
+}
+   
 public double[][] elementWiseMultiply(double[][] A, double[][] B) {
     int rows = A.length;
     int cols = A[0].length;
@@ -2308,10 +2389,10 @@ public double maxColumn(double[][] matrix, int col) {
     // Funzioni ausiliarie: moltiplicazione, trasposizione, risoluzione sistema
     private  double[][] multiply(double[] A, double[][] B) {
         int m = A.length, n = B[0].length, p = B.length;
-        double[][] A_matrix=new double[1][m];
+        double[][] A_matrix=new double[m][1];
         
         for (int i = 0; i < m; i++)
-                   A_matrix[0][m]= A[i];
+                   A_matrix[i][0]= A[i];
         
         return multiply(A_matrix,B);
     }
@@ -2546,52 +2627,10 @@ public double maxColumn(double[][] matrix, int col) {
     }
 
 
-    public double cova(int it, double h, double b) {
-        double epsilon = 1e-12;
-        double C;
-
-        if (it < 2) { // Spherical model
-            double x = Math.min(h, 1.0);
-            C = 1 - 1.5 * x + 0.5 * Math.pow(x, 3);
-        } else if (it < 3) { // Exponential model
-            C = Math.exp(-h);
-        } else if (it < 4) { // Gamma model
-            C = 1.0 / Math.pow(1 + h, b);
-        } else if (it < 5) { // Stable model
-            C = Math.exp(-Math.pow(h, b));
-        } else if (it < 6) { // Cubic model
-            double x = Math.min(h, 1.0);
-            C = 1 - 7 * Math.pow(x, 2) + (35.0 / 4) * Math.pow(x, 3)
-                - (7.0 / 2) * Math.pow(x, 5) + (3.0 / 4) * Math.pow(x, 7);
-        } else if (it < 7) { // Gaussian model
-            C = Math.exp(-Math.pow(h, 2));
-        } else if (it < 8) { // Cardinal sine model
-            C = Math.sin(h) / (h + epsilon);
-        } else if (it < 9) { // J-Bessel model
-            C = Math.pow(h / 2.0, -b) * Gamma.gamma(b + 1) * BesselJ.value(b, h + epsilon);
-        } else if (it < 10) { // K-Bessel model
-            C = Math.pow(h / 2.0, b) * 2 / Gamma.gamma(b) * kv(b, h + epsilon);
-        } else if (it < 11) { // Generalized Cauchy model
-            C = 1.0 / Math.pow(1 + h * h, b);
-        } else if (it < 12) { // Exponential sine model
-            C = Math.sin(Math.PI / 2 * Math.exp(-h));
-        } else if (it < 13) { // Linear model
-            C = -h;
-        } else if (it < 14) { // Power model
-            int k = (int) Math.ceil(b / 2.0);
-            C = Math.pow(-1, k) * Math.pow(h, b);
-        } else if (it < 15) { // Mixed power model
-            h = (h == 1.0) ? h + epsilon : h;
-            C = (1 - Math.pow(h, b)) / Math.log(h);
-        } else if (it < 16) { // Spline model
-            int k = (int) Math.ceil(b / 2.0);
-            C = Math.pow(-1, k + 1) * Math.pow(h, b) * Math.log(h + epsilon);
-        } else {
-            throw new IllegalArgumentException("Unavailable covariance model");
-        }
-
-        return C;
-    }
+   
+    
+    
+    
 public double kv(double v, double x) {
         if (x <= 0) throw new IllegalArgumentException("x must be positive");
 
@@ -2805,15 +2844,15 @@ public double kv(double v, double x) {
         int ndata = datacoord.length;
 
         // Establish the number and size of the super blocks
-        int nxsup = Math.min(MAXSBX, nx);
-        int nysup = Math.min(MAXSBY, ny);
-        int nzsup = Math.min(MAXSBZ, nz);
-        double xsizsup = nx * xsiz / nxsup;
-        double ysizsup = ny * ysiz / nysup;
-        double zsizsup = nz * zsiz / nzsup;
-        double xmnsup = (xmn - 0.5 * xsiz) + 0.5 * xsizsup;
-        double ymnsup = (ymn - 0.5 * ysiz) + 0.5 * ysizsup;
-        double zmnsup = (zmn - 0.5 * zsiz) + 0.5 * zsizsup;
+        nxsup = Math.min(MAXSBX, nx);
+        nysup = Math.min(MAXSBY, ny);
+        nzsup = Math.min(MAXSBZ, nz);
+        xsizsup = nx * xsiz / nxsup;
+        ysizsup = ny * ysiz / nysup;
+        zsizsup = nz * zsiz / nzsup;
+        xmnsup = (xmn - 0.5 * xsiz) + 0.5 * xsizsup;
+        ymnsup = (ymn - 0.5 * ysiz) + 0.5 * ysizsup;
+        zmnsup = (zmn - 0.5 * zsiz) + 0.5 * zsizsup;
 
         // Assign the data to a super block
         int[] ix = new int[ndata];
@@ -2829,7 +2868,7 @@ public double kv(double v, double x) {
 
         // Accumulate how many data belong to each super block
         int nSuperBlocks = nxsup * nysup * nzsup;
-        int[] nisb = new int[nSuperBlocks];
+        nisb = new int[nSuperBlocks];
         for (int i = 0; i < ndata; i++) {
             nisb[index[i] - 1] += 1; // -1 for zero-based index
         }
@@ -2839,14 +2878,14 @@ public double kv(double v, double x) {
         for (int i = 0; i < nSuperBlocks; i++) {
             nisbCum[i + 1] = nisbCum[i] + nisb[i];
         }
-
+        nisb=nisbCum;
         // Sort by ascending super block number
         Integer[] order = new Integer[ndata];
         for (int i = 0; i < ndata; i++) order[i] = i;
         Arrays.sort(order, (a, b) -> Integer.compare(index[a], index[b]));
 
-        int[] I = new int[ndata];
-        for (int i = 0; i < ndata; i++) I[i] = order[i];
+        I_superblock = new int[ndata];
+        for (int i = 0; i < ndata; i++) I_superblock[i] = order[i];
 
         // Prepare result
     
@@ -2975,9 +3014,23 @@ public double[] setDual(
         double deg2rad = Math.PI / 180.0;
 
         // Extract ranges and angles
-        double[] ranges = new double[] { model[it][1], model[it][2], model[it][3] };
-        double[] angles_it = new double[] { model[it][4], model[it][5], model[it][6] };
-
+        double[] ranges = new double[3];
+        double[] angles_it=new double[3];
+        if(it>-1)
+        {
+            ranges[0]=model[it][1];
+            ranges[1]=model[it][2];
+            ranges[2]=model[it][3];
+            angles_it[0]=model[it][4];
+            angles_it[1]=model[it][5];
+            angles_it[2]=model[it][6];
+        }
+        else
+        {
+            ranges=radius;
+            angles_it=angles;
+        }
+        
         // Matrix of coordinate reduction
         double[][] redmat = new double[3][3];
         for (int i = 0; i < 3; i++) {
@@ -3137,20 +3190,239 @@ public double[] setDual(
 
     
     
+/**
+     * @param datacoord             N x 3 (data coordinates)
+     * @param datavalue             N x K (data values; K=1 in your case)
+     * @param coord                 1 x 3 (target location)
+     * @param searchRotationMatrix  3 x 3 (rotation/scaling to reduced space)
+     * @param octant                0 => single sector; otherwise 8 octants
+     * @param ndata                 maximum number of data per sector
+     * @ param nxsup                 number of super-blocks in X
+     * @ param nysup                 number of super-blocks in Y
+     * @ param nzsup                 number of super-blocks in Z
+     * @ param xmnsup origin (minimum) of super-block grid
+     * @ param ymnsup
+     * @ param zmnsup 
+     * @ param xsizsup super-block sizes
+     * @ param ysizsup
+     * @ param zsizsup 
+     * @ param ixsbtosr offsets defining acceptable neighbor super-blocks (same length)
+     * @ param iysbtosr
+     * @ param izsbtosr
+     * @ param nisb                  cumulative 0-based index array of length (nxsup*nysup*nzsup + 1):
+     *                              nisb[0]=0, nisb[last]=N; block b contains rows [nisb[b], nisb[b+1]-1].
+     * @return                      List with [ datacoord(M x 3), datavalue(M x K) ]
+     */
+    public List<double[][]> search(
+            double[][] datacoord,
+            double[][] datavalue,
+            double[] coord,
+            double[][] searchRotationMatrix,
+            int octant,
+            int ndata//,
+           // int nxsup, int nysup, int nzsup,
+//            double xmnsup, double ymnsup, double zmnsup,
+//            double xsizsup, double ysizsup, double zsizsup,
+//            int[] ixsbtosr, int[] iysbtosr, int[] izsbtosr,
+//            int[] nisb
+    ) {
+
+        // ---- Basic validations ----
+        if (datacoord == null || datacoord.length == 0) {
+            return Arrays.asList(new double[0][3], new double[0][0]);
+        }
+        int N = datacoord.length;
+        if (datavalue == null || datavalue.length != N) {
+            throw new IllegalArgumentException("datavalue must have the same number of rows as datacoord.");
+        }
+        if (datacoord[0].length != 3) {
+            throw new IllegalArgumentException("datacoord must be N x 3 (x,y,z).");
+        }
+        int K = datavalue[0].length;
+        if (coord == null || coord.length != 3) {
+            throw new IllegalArgumentException("coord must be a double[3].");
+        }
+        if (searchRotationMatrix == null || searchRotationMatrix.length != 3
+                || searchRotationMatrix[0].length != 3
+                || searchRotationMatrix[1].length != 3
+                || searchRotationMatrix[2].length != 3) {
+            throw new IllegalArgumentException("searchRotationMatrix must be 3 x 3.");
+        }
+        if (ixsbtosr == null || iysbtosr == null || izsbtosr == null
+                || ixsbtosr.length != iysbtosr.length
+                || ixsbtosr.length != izsbtosr.length) {
+            throw new IllegalArgumentException("ixsbtosr, iysbtosr, izsbtosr must have the same length.");
+        }
+        int nBlocks = nxsup * nysup * nzsup;
+        if (nisb == null || nisb.length != nBlocks + 1) {
+            throw new IllegalArgumentException("nisb length must be nxsup*nysup*nzsup + 1.");
+        }
+        if (nisb[0] != 0 || nisb[nisb.length - 1] != N) {
+            throw new IllegalArgumentException("nisb must be cumulative 0-based: nisb[0]=0 and nisb[last]=N.");
+        }
+
+        // ---- FIRST SELECTION: super-block search ----
+
+        // 1-based indices of the super-block containing 'coord' (as in MATLAB)
+        int ix = clamp((int) Math.floor((coord[0] - xmnsup) / xsizsup + 1.5), 1, nxsup);
+        int iy = clamp((int) Math.floor((coord[1] - ymnsup) / ysizsup + 1.5), 1, nysup);
+        int iz = clamp((int) Math.floor((coord[2] - zmnsup) / zsizsup + 1.5), 1, nzsup);
+
+        // Apply offsets and collect valid neighbor blocks (linearized 0-based)
+        int L = ixsbtosr.length;
+        List<Integer> candidateBlocks = new ArrayList<>(L);
+        for (int k = 0; k < L; k++) {
+            int ixx = ix + ixsbtosr[k];
+            int iyy = iy + iysbtosr[k];
+            int izz = iz + izsbtosr[k];
+            if (ixx >= 1 && iyy >= 1 && izz >= 1 && ixx <= nxsup && iyy <= nysup && izz <= nzsup) {
+                int blockIdx0 = (ixx - 1) + (iyy - 1) * nxsup + (izz - 1) * nxsup * nysup;
+                candidateBlocks.add(blockIdx0);
+            }
+        }
+
+        // Union of data indices for accepted blocks: for block b take [nisb[b], nisb[b+1]-1]
+        List<Integer> firstIndices = new ArrayList<>();
+        for (int b1 : candidateBlocks) {
+            int start0 = nisb[b1];
+            int end0Inclusive = nisb[b1 + 1] - 1;
+            for (int idx = start0; idx <= end0Inclusive; idx++) {
+                firstIndices.add(idx);
+            }
+        }
+
+        // Apply first-stage selection
+        double[][] datacoord1, datavalue1;
+        if (firstIndices.isEmpty()) {
+            return Arrays.asList(new double[0][3], new double[0][K]);
+        } else {
+            datacoord1 = selectRows(datacoord, firstIndices);
+            datavalue1 = selectRows(datavalue, firstIndices);
+        }
+
+        // ---- SECOND SELECTION: radius/angles/octants ----
+
+        int M = datacoord1.length;
+        if (M == 0) {
+            return Arrays.asList(new double[0][3], new double[0][K]);
+        }
+
+        // Compute reduced coordinates: (datacoord - coord) * searchRotationMatrix
+        double[] rx = new double[M];
+        double[] ry = new double[M];
+        double[] rz = new double[M];
+        double[] dist2 = new double[M];
+
+        for (int i = 0; i < M; i++) {
+            double dx1 = datacoord1[i][0] - coord[0];
+            double dy1 = datacoord1[i][1] - coord[1];
+            double dz1 = datacoord1[i][2] - coord[2];
+
+            // row-vector times 3x3 matrix (v * M)
+            double r0 = dx1 * searchRotationMatrix[0][0] + dy1 * searchRotationMatrix[1][0] + dz1 * searchRotationMatrix[2][0];
+            double r1 = dx1 * searchRotationMatrix[0][1] + dy1 * searchRotationMatrix[1][1] + dz1 * searchRotationMatrix[2][1];
+            double r2 = dx1 * searchRotationMatrix[0][2] + dy1 * searchRotationMatrix[1][2] + dz1 * searchRotationMatrix[2][2];
+
+            rx[i] = r0; ry[i] = r1; rz[i] = r2;
+            dist2[i] = r0 * r0 + r1 * r1 + r2 * r2; // squared distance in reduced space
+        }
+
+        // Build sectors (octants) or single sector
+        int nsector = (octant == 0) ? 1 : 8;
+        List<List<Integer>> sectors = new ArrayList<>(nsector);
+        for (int s = 0; s < nsector; s++) sectors.add(new ArrayList<>());
+
+        if (octant == 0) {
+            // Single sector: all points
+            for (int i = 0; i < M; i++) sectors.get(0).add(i);
+        } else {
+            // Eight octants: sign-based partition ( >0 vs <=0 )
+            for (int i = 0; i < M; i++) {
+                boolean px = rx[i] > 0;
+                boolean py = ry[i] > 0;
+                boolean pz = rz[i] > 0;
+
+                int sector;
+                if (px && py && pz) sector = 1;
+                else if (px && py && !pz) sector = 2;
+                else if (px && !py && pz) sector = 3;
+                else if (px && !py && !pz) sector = 4;
+                else if (!px && py && pz) sector = 5;
+                else if (!px && py && !pz) sector = 6;
+                else if (!px && !py && pz) sector = 7;
+                else sector = 8;
+
+                sectors.get(sector - 1).add(i);
+            }
+        }
+
+        // For each sector: sort by distance, keep only within radius (dist2 < 1), take up to 'ndata'
+        List<Integer> finalIndices = new ArrayList<>();
+        for (int s = 0; s < nsector; s++) {
+            List<Integer> idxs = sectors.get(s);
+            if (idxs.isEmpty()) continue;
+
+            // Sort by increasing squared distance
+            idxs.sort(Comparator.comparingDouble(i -> dist2[i]));
+
+            // Keep those within unit radius, up to ndata
+            int taken = 0;
+            for (int i : idxs) {
+                if (dist2[i] < 1.0) {
+                    finalIndices.add(i);
+                    if (++taken >= ndata) break;
+                } else {
+                    // Since sorted, we can break as soon as we exceed radius
+                    break;
+                }
+            }
+        }
+
+        // Apply second-stage selection
+        double[][] datacoord2, datavalue2;
+        if (finalIndices.isEmpty()) {
+            datacoord2 = new double[0][3];
+            datavalue2 = new double[0][K];
+        } else {
+            datacoord2 = selectRows(datacoord1, finalIndices);
+            datavalue2 = selectRows(datavalue1, finalIndices);
+        }
+
+        return Arrays.asList(datacoord2, datavalue2);
+    }
+
+    // ---- Utility methods ----
+
+    /** Clamp integer value to [lo, hi]. */
+    private int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    /** Select rows from a 2D double matrix (0-based row indices). */
+    private double[][] selectRows(double[][] src, List<Integer> rows) {
+        int r = rows.size();
+        int c = (src.length == 0 ? 0 : src[0].length);
+        double[][] out = new double[r][c];
+        for (int i = 0; i < r; i++) {
+            int idx = rows.get(i);
+            System.arraycopy(src[idx], 0, out[i], 0, c);
+        }
+        return out;
+    }
+
 
  /**
      * Search for the data located near location "coord" according to the neighborhood parameters
      * (search_rotationmatrix, octant, ndata), using the superblock search strategy
      */
-    public void search(
+    public List<double[][]> search_old(
             double[][] datacoord,
             double[][] datavalue,
             double[] coord,
             double[][] search_rotationmatrix,
             int octant,
-            int ndata,
-            double[][] datacoordSel, 
-            double[][] datavalueSel
+            int ndata
+            
 //            ,
 //            int nxsup, int nysup, int nzsup,
 //            double xmnsup, double ymnsup, double zmnsup,
@@ -3159,8 +3431,10 @@ public double[] setDual(
 //            int[] nisb
     ) {
         // If datacoord is empty, return as is
+        double[][] datacoordSel=null; 
+        double[][] datavalueSel=null;
         if (datacoord == null || datacoord.length == 0) {
-            return;
+            return Arrays.asList(datacoordSel, datavalueSel);
         }
 
         // First selection of data according to super-block search
@@ -3201,7 +3475,7 @@ public double[] setDual(
         // Second selection of data according to radius, angles and octant
         int n = datacoordSel.length;
         if (n == 0) {
-            return;
+            return Arrays.asList(datacoordSel, datavalueSel);
         }
 
         // Compute the reduced distances between data and location to estimate
@@ -3279,8 +3553,10 @@ public double[] setDual(
             datacoordFinal[i] = datacoordSel[Ifinal.get(i)];
             datavalueFinal[i] = datavalueSel[Ifinal.get(i)];
         }
-
-        return;
+        datacoordSel=datacoordFinal;
+        datavalueSel=datavalueFinal;
+        return Arrays.asList(datacoordSel, datavalueSel);
+        
     } 
 
     
@@ -3359,6 +3635,20 @@ public double[] setDual(
 
     }
 
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
         
     /**
      * Compute kriging weights at locations "coord"
@@ -3366,7 +3656,7 @@ public double[] setDual(
      * This program uses the following subroutine:
      *     CovarianceModel.cova : compute covariance values for reduced distances
      */
-    public  double[][] krige(
+    public  double[][] krige_old(
             double[][] datacoord,
             double[][] coord,
             double[][] model,
@@ -3411,7 +3701,7 @@ public double[] setDual(
             for (int r = 0; r < n; r++)
                 System.arraycopy(h[r], 0, hSub[r], 0, nAll);
 
-   //         double[][] C = cova(model[i][0], hSub, b[i]);
+            double[][] C = cova(model[i][0], hSub, b[i]);
             for (int r = 0; r < n; r++){
                 for (int c = 0; c < nAll; c++){
  //                   k[r][c] += cc[i] * C[r][c];
@@ -3467,7 +3757,237 @@ public double[] setDual(
 
         return weights;
     }
+    public double[][] cova(double it, double[][] h, double b) {
+        
+        double epsilon = 1e-12;
+        // Basic checks
+        if (h == null || h.length == 0 || h[0] == null) {
+            throw new IllegalArgumentException("Input matrix h must be non-null and rectangular.");
+        }
+        int rows = h.length;
+        int cols = h[0].length;
+        for (int i = 1; i < rows; i++) {
+            if (h[i].length != cols) {
+                throw new IllegalArgumentException("Input matrix h must have consistent row lengths.");
+            }
+        }
 
+        // Prepare output matrix C with same shape
+        double[][] C = new double[rows][cols];
+
+        // --------------------------------------------------------------------------------------
+        // Model selection (mirrors MATLAB's if-elseif ladder using thresholds on 'it')
+        // --------------------------------------------------------------------------------------
+
+        if (it < 2) {
+            // Spherical model
+            // C = 1 - 1.5*min(h,1) + 0.5*(min(h,1).^3)
+            double[][] m = minElementwise(h, 1.0);
+            double[][] m3 = matrix_pow(m, 3.0);
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    C[i][j] = 1.0 - 1.5 * m[i][j] + 0.5 * m3[i][j];
+                }
+            }
+
+        } else if (it < 3) {
+            // Exponential model
+            // C = exp(-h)
+            C = matrix_exp(multiply_scalar(h, -1.0));
+
+        } else if (it < 4) {
+            // Gamma model
+            // C = 1./(1+h).^b
+            double[][] onePlusH = matrix_add(h, 1.0);
+            double[][] denom = matrix_pow(onePlusH, b);
+            C = safeReciprocal(denom, epsilon);
+
+        } else if (it < 5) {
+            // Stable model
+            // C = exp(-h.^b)
+            double[][] hPowB = matrix_pow(h, b);
+            C = matrix_exp(multiply_scalar(hPowB, -1.0));
+
+        } else if (it < 6) {
+            // Cubic model
+            // C = 1 - 7*(min(h,1).^2) + 35/4*(min(h,1).^3) - 7/2*(min(h,1).^5) + 3/4*(min(h,1).^7)
+            double[][] m = minElementwise(h, 1.0);
+            double[][] m2 = matrix_pow(m, 2.0);
+            double[][] m3 = matrix_pow(m, 3.0);
+            double[][] m5 = matrix_pow(m, 5.0);
+            double[][] m7 = matrix_pow(m, 7.0);
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    C[i][j] = 1.0
+                            - 7.0 * m2[i][j]
+                            + (35.0 / 4.0) * m3[i][j]
+                            - (7.0 / 2.0) * m5[i][j]
+                            + (3.0 / 4.0) * m7[i][j];
+                }
+            }
+
+        } else if (it < 7) {
+            // Gaussian model
+            // C = exp(-h.^2)
+            double[][] h2 = matrix_pow(h, 2.0);
+            C = matrix_exp(multiply_scalar(h2, -1.0));
+
+        } else if (it < 8) {
+            // Cardinal sine model
+            // C = sin(h)./(h+epsilon)
+            double[][] sinH = matrix_sin(h);
+            double[][] denom = matrix_add(h, eps);
+            C = elementWiseDivision(sinH, denom);
+
+        } else if (it < 9) {
+            // J-Bessel model
+            // C = (h/2).^(-b) * gamma(b+1) .* besselj(b, h+epsilon)
+            // Element-wise operations:
+            double gammaB1 = gamma(b + 1.0);
+            double[][] hDiv2 = multiply_scalar(h, 0.5);
+            double[][] hDiv2PowMinusB = matrix_pow(hDiv2, -b);
+            double[][] hPlusEps = matrix_add(h, epsilon);
+            double[][] J = besselJElementwise(b, hPlusEps); // requires special function implementation
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    C[i][j] = hDiv2PowMinusB[i][j] * gammaB1 * J[i][j];
+                }
+            }
+
+        } else if (it < 10) {
+            // K-Bessel model
+            // C = ((h/2).^b) * 2/gamma(b) .* besselk(b, h+epsilon)
+            double gammaB = gamma(b);
+            if (gammaB == 0.0 || Double.isInfinite(gammaB) || Double.isNaN(gammaB)) {
+                throw new IllegalArgumentException("gamma(b) is invalid for b=" + b);
+            }
+            double scale = 2.0 / gammaB;
+            double[][] hDiv2 = multiply_scalar(h, 0.5);
+            double[][] hDiv2PowB = matrix_pow(hDiv2, b);
+            double[][] hPlusEps = matrix_add(h, eps);
+            double[][] K = besselKElementwise(b, hPlusEps); // requires special function implementation
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    C[i][j] = hDiv2PowB[i][j] * scale * K[i][j];
+                }
+            }
+
+        } else if (it < 11) {
+            // Generalized Cauchy model
+            // C = 1./(1+h.^2).^b
+            double[][] h2 = matrix_pow(h, 2.0);
+            double[][] onePlusH2 = matrix_add(h2, 1.0);
+            double[][] denom = matrix_pow(onePlusH2, b);
+            C = safeReciprocal(denom, epsilon);
+
+        } else if (it < 12) {
+            // Exponential sine model
+            // C = sin(pi/2 * exp(-h))
+            double[][] negH = multiply_scalar(h, -1.0);
+            double[][] expNegH = matrix_exp(negH);
+            double[][] arg = multiply_scalar(expNegH, Math.PI / 2.0);
+            C = matrix_sin(arg);
+
+        } else if (it < 13) {
+            // Linear model
+            // C = -h
+            C = multiply_scalar(h, -1.0);
+
+        } else if (it < 14) {
+            // Power model
+            // k = ceil(b/2); C = (-1).^k * h.^b
+            int k = (int) Math.ceil(b / 2.0);
+            double sign = (k % 2 == 0) ? 1.0 : -1.0; // (-1)^k
+            double[][] hPowB = matrix_pow(h, b);
+            C = multiply_scalar(hPowB, sign);
+
+        } else if (it < 15) {
+            // Mixed power model
+            // h = (h==1).*(h+epsilon) + (h~=1).*h; C = (1 - h.^b)./log(h)
+            double[][] hAdjusted = new double[rows][cols];
+            for (int i = 0; i < rows; i++) {
+                for (int j = 0; j < cols; j++) {
+                    double hij = h[i][j];
+                    hAdjusted[i][j] = (Math.abs(hij - 1.0) < 1e-15) ? (hij + epsilon) : hij;
+                }
+            }
+            double[][] hPowB = matrix_pow(hAdjusted, b);
+            double[][] num = matrix_add(multiply_scalar(hPowB, -1.0), 1.0); // 1 - h^b
+            double[][] denom = logElementwise(hAdjusted, epsilon);                // log(h)
+            C = elementWiseDivision(num, denom);
+
+        } else if (it < 16) {
+            // Spline model
+            // k = ceil(b/2); C = (-1).^(k+1) * h.^b .* log(h+epsilon)
+            int k = (int) Math.ceil(b / 2.0);
+            double sign = ((k + 1) % 2 == 0) ? 1.0 : -1.0; // (-1)^(k+1)
+            double[][] hPowB = matrix_pow(h, b);
+            double[][] logH = logElementwise(matrix_add(h, eps), 0.0);
+            double[][] prod = elementWiseMultiply(hPowB, logH);
+            C = multiply_scalar(prod, sign);
+
+        } else {
+            // Unavailable covariance model
+            throw new IllegalArgumentException("Unavailable covariance model for it=" + it);
+        }
+
+        return C;
+    }
+    /** EN: Element-wise minimum with a scalar (min(h, scalar)) */
+    private double[][] minElementwise(double[][] h, double scalar) {
+        int r = h.length, c = h[0].length;
+        double[][] out = new double[r][c];
+        for (int i = 0; i < r; i++) {
+            for (int j = 0; j < c; j++) {
+                out[i][j] = Math.min(h[i][j], scalar);
+            }
+        }
+        return out;
+    }
+/** EN: Element-wise natural log; option to add epsilon externally if desired */
+    private  double[][] logElementwise(double[][] h, double extraEps) {
+        int r = h.length, c = h[0].length;
+        double[][] out = new double[r][c];
+        for (int i = 0; i < r; i++) {
+            for (int j = 0; j < c; j++) {
+                out[i][j] = Math.log(h[i][j] + extraEps);
+            }
+        }
+        return out;
+    }
+/**
+     * EN: Element-wise Bessel J of order 'nu' evaluated at each entry of 'x'.
+     *     Tries Apache Commons Math via reflection; otherwise throws.
+     */
+    private  double[][] besselJElementwise(double nu, double[][] x) {
+        int r = x.length, c = x[0].length;
+        double[][] out = new double[r][c];
+
+        // Try Apache Commons Math: org.apache.commons.math3.special.BesselJ
+        Object besselJObj = null;
+        java.lang.reflect.Method valueMethod = null;
+        try {
+            Class<?> clazz = Class.forName("org.apache.commons.math3.special.BesselJ");
+            besselJObj = clazz.getConstructor(double.class).newInstance(nu);
+            valueMethod = clazz.getMethod("value", double.class);
+        } catch (Exception e) {
+            throw new UnsupportedOperationException(
+                    "BesselJ (J-Bessel model) requires Apache Commons Math (org.apache.commons.math3.special.BesselJ). " +
+                    "Please add the dependency or provide an implementation.");
+        }
+
+        try {
+            for (int i = 0; i < r; i++) {
+                for (int j = 0; j < c; j++) {
+                    double val = (double) valueMethod.invoke(besselJObj, x[i][j]);
+                    out[i][j] = val;
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Error invoking BesselJ.value via reflection: " + e.getMessage(), e);
+        }
+        return out;
+    }
     // Helper: concatenate two 2D arrays vertically
     private  double[][] concatRows(double[][] A, double[][] B) {
         double[][] result = new double[A.length + B.length][A[0].length];
@@ -3477,7 +3997,19 @@ public double[] setDual(
             System.arraycopy(B[i], 0, result[A.length + i], 0, B[0].length);
         return result;
     }
-
+/** EN: Safe element-wise reciprocal 1./M with epsilon guard to avoid division-by-zero blow-ups */
+    private  double[][] safeReciprocal(double[][] M, double eps) {
+        int r = M.length, c = M[0].length;
+        double[][] out = new double[r][c];
+        for (int i = 0; i < r; i++) {
+            for (int j = 0; j < c; j++) {
+                double denom = M[i][j];
+                if (Math.abs(denom) < eps) denom = (denom >= 0 ? eps : -eps);
+                out[i][j] = 1.0 / denom;
+            }
+        }
+        return out;
+    }
     
 
     // Helper: build drift basis (monomials)
@@ -4394,8 +4926,632 @@ public void ParameterWriteToFile(String filename) {
         System.err.println("Error reading file: " + e.getMessage());
     }
 }
+    
+    
+    private  final double EULER_GAMMA = 0.5772156649015328606;
+
+    /**
+     * EN: Element-wise modified Bessel function of the second kind K_nu(x).
+     *     This implementation covers small, moderate, and large x using:
+     *       - Small-argument expansion when x is tiny,
+     *       - Asymptotic expansion when x is large,
+     *       - Relation with I_nu for intermediate x (non-integer nu).
+     *
+     *     Notes:
+     *       - Domain: x > 0. Returns NaN for x <= 0 (not defined).
+     *       - For nu near integers, we avoid singular sin(pi*nu) by a tiny offset.
+     *       - For extremely large x, we truncate the asymptotic series after a few terms.
+     */
+private double[][] besselKElementwise(double nu, double[][] x) {
+    int r = x.length, c = x[0].length;
+    double[][] out = new double[r][c];
+
+    for (int i = 0; i < r; i++) {
+        for (int j = 0; j < c; j++) {
+            double xv = x[i][j];
+            out[i][j] = besselKSingle(nu, xv);
+        }
+    }
+    return out;
+}
+
+    /** EN: Single-value K_nu(x): dispatch by x regime with careful guards. */
+    private double besselKSingle(double nu, double x) {
+        if (x <= 0.0) {
+            return Double.NaN; // K_nu(x) undefined for non-positive x
+        }
+
+        // Thresholds for regime selection (you can tune these if needed)
+        final double SMALL_X = 1e-6;
+        final double LARGE_X = 50.0;
+
+        // 1) Very small x: use small-argument expansion
+        if (x < SMALL_X) {
+            // For non-integer nu:
+            if (!isNearInteger(nu)) {
+                // K_nu(x) ~ 0.5*Gamma(nu)*(x/2)^(-nu) + 0.5*Gamma(-nu)*(x/2)^(nu)
+                double half = 0.5 * x;
+                double term1 = 0.5 * gamma(nu) * Math.pow(half, -nu);
+                double term2 = 0.5 * gamma(-nu) * Math.pow(half,  nu);
+                return term1 + term2;
+            } else {
+                // Special case near integer orders, especially nu ~ 0
+                int n = (int) Math.round(nu);
+                if (n == 0) {
+                    // K0(x) ~ -ln(x/2) - gamma + O(x^2)
+                    return -Math.log(x / 2.0) - EULER_GAMMA;
+                } else if (n == 1) {
+                    // K1(x) ~ 1/x + O(x * log x)
+                    return 1.0 / x;
+                } else {
+                    // For higher integer orders near 0, fallback to slight offset on nu
+                    double nud = n + 1e-8; // tiny offset to avoid sin(pi*nu)=0
+                    return besselKViaI(nud, x);
+                }
+            }
+        }
+
+        // 2) Very large x: use asymptotic expansion
+        if (x > LARGE_X) {
+            // K_nu(x) ~ sqrt(pi/(2x)) * e^{-x} * [1 + (4nu^2 -1)/(8x) + (4nu^2 -1)(4nu^2 -9)/(2!(8x)^2) + ...]
+            double pref = Math.sqrt(Math.PI / (2.0 * x)) * Math.exp(-x);
+            double mu = 4.0 * nu * nu;
+            double t1 = (mu - 1.0) / (8.0 * x);
+            double t2 = (mu - 1.0) * (mu - 9.0) / (2.0 * Math.pow(8.0 * x, 2));
+            double series = 1.0 + t1 + t2; // truncate after 2 correction terms
+            return pref * series;
+        }
+
+        // 3) Moderate x: use the relation with I_nu for non-integer nu
+        if (!isNearInteger(nu)) {
+            return besselKViaI(nu, x);
+        } else {
+            // For nu near integers, avoid singularity via tiny offset
+            double nud = nu + 1e-8 * (nu >= 0 ? 1.0 : -1.0);
+            return besselKViaI(nud, x);
+        }
+    }
+
+    /** EN: Use K_nu(x) = (pi/2) * (I_{-nu}(x) - I_{nu}(x)) / sin(pi*nu) */
+    private double besselKViaI(double nu, double x) {
+        double s = Math.sin(Math.PI * nu);
+        if (Math.abs(s) < 1e-15) {
+            // Guard against accidental singularity
+            nu += 1e-8;
+            s = Math.sin(Math.PI * nu);
+        }
+        double Ipos = besselI(nu, x);
+        double Ineg = besselI(-nu, x);
+        return (Math.PI / 2.0) * (Ineg - Ipos) / s;
+    }
+
+    /**
+     * EN: Modified Bessel function of the first kind I_nu(x), via power series:
+     *     I_nu(x) = sum_{k=0}^\infty ( (x/2)^{2k+nu} / (Gamma(k+1) * Gamma(k+nu+1)) )
+     *     We stop when the term is small relative to the running sum or after max iterations.
+     *     This converges well for moderate |x|; for very large x it may overflow (we avoid via regime split).
+     */
+    private double besselI(double nu, double x) {
+        // Handle simple case x ~ 0: I_nu(0) = 0 for nu > 0; I_0(0) = 1
+        if (x == 0.0) {
+            return (Math.abs(nu) < 1e-15) ? 1.0 : 0.0;
+        }
+
+        double half = x / 2.0;
+        double sum = 0.0;
+        double term;
+        int k = 0;
+        final int MAX_IT = 10000;        // generous upper bound
+        final double REL_TOL = 1e-15;    // relative tolerance
+
+        while (k < MAX_IT) {
+            // term_k = (x/2)^(2k+nu) / (Gamma(k+1) * Gamma(k+nu+1))
+            double num = Math.pow(half, 2.0 * k + nu);
+            double den = gamma(k + 1.0) * gamma(k + nu + 1.0);
+
+            // Guard against poles in Gamma for negative integer (k+nu+1). If encountered, break.
+            if (Double.isNaN(den) || Double.isInfinite(den) || den == 0.0) {
+                break;
+            }
+
+            term = num / den;
+            sum += term;
+
+            // Stop when term is tiny compared to sum
+            if (Math.abs(term) < REL_TOL * Math.abs(sum)) {
+                break;
+            }
+            k++;
+        }
+        return sum;
+    }
+
+    /** EN: Check if a double is close to an integer (within a tight tolerance). */
+    private  boolean isNearInteger(double x) {
+        double rx = Math.rint(x);
+        return Math.abs(x - rx) < 1e-12;
+    }
+     
+/*
+ * ----------------------------------------------------------------------------------
+ * Authors: Xavier Emery and Christian Lantuéjoul
+ * Paper: "TBSIM: A computer program for conditional simulation of three-dimensional
+ *         Gaussian random fields via the turning bands method"
+ * ----------------------------------------------------------------------------------
+ *
+ * function weights = krige(datacoord,coord,model,cc,b,nugget,model_rotationmatrix,maxorder);
+ *
+ * ---------------------------------------------
+ * Compute kriging weights at locations "coord"
+ * ---------------------------------------------
+ *
+ * This program uses the following subroutine:
+ *     cova.m : compute covariance values for reduced distances
+ *
+ * --------------------------------------------------------------------------------------
+ */
+
+/**
+ * Java port of the MATLAB function {@code krige} that computes kriging weights with optional drift,
+ * handling rotation matrices provided as a 3D array with shape {@code 3×3×nst}.
+ */
+
+    /**
+     * Java port of MATLAB 'krige' function (3D coordinates, rotation as 3×3×nst).
+     *
+     * <p><b>MATLAB original behavior:</b> builds the kriging system with optional polynomial
+     * drift constraints, computes the covariance blocks for each nested structure with rotation,
+     * assembles the augmented linear system, and solves for the kriging weights.</p>
+     *
+     * <p><b>Assumptions:</b>
+     * <ul>
+     *   <li>Coordinates are 3D: {@code datacoord[n][3]} and {@code coord[p][3]}.</li>
+     *   <li>{@code model_rotationmatrix} is {@code double[3][3][nst]}: a stack of 3×3 rotation matrices along the 3rd dimension.</li>
+     *   <li>The covariance subroutine {@code Cova.cova(it, h, b)} exists and returns {@code double[][]} of same shape as {@code h}.</li>
+     * </ul>
+     * </p>
+     *
+     * @param datacoord            coordinates of the conditioning data, shape {@code n×3}
+     * @param coord                coordinates of locations to estimate, shape {@code p×3}
+     * @param model                per-structure descriptors, shape {@code nst×*}; the first column {@code model[s][0]} is the model code (double)
+     * @param cc                   partial sills per nested structure, length {@code nst}
+     * @param b                    range/shape parameter per structure for covariance, length {@code nst}
+     * @param nugget               nugget effect (added to the diagonal of the left covariance block)
+     * @param model_rotationmatrix rotation matrices per structure, shape {@code 3×3×nst}
+     * @param maxorder             maximum polynomial drift order (non-negative integer)
+     * @return                     kriging weights matrix of shape {@code n×p}; empty (size 0×0) if the system is singular due to insufficient data vs drift monomials
+     *
+     * <p><b>Step-by-step (English):</b>
+     * <ol>
+     *   <li>Compute the number of drift monomials {@code j} in 3D up to {@code maxorder}: {@code j = C(maxorder+3, 3)} (matches MATLAB gamma formula).</li>
+     *   <li>Concatenate coordinates {@code x = [datacoord; coord]}.</li>
+     *   <li>For each structure: extract 3×3 rotation {@code R} from {@code model_rotationmatrix[3][3][nst]}, rotate points, compute pairwise distances, evaluate covariance via {@code Cova.cova}, accumulate into {@code k}.</li>
+     *   <li>Split {@code k} into left (data-data) {@code kLeft} and right (data-estimate) {@code k0}; add nugget to diagonal of {@code kLeft}.</li>
+     *   <li>Build drift matrices {@code fl} (for data) and {@code fl0} (for estimate points).</li>
+     *   <li>Assemble augmented system {@code K} and right-hand side {@code K0}; solve {@code K * W = K0} with LU pivoting.</li>
+     *   <li>Return the top {@code n} rows of {@code W} as the kriging weights.</li>
+     * </ol>
+     * </p>
+     */
+    public   double[][] krige(
+            double[][] datacoord,
+            double[][] coord,
+            double[][] model,
+            double[] cc,
+            double[] b,
+            double nugget,
+            double[][][] model_rotationmatrix,
+            int maxorder
+    ) {
+        // -------------------------
+        // Definition of parameters
+        // -------------------------
+        int n = datacoord.length;   // number of data
+        int p = coord.length;       // number of points to estimate
+        int nst = model.length;     // number of nested structures
+
+        if (n == 0 || p == 0) return new double[0][0];
+        if (datacoord[0].length != 3 || coord[0].length != 3) {
+            throw new IllegalArgumentException("Coordinates must be 3D (columns = 3).");
+        }
+        if (cc.length != nst || b.length != nst) {
+            throw new IllegalArgumentException("Arrays cc and b must have length nst.");
+        }
+        // Expect rotation shape 3×3×nst
+        if (model_rotationmatrix.length != 3 || model_rotationmatrix[0].length != 3 || model_rotationmatrix[0][0].length != nst) {
+            throw new IllegalArgumentException("model_rotationmatrix must be of shape 3×3×nst (first dims 3×3, third dim = nst).");
+        }
+
+        // j = floor(gamma(maxorder+4)/gamma(maxorder+1+eps)/6 + 0.1)
+        // EN: Equivalent closed form in 3D: j = C(maxorder+3, 3)
+        int j = binomialChoose(maxorder + 3, 3);
+
+        if (j > n) {
+            // MATLAB-like diagnostic and early return
+            System.out.println();
+            System.out.println("ERROR - Not enough data found in moving neighborhood. Conditioning kriging system is singular");
+            System.out.println("        You should increase the search radius or the number of data per octant.");
+            System.out.println();
+            return new double[0][0];
+        }
+
+        // ---------------------------------------------------------------------------
+        // Calculation of the left covariance matrix K and right covariance matrix K0
+        // ---------------------------------------------------------------------------
+
+        // x = [datacoord; coord] : coordinates of data + locations to estimate
+        double[][] x = new double[n + p][3];
+        for (int i = 0; i < n; i++) x[i] = Arrays.copyOf(datacoord[i], 3);
+        for (int i = 0; i < p; i++) x[n + i] = Arrays.copyOf(coord[i], 3);
+
+        // k accumulates covariance blocks across all nested structures
+        double[][] k = new double[n][n + p];
+
+        for (int s = 0; s < nst; s++) {
+            // ------------------------------------------
+            // Calculation of matrix of reduced rotated distances
+            // ------------------------------------------
+            // R = model_rotationmatrix(:,:,i);
+            // EN: Extract 3×3 rotation block from a 3×3×nst array (first two dims are 3×3, third index is the structure).
+            double[][] R = extractRotationMatrix3x3xN(model_rotationmatrix, s); // 3×3
+
+            // t = x * R   (rotate all points for structure s)
+            double[][] t = multiply(x, R); // (n+p)×3
+
+            // t = t*t'; h = sqrt(max(0,-2*t+diag(t)*ones + ones*diag(t)'))
+            // EN: Equivalent: compute pairwise Euclidean distances of rotated points; then keep only first n rows.
+            double[][] h = pairwiseDistancesFirstNRows(t, n); // n×(n+p)
+
+            // Evaluation of the current basic structure
+            // C = cova(model(i,1), h, b(i));
+            int typeCode = (int) Math.round(model[s][0]);   // MATLAB uses model(i,1); here first column
+            double[][] C = cova(typeCode, h, b[s]);     // cova must return same shape as h
+
+            // k = k + cc(i) * C
+            addScaled(k, C, cc[s]);
+        }
+
+        // k0 = k(:,n+1:n+p)  (right member, data vs estimate points)
+        // k  = k(:,1:n)      (left member, data vs data)
+        double[][] k0 = submatrix(k, 0, n - 1, n, n + p - 1); // n×p
+        double[][] kLeft = submatrix(k, 0, n - 1, 0, n - 1);  // n×n
+
+        // k = k + nugget * eye(n)
+        addNuggetToDiagonal(kLeft, nugget);
+
+        // Build drift matrices fl (n×j) and fl0 (p×j)
+        double[][] fl  = buildDriftMatrix(datacoord, maxorder); // n×j
+        double[][] fl0 = buildDriftMatrix(coord,     maxorder); // p×j
+
+        // k = [k fl; fl' zeros(j,j)];
+        // k0= [k0; fl0'];
+        double[][] K  = assembleAugmentedK(kLeft, fl);      // (n+j)×(n+j)
+        double[][] K0 = assembleAugmentedRHS(k0, fl0);      // (n+j)×p
+
+        // ----------------
+        // Kriging weights
+        // ----------------
+        // weights = k\k0; weights = weights(1:n,1:p);
+        double[][] W = solveLinearSystemMultipleRHS(K, K0);
+        double[][] weights = submatrix(W, 0, n - 1, 0, p - 1);
+        return weights;
+    }
+
+    // =========================================================================================
+    // Helper methods (with Javadoc + English step-by-step comments)
+    // =========================================================================================
+
+    /**
+     * Compute binomial coefficient {@code n choose k} exactly for small integers (using long arithmetic).
+     *
+     * @param n the top of binomial, non-negative integer
+     * @param k the bottom of binomial, {@code 0 <= k <= n}
+     * @return  the integer value of {@code n choose k}
+     * @throws ArithmeticException if the result exceeds {@link Integer#MAX_VALUE}
+     *
+     * <p><b>EN:</b> We use symmetry to reduce multiplications and avoid overflow.</p>
+     */
+    private  int binomialChoose(int n, int k) {
+        if (k < 0 || k > n) return 0;
+        if (k == 0 || k == n) return 1;
+        k = Math.min(k, n - k);
+        long result = 1;
+        for (int i = 1; i <= k; i++) {
+            result = result * (n - k + i) / i;
+        }
+        if (result > Integer.MAX_VALUE) {
+            throw new ArithmeticException("binomialChoose overflow for n=" + n + ", k=" + k);
+        }
+        return (int) result;
+    }
+
+    /**
+     * Extract the 3×3 rotation matrix for a given structure index from a 3×3×nst array.
+     *
+     * @param rot a 3D array of shape {@code 3×3×nst}, where the third index selects the structure
+     * @param s   the structure index (0-based), {@code 0 <= s < nst}
+     * @return    a new {@code double[3][3]} rotation matrix for structure {@code s}
+     *
+     * <p><b>EN:</b> Reads {@code R[i][j] = rot[i][j][s]}. This matches MATLAB's {@code R = M(:,:,i)} when
+     * the array is stored as first two dims 3×3, third dim = structure.</p>
+     */
+    private  double[][] extractRotationMatrix3x3xN(double[][][] rot, int s) {
+        double[][] R = new double[3][3];
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                R[i][j] = rot[i][j][s];
+            }
+        }
+        return R;
+    }
+
+    
+
+    /**
+     * Compute pairwise Euclidean distances between the first {@code nFirst} rows and all rows of {@code t}.
+     *
+     * @param t       rotated coordinates matrix of shape {@code (n+p)×3}
+     * @param nFirst  number of leading rows (data points) to compute against all rows
+     * @return        distance matrix {@code h} of shape {@code nFirst×(n+p)}
+     *
+     * <p><b>EN:</b> Each entry {@code h[i][j]} equals {@code ||t[i] - t[j]||}. We guard against rounding by {@code max(0, d2)}.</p>
+     */
+    private  double[][] pairwiseDistancesFirstNRows(double[][] t, int nFirst) {
+        int m = t.length; // n+p
+        double[][] h = new double[nFirst][m];
+        for (int i = 0; i < nFirst; i++) {
+            for (int j = 0; j < m; j++) {
+                double dx1 = t[i][0] - t[j][0];
+                double dy1 = t[i][1] - t[j][1];
+                double dz1 = t[i][2] - t[j][2];
+                double d2 = dx1 * dx1 + dy1 * dy1 + dz1 * dz1;
+                h[i][j] = Math.sqrt(Math.max(0.0, d2));
+            }
+        }
+        return h;
+    }
+
+    /**
+     * Accumulate scaled matrix: {@code k += scale * C}, element-wise.
+     *
+     * @param k     accumulator matrix to be updated, shape {@code r×c}
+     * @param C     matrix to add (same shape as {@code k})
+     * @param scale scalar multiplier
+     *
+     * <p><b>EN:</b> Matches MATLAB {@code k = k + cc(i)*C} semantics.</p>
+     */
+    private  void addScaled(double[][] k, double[][] C, double scale) {
+        int r = k.length;
+        int c = k[0].length;
+        for (int i = 0; i < r; i++) {
+            for (int j = 0; j < c; j++) {
+                k[i][j] += scale * C[i][j];
+            }
+        }
+    }
+
+    /**
+     * Extract a submatrix by inclusive ranges.
+     *
+     * @param M         source matrix
+     * @param rowStart  start row (inclusive)
+     * @param rowEnd    end row (inclusive)
+     * @param colStart  start column (inclusive)
+     * @param colEnd    end column (inclusive)
+     * @return          submatrix of shape {@code (rowEnd-rowStart+1) × (colEnd-colStart+1)}
+     *
+     * <p><b>EN:</b> Uses {@link System#arraycopy(Object, int, Object, int, int)} for each row.</p>
+     */
+    private  double[][] submatrix(double[][] M, int rowStart, int rowEnd, int colStart, int colEnd) {
+        int rows = rowEnd - rowStart + 1;
+        int cols = colEnd - colStart + 1;
+        double[][] S = new double[rows][cols];
+        for (int i = 0; i < rows; i++) {
+            System.arraycopy(M[rowStart + i], colStart, S[i], 0, cols);
+        }
+        return S;
+    }
+
+    /**
+     * Add nugget effect (scalar) to the diagonal of a square matrix.
+     *
+     * @param A      square matrix to modify in-place, shape {@code n×n}
+     * @param nugget scalar nugget value to add to each diagonal entry
+     *
+     * <p><b>EN:</b> Implements MATLAB {@code k = k + nugget * eye(n)}.</p>
+     */
+    private  void addNuggetToDiagonal(double[][] A, double nugget) {
+        int n = A.length;
+        for (int i = 0; i < n; i++) {
+            A[i][i] += nugget;
+        }
+    }
+
+    /**
+     * Build the 3D drift monomial matrix up to a given maximum total order.
+     *
+     * @param coords   coordinates array of shape {@code (#points)×3}
+     * @param maxorder maximum polynomial drift order (total degree), {@code >= 0}
+     * @return         drift matrix of shape {@code (#points)×j}, where {@code j = C(maxorder+3, 3)}
+     *
+     * <p><b>EN:</b> Columns enumerate all triples (i1,i2,i3) with {@code i1+i2+i3 <= maxorder},
+     * ordered lexicographically as in the original MATLAB loops. Each entry is
+     * {@code x^i1 * y^i2 * z^i3} for the point coordinates.</p>
+     */
+    private  double[][] buildDriftMatrix(double[][] coords, int maxorder) {
+        int n = coords.length;
+        int j = binomialChoose(maxorder + 3, 3);
+        double[][] fl = new double[n][j];
+
+        int col = 0;
+        for (int i1 = 0; i1 <= maxorder; i1++) {
+            for (int i2 = 0; i2 <= maxorder - i1; i2++) {
+                for (int i3 = 0; i3 <= maxorder - i1 - i2; i3++) {
+                    for (int r = 0; r < n; r++) {
+                        double v = Math.pow(coords[r][0], i1)
+                                 * Math.pow(coords[r][1], i2)
+                                 * Math.pow(coords[r][2], i3);
+                        fl[r][col] = v;
+                    }
+                    col++;
+                }
+            }
+        }
+        return fl;
+    }
+
+    /**
+     * Assemble the augmented kriging matrix {@code K = [kLeft, fl; fl^T, zeros(j,j)]}.
+     *
+     * @param kLeft left covariance block (data-data), shape {@code n×n}
+     * @param fl    drift matrix for data, shape {@code n×j}
+     * @return      augmented matrix {@code K} of shape {@code (n+j)×(n+j)}
+     *
+     * <p><b>EN:</b> Top-left is {@code kLeft}, top-right is {@code fl}, bottom-left is {@code fl^T},
+     * bottom-right is a zero block (implicitly initialized).</p>
+     */
+    private  double[][] assembleAugmentedK(double[][] kLeft, double[][] fl) {
+        int n = kLeft.length;
+        int j = fl[0].length;
+        double[][] K = new double[n + j][n + j];
+
+        // Top-left: kLeft
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(kLeft[i], 0, K[i], 0, n);
+        }
+        // Top-right: fl
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(fl[i], 0, K[i], n, j);
+        }
+        // Bottom-left: fl^T
+        for (int r = 0; r < j; r++) {
+            for (int c = 0; c < n; c++) {
+                K[n + r][c] = fl[c][r];
+            }
+        }
+        // Bottom-right: zeros(j,j) by default
+        return K;
+    }
+
+    /**
+     * Assemble the augmented right-hand side {@code K0 = [k0; fl0^T]}.
+     *
+     * @param k0  right member (data vs estimate points), shape {@code n×p}
+     * @param fl0 drift matrix for estimate points, shape {@code p×j}
+     * @return    augmented RHS {@code K0} of shape {@code (n+j)×p}
+     *
+     * <p><b>EN:</b> The top block is {@code k0}, the bottom block is the transpose of {@code fl0}.</p>
+     */
+    private  double[][] assembleAugmentedRHS(double[][] k0, double[][] fl0) {
+        int n = k0.length;
+        int p = k0[0].length;
+        int j = fl0[0].length;
+        double[][] K0 = new double[n + j][p];
+
+        // Top: k0
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(k0[i], 0, K0[i], 0, p);
+        }
+        // Bottom: fl0^T
+        for (int r = 0; r < j; r++) {
+            for (int c = 0; c < p; c++) {
+                K0[n + r][c] = fl0[c][r];
+            }
+        }
+        return K0;
+    }
+
+    /**
+     * Solve a linear system with multiple right-hand sides: {@code A * X = B}.
+     *
+     * @param A square coefficient matrix of shape {@code m×m}
+     * @param B right-hand side matrix of shape {@code m×k}
+     * @return  solution matrix {@code X} of shape {@code m×k}
+     * @throws IllegalArgumentException if {@code A} is not square or the row count of {@code B} does not match
+     * @throws ArithmeticException      if a singular pivot is detected during LU factorization
+     *
+     * <p><b>EN:</b> Performs LU decomposition with partial pivoting, applies permutation to {@code B},
+     * then forward and back substitution to produce {@code X}. Suitable for kriging systems.</p>
+     */
+    private  double[][] solveLinearSystemMultipleRHS(double[][] A, double[][] B) {
+        int m = A.length;
+        if (A[0].length != m) throw new IllegalArgumentException("Matrix A must be square.");
+        if (B.length != m) throw new IllegalArgumentException("RHS B must have same number of rows as A.");
+
+        // Copy A -> LU
+        double[][] LU = new double[m][m];
+        for (int i = 0; i < m; i++) LU[i] = Arrays.copyOf(A[i], m);
+
+        int[] piv = new int[m];
+        for (int i = 0; i < m; i++) piv[i] = i;
+
+        // LU factorization with partial pivoting
+        for (int k = 0; k < m; k++) {
+            // Pivot search
+            int pivot = k;
+            double max = Math.abs(LU[k][k]);
+            for (int i = k + 1; i < m; i++) {
+                double val = Math.abs(LU[i][k]);
+                if (val > max) {
+                    max = val;
+                    pivot = i;
+                }
+            }
+            if (Math.abs(LU[pivot][k]) < 1e-15) {
+                throw new ArithmeticException("Singular matrix detected at column " + k + " (pivot ~ 0).");
+            }
+            // Swap rows
+            if (pivot != k) {
+                double[] tmp = LU[pivot]; LU[pivot] = LU[k]; LU[k] = tmp;
+                int tp = piv[pivot]; piv[pivot] = piv[k]; piv[k] = tp;
+            }
+            // Elimination
+            for (int i = k + 1; i < m; i++) {
+                LU[i][k] /= LU[k][k];
+                double factor = LU[i][k];
+                for (int j = k + 1; j < m; j++) {
+                    LU[i][j] -= factor * LU[k][j];
+                }
+            }
+        }
+
+        // Apply permutation to B -> PB
+        int kCols = B[0].length;
+        double[][] PB = new double[m][kCols];
+        for (int i = 0; i < m; i++) {
+            System.arraycopy(B[piv[i]], 0, PB[i], 0, kCols);
+        }
+
+        // Forward substitution: L * Y = PB
+        double[][] Y = new double[m][kCols];
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < kCols; j++) {
+                double sum = PB[i][j];
+                for (int k2 = 0; k2 < i; k2++) sum -= LU[i][k2] * Y[k2][j];
+                Y[i][j] = sum; // L has unit diagonal
+            }
+        }
+
+        // Back substitution: U * X = Y
+        double[][] X = new double[m][kCols];
+        for (int i = m - 1; i >= 0; i--) {
+            for (int j = 0; j < kCols; j++) {
+                double sum = Y[i][j];
+                for (int k2 = i + 1; k2 < m; k2++) sum -= LU[i][k2] * X[k2][j];
+                X[i][j] = sum / LU[i][i];
+            }
+        }
+        return X;
+    }
 }
 
 
-    // Helper methods (slice, transpose, multiply, subtract, floor, repeatRow, repeatColumn, setRandomSeed,
-    // generateSlope, cumulativeSum, generateRandomValues, getValidIndices, max) need to be implemented separately.
+
+    
+    
+   
+
+
+
+
+    
