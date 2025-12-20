@@ -24,6 +24,7 @@ import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultListModel;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
@@ -60,14 +61,21 @@ public class GeoStatTool extends javax.swing.JFrame {
     double[][] h_array;
     double[][] sim_array2D;
     double[][][] sim_array3D;
+    double[][] simu_coordinates;
     ArrayList simulations=new ArrayList();
     ArrayList converted=new ArrayList();
+    boolean scattered=false;
+    
     Variability2DModel varModelSpectral;
     DefaultListModel model_list1 = new DefaultListModel();
     DefaultListModel model_list2 = new DefaultListModel();
     DefaultListModel model_list3 = new DefaultListModel();
     DefaultListModel model_list4 = new DefaultListModel();
+    DefaultListModel model_list5 = new DefaultListModel();
+    DefaultListModel model_list6 = new DefaultListModel();
     String FilePathString;
+    String TBSiMWorkingFolder;
+    
     SgsimPar SgsimParameters;
     public GeoStatTool() {
         initComponents();
@@ -77,7 +85,8 @@ public class GeoStatTool extends javax.swing.JFrame {
         jList2.setModel(model_list2);
         jList3.setModel(model_list3);
         jList4.setModel(model_list4);
-        
+        jList5.setModel(model_list5);
+        jList6.setModel(model_list6);
         
         FilePathString=Tough2Viewer.dataobj.get_WorkingPath();
         jTextField20.setText(Tough2Viewer.dataobj.GeoStatToolSGSIMFolder);
@@ -605,7 +614,77 @@ private void read2DVariabilityModelFromFile() {
             }
         }
     }
-    private void update_VarioExperimentalArray3D()
+    private void update_VarioExperimentalArrayGridded3D()
+    {
+        int nx=sim_array3D.length;
+        int ny=sim_array3D[0].length;
+        int nz=sim_array3D[0][0].length;
+        
+        double dx=Double.parseDouble(jTextField3.getText());
+        double dy=Double.parseDouble(jTextField4.getText());
+        double dz=Double.parseDouble(jTextField16.getText());
+        int nh=(int)(Math.min(nx,ny)/2.0);
+        int n_dir=5;
+        varioExp_data=new double[nh][n_dir];
+        h_array=new double[nh][n_dir];
+        VarioExp_nc=new double[nh][n_dir];
+        int[][] h_vect=new int[n_dir][3];
+        h_vect[0][0]=1;//0
+        h_vect[0][1]=0;
+        h_vect[0][2]=0;
+        
+        h_vect[1][0]=0;//90
+        h_vect[1][1]=1;
+        h_vect[1][2]=0;
+        
+        h_vect[2][0]=1;//45
+        h_vect[2][1]=1;
+        h_vect[2][2]=0;
+        
+        h_vect[3][0]=-1;//135
+        h_vect[3][1]=1;
+        h_vect[3][2]=0;
+        
+        h_vect[4][0]=0;//vertical
+        h_vect[4][1]=0;
+        h_vect[4][2]=1;
+        int lag=1;
+        
+        for(int i_dir=0;i_dir<n_dir;i_dir++)
+        {
+            for(int i_h=0;i_h<nh;i_h++)
+            {
+                double dist_x=i_h*dx* h_vect[i_dir][0];
+                double dist_y=i_h*dy* h_vect[i_dir][1];
+                double dist_z=i_h*dz* h_vect[i_dir][2];
+                double h=Math.sqrt(dist_x*dist_x+dist_y*dist_y+dist_z*dist_z);
+                h_array[i_h][i_dir]=h;
+                for(int i=0;i<nx;i++)
+                {
+                        for(int j=0;j<ny;j++)
+                        {
+                            for(int k=0;k<nz;k++)
+                            {
+                                double z1=sim_array3D[i][j][k];
+                                int i1=i+i_h*lag*h_vect[i_dir][0];
+                                int j1=j+i_h*lag*h_vect[i_dir][1];
+                                int k1=k+i_h*lag*h_vect[i_dir][2];
+                                if(i1>=nx||j1>=ny||i1<0||j1<0||k1>=nz||k1<0)continue;
+                                double z2=sim_array3D[i1][j1][k1];
+                                double deltaz=(z2-z1)*(z2-z1);
+                                varioExp_data[i_h][i_dir]+=deltaz;
+                                VarioExp_nc[i_h][i_dir]++; 
+                            }
+                            
+                        }
+                }
+                varioExp_data[i_h][i_dir]=varioExp_data[i_h][i_dir]/VarioExp_nc[i_h][i_dir]/2.0;
+            }
+            
+        }
+    
+    }
+     private void update_VarioExperimentalArrayScattered3D()
     {
         int nx=sim_array3D.length;
         int ny=sim_array3D[0].length;
@@ -1188,6 +1267,7 @@ private void read2DVariabilityModelFromFile() {
         java.awt.GridBagConstraints gridBagConstraints;
 
         buttonGroup1 = new javax.swing.ButtonGroup();
+        buttonGroup2 = new javax.swing.ButtonGroup();
         jTabbedPane1 = new javax.swing.JTabbedPane();
         jPanel1 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
@@ -1427,6 +1507,12 @@ private void read2DVariabilityModelFromFile() {
         jCheckBox6 = new javax.swing.JCheckBox();
         jTextField86 = new javax.swing.JTextField();
         jLabel79 = new javax.swing.JLabel();
+        jRadioButton3 = new javax.swing.JRadioButton();
+        jRadioButton4 = new javax.swing.JRadioButton();
+        jTextField96 = new javax.swing.JTextField();
+        jButton33 = new javax.swing.JButton();
+        jTextField97 = new javax.swing.JTextField();
+        jLabel93 = new javax.swing.JLabel();
         jPanel24 = new javax.swing.JPanel();
         jScrollPane7 = new javax.swing.JScrollPane();
         jTextArea1 = new javax.swing.JTextArea();
@@ -1444,10 +1530,43 @@ private void read2DVariabilityModelFromFile() {
         jPanel28_3DVTB = new javax.swing.JPanel();
         jPanel28_Plot3DVarTB = new javax.swing.JPanel();
         jPanel27 = new javax.swing.JPanel();
+        jPanel33_hist_tbsim = new javax.swing.JPanel();
+        jPanel29 = new javax.swing.JPanel();
         jButton25 = new javax.swing.JButton();
         jButton26 = new javax.swing.JButton();
         jButton27 = new javax.swing.JButton();
+        jTextField88 = new javax.swing.JTextField();
+        jLabel82 = new javax.swing.JLabel();
+        jScrollPane9 = new javax.swing.JScrollPane();
+        jList5 = new javax.swing.JList<>();
+        jLabel83 = new javax.swing.JLabel();
+        jLabel84 = new javax.swing.JLabel();
+        jScrollPane10 = new javax.swing.JScrollPane();
+        jList6 = new javax.swing.JList<>();
+        jTabbedPane9 = new javax.swing.JTabbedPane();
+        jPanel30 = new javax.swing.JPanel();
+        jTextField89 = new javax.swing.JTextField();
+        jLabel85 = new javax.swing.JLabel();
+        jLabel86 = new javax.swing.JLabel();
+        jTextField90 = new javax.swing.JTextField();
+        jLabel87 = new javax.swing.JLabel();
+        jTextField91 = new javax.swing.JTextField();
+        jButton29 = new javax.swing.JButton();
+        jPanel31 = new javax.swing.JPanel();
+        jLabel88 = new javax.swing.JLabel();
+        jLabel89 = new javax.swing.JLabel();
+        jTextField92 = new javax.swing.JTextField();
+        jTextField93 = new javax.swing.JTextField();
+        jButton30 = new javax.swing.JButton();
+        jPanel32 = new javax.swing.JPanel();
+        jLabel90 = new javax.swing.JLabel();
+        jLabel91 = new javax.swing.JLabel();
+        jTextField94 = new javax.swing.JTextField();
+        jLabel92 = new javax.swing.JLabel();
+        jTextField95 = new javax.swing.JTextField();
+        jButton31 = new javax.swing.JButton();
         jButton28 = new javax.swing.JButton();
+        jButton32 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("GeoStatistical Parameters Generator (GPG)");
@@ -1546,7 +1665,7 @@ private void read2DVariabilityModelFromFile() {
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jButton5, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jButton6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(1005, Short.MAX_VALUE))
+                .addContainerGap(986, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1624,7 +1743,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel6.setLayout(jPanel6Layout);
         jPanel6Layout.setHorizontalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 735, Short.MAX_VALUE)
+            .addGap(0, 707, Short.MAX_VALUE)
         );
         jPanel6Layout.setVerticalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1999,7 +2118,7 @@ private void read2DVariabilityModelFromFile() {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jTabbedPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 851, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addComponent(jLabel8))
-                .addContainerGap(98, Short.MAX_VALUE))
+                .addContainerGap(80, Short.MAX_VALUE))
         );
 
         jPanel5Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jScrollPane2, jScrollPane3});
@@ -2863,7 +2982,7 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jTabbedPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 1178, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(31, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -2892,10 +3011,15 @@ private void read2DVariabilityModelFromFile() {
         jTextField64.setText("File with coordinates");
 
         jButton20.setText("Select file ...");
+        jButton20.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton20ActionPerformed(evt);
+            }
+        });
 
-        jTextField65.setText("1 2 3");
+        jTextField65.setText("0 1 2");
 
-        jLabel65.setText("columns for location coordinates");
+        jLabel65.setText("columns for location coordinates (0=1st column,...)");
 
         jTextField66.setText("1 1 1");
 
@@ -2903,7 +3027,12 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel67.setText("column for Gaussian data");
 
-        jTextField67.setText("6");
+        jTextField67.setText("5");
+        jTextField67.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jTextField67ActionPerformed(evt);
+            }
+        });
 
         jTextField68.setText("-90");
 
@@ -2979,6 +3108,26 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel79.setText("maximum number of locations to simulate simultaneously");
 
+        buttonGroup2.add(jRadioButton3);
+        jRadioButton3.setSelected(true);
+        jRadioButton3.setText("Uncoditioned");
+
+        buttonGroup2.add(jRadioButton4);
+        jRadioButton4.setText("Conditioned");
+        jRadioButton4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jRadioButton4ActionPerformed(evt);
+            }
+        });
+
+        jTextField96.setText("File with conditionig data");
+
+        jButton33.setText("Select file ...");
+
+        jTextField97.setText("0 1 2");
+
+        jLabel93.setText("columns coordinates");
+
         javax.swing.GroupLayout jPanel23Layout = new javax.swing.GroupLayout(jPanel23);
         jPanel23.setLayout(jPanel23Layout);
         jPanel23Layout.setHorizontalGroup(
@@ -2988,93 +3137,125 @@ private void read2DVariabilityModelFromFile() {
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel23Layout.createSequentialGroup()
                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jCheckBox6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jCheckBox5, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField85, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jTextField83, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel78, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addComponent(jLabel76, javax.swing.GroupLayout.PREFERRED_SIZE, 478, javax.swing.GroupLayout.PREFERRED_SIZE))
                             .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField84, javax.swing.GroupLayout.PREFERRED_SIZE, 173, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jTextField65, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel77, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jButton23))
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel79, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jRadioButton1)
-                                .addGap(18, 18, 18)
-                                .addComponent(jRadioButton2)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jTextField64, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jCheckBox4)
-                                .addGap(16, 16, 16)
-                                .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel69)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jButton21)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jButton20)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jButton22)
-                        .addGap(0, 182, Short.MAX_VALUE))
+                                .addComponent(jLabel65, javax.swing.GroupLayout.PREFERRED_SIZE, 443, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(0, 0, Short.MAX_VALUE))
                     .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(jTextField80, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField77, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField76, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField75, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField73, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField71, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField68, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField67, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField66, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jTextField65, javax.swing.GroupLayout.Alignment.LEADING))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField72, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel70, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(jCheckBox6, javax.swing.GroupLayout.DEFAULT_SIZE, 1192, Short.MAX_VALUE)
                             .addGroup(jPanel23Layout.createSequentialGroup()
                                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(jLabel65, javax.swing.GroupLayout.PREFERRED_SIZE, 326, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addComponent(jLabel66)
-                                    .addComponent(jLabel67)
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                            .addComponent(jTextField80, javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addComponent(jTextField76, javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addComponent(jTextField73, javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addComponent(jTextField71, javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addComponent(jTextField66, javax.swing.GroupLayout.Alignment.LEADING))
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                                .addComponent(jTextField72, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(jLabel70, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                                    .addComponent(jLabel73)
+                                                    .addComponent(jLabel66))
+                                                .addGap(0, 0, Short.MAX_VALUE))))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jTextField69, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jTextField68, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
                                         .addComponent(jLabel68))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jTextField74, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                         .addComponent(jLabel71, javax.swing.GroupLayout.PREFERRED_SIZE, 387, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addComponent(jLabel72)
-                                    .addComponent(jLabel73)
                                     .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jTextField78, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addComponent(jTextField75, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jTextField79, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jLabel74, javax.swing.GroupLayout.PREFERRED_SIZE, 348, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                        .addComponent(jLabel72))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jTextField81, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                                .addComponent(jTextField81, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(jTextField82, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel23Layout.createSequentialGroup()
+                                                .addComponent(jTextField77)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(jTextField78, javax.swing.GroupLayout.PREFERRED_SIZE, 78, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(jTextField79, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                                .addComponent(jLabel74, javax.swing.GroupLayout.PREFERRED_SIZE, 348, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createSequentialGroup()
+                                                .addGap(34, 34, 34)
+                                                .addComponent(jLabel75, javax.swing.GroupLayout.PREFERRED_SIZE, 299, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jRadioButton3)
+                                        .addGap(33, 33, 33)
+                                        .addComponent(jRadioButton4)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jTextField82, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addComponent(jTextField96, javax.swing.GroupLayout.PREFERRED_SIZE, 287, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
+                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                            .addComponent(jButton21, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                            .addComponent(jButton33, javax.swing.GroupLayout.DEFAULT_SIZE, 156, Short.MAX_VALUE))
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addComponent(jLabel75, javax.swing.GroupLayout.PREFERRED_SIZE, 299, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                        .addComponent(jTextField97, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(jLabel93, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jTextField67, javax.swing.GroupLayout.PREFERRED_SIZE, 99, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jLabel67)))
+                                .addGap(14, 14, 14))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jCheckBox5, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jTextField85, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jLabel78, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jLabel79, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jCheckBox4)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(27, 27, 27)
+                                        .addComponent(jLabel69))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jTextField84, javax.swing.GroupLayout.PREFERRED_SIZE, 173, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jLabel77, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jButton23, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(jRadioButton1)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jRadioButton2)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jTextField64, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(jButton20, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jButton22)))
                                 .addGap(0, 0, Short.MAX_VALUE)))
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addComponent(jTextField83, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jLabel76, javax.swing.GroupLayout.PREFERRED_SIZE, 478, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))))
+                        .addContainerGap())))
         );
 
         jPanel23Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jTextField83, jTextField85, jTextField86});
@@ -3102,19 +3283,24 @@ private void read2DVariabilityModelFromFile() {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jTextField67, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel67))
+                    .addComponent(jLabel67)
+                    .addComponent(jRadioButton3)
+                    .addComponent(jRadioButton4)
+                    .addComponent(jTextField96, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton33)
+                    .addComponent(jTextField97, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel93))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jTextField68, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jTextField69, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel68))
+                    .addComponent(jLabel68)
+                    .addComponent(jTextField68, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel69)
-                    .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(jCheckBox4)
-                        .addComponent(jButton21, javax.swing.GroupLayout.PREFERRED_SIZE, 21, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jCheckBox4)
+                    .addComponent(jButton21)
+                    .addComponent(jLabel69))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel70, javax.swing.GroupLayout.Alignment.TRAILING)
@@ -3135,18 +3321,18 @@ private void read2DVariabilityModelFromFile() {
                     .addComponent(jTextField76, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel73))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jTextField77, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jTextField78, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel74)
-                    .addComponent(jTextField79, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel75)
+                    .addComponent(jLabel74, javax.swing.GroupLayout.Alignment.TRAILING)
                     .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jTextField80, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(jTextField81, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(jTextField82, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(jTextField77, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jTextField78, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jTextField79, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jTextField80, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jTextField81, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jTextField82, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel75))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jCheckBox5)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -3164,11 +3350,11 @@ private void read2DVariabilityModelFromFile() {
                     .addComponent(jLabel78))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jCheckBox6)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel79))
-                .addContainerGap())
+                .addContainerGap(28, Short.MAX_VALUE))
         );
 
         jTabbedPane7.addTab("Parameters", jPanel23);
@@ -3239,7 +3425,7 @@ private void read2DVariabilityModelFromFile() {
                     .addComponent(jPanel28, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(jPanel24Layout.createSequentialGroup()
                         .addComponent(jButton24)
-                        .addGap(0, 543, Short.MAX_VALUE))))
+                        .addGap(0, 537, Short.MAX_VALUE))))
         );
         jPanel24Layout.setVerticalGroup(
             jPanel24Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -3272,11 +3458,11 @@ private void read2DVariabilityModelFromFile() {
         jPanel28_Plot3DVarTB.setLayout(jPanel28_Plot3DVarTBLayout);
         jPanel28_Plot3DVarTBLayout.setHorizontalGroup(
             jPanel28_Plot3DVarTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 703, Short.MAX_VALUE)
+            .addGap(0, 698, Short.MAX_VALUE)
         );
         jPanel28_Plot3DVarTBLayout.setVerticalGroup(
             jPanel28_Plot3DVarTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 487, Short.MAX_VALUE)
+            .addGap(0, 532, Short.MAX_VALUE)
         );
 
         javax.swing.GroupLayout jPanel28_3DVTBLayout = new javax.swing.GroupLayout(jPanel28_3DVTB);
@@ -3290,7 +3476,9 @@ private void read2DVariabilityModelFromFile() {
         );
         jPanel28_3DVTBLayout.setVerticalGroup(
             jPanel28_3DVTBLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jPanel28_Plot3DVarTB, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(jPanel28_3DVTBLayout.createSequentialGroup()
+                .addComponent(jPanel28_Plot3DVarTB, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
         );
 
         javax.swing.GroupLayout jPanel26Layout = new javax.swing.GroupLayout(jPanel26);
@@ -3306,24 +3494,57 @@ private void read2DVariabilityModelFromFile() {
             jPanel26Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel26Layout.createSequentialGroup()
                 .addGap(15, 15, 15)
-                .addComponent(jPanel28_3DVTB, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(44, Short.MAX_VALUE))
+                .addComponent(jPanel28_3DVTB, javax.swing.GroupLayout.PREFERRED_SIZE, 512, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(78, Short.MAX_VALUE))
         );
 
         jTabbedPane8.addTab("3D Variogram", jPanel26);
+
+        jPanel33_hist_tbsim.setBorder(javax.swing.BorderFactory.createTitledBorder("jPanel33_hist_tbsim"));
+        jPanel33_hist_tbsim.setPreferredSize(new java.awt.Dimension(500, 585));
+
+        javax.swing.GroupLayout jPanel33_hist_tbsimLayout = new javax.swing.GroupLayout(jPanel33_hist_tbsim);
+        jPanel33_hist_tbsim.setLayout(jPanel33_hist_tbsimLayout);
+        jPanel33_hist_tbsimLayout.setHorizontalGroup(
+            jPanel33_hist_tbsimLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 722, Short.MAX_VALUE)
+        );
+        jPanel33_hist_tbsimLayout.setVerticalGroup(
+            jPanel33_hist_tbsimLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 560, Short.MAX_VALUE)
+        );
 
         javax.swing.GroupLayout jPanel27Layout = new javax.swing.GroupLayout(jPanel27);
         jPanel27.setLayout(jPanel27Layout);
         jPanel27Layout.setHorizontalGroup(
             jPanel27Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 737, Short.MAX_VALUE)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel27Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel33_hist_tbsim, javax.swing.GroupLayout.DEFAULT_SIZE, 734, Short.MAX_VALUE)
+                .addContainerGap())
         );
         jPanel27Layout.setVerticalGroup(
             jPanel27Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 574, Short.MAX_VALUE)
+            .addGroup(jPanel27Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jPanel33_hist_tbsim, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jTabbedPane8.addTab("Histogram", jPanel27);
+
+        javax.swing.GroupLayout jPanel29Layout = new javax.swing.GroupLayout(jPanel29);
+        jPanel29.setLayout(jPanel29Layout);
+        jPanel29Layout.setHorizontalGroup(
+            jPanel29Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 758, Short.MAX_VALUE)
+        );
+        jPanel29Layout.setVerticalGroup(
+            jPanel29Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 605, Short.MAX_VALUE)
+        );
+
+        jTabbedPane8.addTab("2D maps", jPanel29);
 
         jButton25.setText("Run");
         jButton25.addActionListener(new java.awt.event.ActionListener() {
@@ -3346,6 +3567,190 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
+        jTextField88.setText("por_");
+
+        jLabel82.setText("prefix");
+
+        jList5.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
+            public void valueChanged(javax.swing.event.ListSelectionEvent evt) {
+                jList5ValueChanged(evt);
+            }
+        });
+        jScrollPane9.setViewportView(jList5);
+
+        jLabel83.setText("Simulated");
+
+        jLabel84.setText("Converted");
+
+        jScrollPane10.setViewportView(jList6);
+
+        jPanel30.setBorder(javax.swing.BorderFactory.createTitledBorder("SigTransf"));
+        jPanel30.setLayout(new java.awt.GridBagLayout());
+
+        jTextField89.setText("0.3");
+        jTextField89.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jTextField89ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel30.add(jTextField89, gridBagConstraints);
+
+        jLabel85.setText("Min");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.insets = new java.awt.Insets(5, 0, 0, 0);
+        jPanel30.add(jLabel85, gridBagConstraints);
+
+        jLabel86.setText("Max");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        jPanel30.add(jLabel86, gridBagConstraints);
+
+        jTextField90.setText("0.5");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel30.add(jTextField90, gridBagConstraints);
+
+        jLabel87.setText("K");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 4;
+        jPanel30.add(jLabel87, gridBagConstraints);
+
+        jTextField91.setText("0.5");
+        jTextField91.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jTextField91ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 4;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel30.add(jTextField91, gridBagConstraints);
+
+        jButton29.setText("Convert!");
+        jButton29.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton29ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 6;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel30.add(jButton29, gridBagConstraints);
+
+        jTabbedPane9.addTab("SigTransf", jPanel30);
+
+        jPanel31.setBorder(javax.swing.BorderFactory.createTitledBorder("LogTransf"));
+        jPanel31.setLayout(new java.awt.GridBagLayout());
+
+        jLabel88.setText("Min");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel31.add(jLabel88, gridBagConstraints);
+
+        jLabel89.setText("Max");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel31.add(jLabel89, gridBagConstraints);
+
+        jTextField92.setText("0.01");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel31.add(jTextField92, gridBagConstraints);
+
+        jTextField93.setText("10.0");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        jPanel31.add(jTextField93, gridBagConstraints);
+
+        jButton30.setText("Convert");
+        jButton30.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton30ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 4;
+        jPanel31.add(jButton30, gridBagConstraints);
+
+        jTabbedPane9.addTab("LogTransf", jPanel31);
+
+        jPanel32.setLayout(new java.awt.GridBagLayout());
+
+        jLabel90.setText("y=ax+b");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.BASELINE;
+        jPanel32.add(jLabel90, gridBagConstraints);
+
+        jLabel91.setText("a");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        jPanel32.add(jLabel91, gridBagConstraints);
+
+        jTextField94.setText("1.0");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.gridheight = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        jPanel32.add(jTextField94, gridBagConstraints);
+
+        jLabel92.setText("b");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 6;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        jPanel32.add(jLabel92, gridBagConstraints);
+
+        jTextField95.setText("0.0");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 6;
+        gridBagConstraints.gridheight = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        jPanel32.add(jTextField95, gridBagConstraints);
+
+        jButton31.setText("Convert!");
+        jButton31.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton31ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 10;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        jPanel32.add(jButton31, gridBagConstraints);
+
+        jTabbedPane9.addTab("Linear", jPanel32);
+
         javax.swing.GroupLayout jPanel25Layout = new javax.swing.GroupLayout(jPanel25);
         jPanel25.setLayout(jPanel25Layout);
         jPanel25Layout.setHorizontalGroup(
@@ -3353,27 +3758,56 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel25Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jButton26, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButton25, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jButton27, javax.swing.GroupLayout.DEFAULT_SIZE, 151, Short.MAX_VALUE)
-                .addGap(145, 145, 145)
-                .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 737, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel25Layout.createSequentialGroup()
+                        .addComponent(jScrollPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(34, 34, 34)
+                        .addComponent(jScrollPane10, javax.swing.GroupLayout.PREFERRED_SIZE, 168, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jLabel83)
+                    .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 362, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(jPanel25Layout.createSequentialGroup()
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel25Layout.createSequentialGroup()
+                                .addComponent(jLabel82)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(jTextField88, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jButton26, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 160, Short.MAX_VALUE))
+                        .addGap(42, 42, 42)
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel84)
+                            .addComponent(jButton25)
+                            .addComponent(jButton27, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                .addGap(18, 18, 18)
+                .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 763, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
         );
         jPanel25Layout.setVerticalGroup(
             jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel25Layout.createSequentialGroup()
-                .addGap(32, 32, 32)
-                .addComponent(jTabbedPane8)
-                .addContainerGap())
-            .addGroup(jPanel25Layout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButton26)
-                    .addComponent(jButton27))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jButton25)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel25Layout.createSequentialGroup()
+                        .addGap(22, 22, 22)
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButton26)
+                            .addComponent(jButton27))
+                        .addGap(41, 41, 41)
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jTextField88, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel82)
+                            .addComponent(jButton25))
+                        .addGap(30, 30, 30)
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel83)
+                            .addComponent(jLabel84))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jScrollPane9, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jScrollPane10, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel25Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 635, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(24, Short.MAX_VALUE))
         );
 
         jTabbedPane7.addTab("Run and Results", jPanel25);
@@ -3385,6 +3819,13 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
+        jButton32.setText("TEST_scattered");
+        jButton32.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton32ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
@@ -3392,12 +3833,16 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 1193, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(jPanel3Layout.createSequentialGroup()
+                        .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
+                        .addContainerGap())
                     .addGroup(jPanel3Layout.createSequentialGroup()
                         .addComponent(jButton19)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jButton28)))
-                .addContainerGap(16, Short.MAX_VALUE))
+                        .addComponent(jButton28)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton32)
+                        .addGap(789, 855, Short.MAX_VALUE))))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -3405,10 +3850,11 @@ private void read2DVariabilityModelFromFile() {
                 .addContainerGap()
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButton19)
-                    .addComponent(jButton28))
+                    .addComponent(jButton28)
+                    .addComponent(jButton32))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 671, Short.MAX_VALUE)
-                .addContainerGap())
+                .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 702, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Turning Band", jPanel3);
@@ -3427,7 +3873,7 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(layout.createSequentialGroup()
                 .addGap(23, 23, 23)
                 .addComponent(jTabbedPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 758, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap(55, Short.MAX_VALUE))
         );
 
         pack();
@@ -3759,7 +4205,12 @@ private void read2DVariabilityModelFromFile() {
             try
             {
                 sim[i_sim]=new SGSIM();
-                sim[i_sim].SetWorkingPath(jTextField20.getText());
+                if(!sim[i_sim].SetWorkingPath(jTextField20.getText()))
+                {
+                    String err="working path not found. please check. Simulation Aborted";
+                    JOptionPane.showMessageDialog(null, err);
+                    return;
+                }
                 sim[i_sim].readparm();
                 sim[i_sim].SGSIM_RUN();
                 
@@ -3999,7 +4450,7 @@ private void read2DVariabilityModelFromFile() {
         if(i<0)return;
         jList4.clearSelection();
         sim_array3D=(double[][][])simulations.get(i);
-        update_VarioExperimentalArray3D();
+        update_VarioExperimentalArrayGridded3D();
         update_chart_Vario_3D(varioExp_data,h_array,jPanel19);
         update_chart_Histo_3D(jPanel20);
 //        createImageBackGround();
@@ -4011,7 +4462,7 @@ private void read2DVariabilityModelFromFile() {
         if(i<0)return;
         jList3.clearSelection();
         sim_array3D=(double[][][])converted.get(i);
-        update_VarioExperimentalArray3D();
+        update_VarioExperimentalArrayGridded3D();
         update_chart_Vario_3D(varioExp_data,h_array,jPanel19);
         update_chart_Histo_3D(jPanel20);
 //        createImageBackGround();
@@ -4191,26 +4642,34 @@ private void read2DVariabilityModelFromFile() {
         int nx=myTBSIM.nx;
         int ny=myTBSIM.ny;
         int nz=myTBSIM.nz;
-        sim_array3D=new double[nx][ny][nz];
+        int n_realiz=myTBSIM.nrealiz;
+        
         sim_array2D=new double[nx][ny];
-        
-        
-        for(int i=0;i<nx;i++)
-        {
-            for(int j=0;j<ny;j++)
+        String prefix_str=jTextField88.getText();
+        for(int i_r=0;i_r<n_realiz;i_r++){
+            double[][][] tmp_sim_array3D=new double[nx][ny][nz];
+            for(int i=0;i<nx;i++)
             {
-                sim_array2D[i][j]=matrixresults[i][j][0][0];
-                for(int k=0;k<nz;k++)
+                for(int j=0;j<ny;j++)
                 {
-                    double a=matrixresults[i][j][k][0];
-                    sim_array3D[i][j][k]=a;
+                    sim_array2D[i][j]=matrixresults[i][j][0][0];
+                    for(int k=0;k<nz;k++)
+                    {
+                        double a=matrixresults[i][j][k][i_r];
+                        tmp_sim_array3D[i][j][k]=a;
+                    }
                 }
             }
+            simulations.add(tmp_sim_array3D);
+            int k=model_list5.size();
+            String sim_str=prefix_str+Integer.toString(k);
+            model_list5.addElement(sim_str);
         }
-        update_VarioExperimentalArray3D();
-        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
-        createImageBackGround();
-        update_chart_map(jPanel11);
+        jList5.setSelectedIndex(0);
+//        update_VarioExperimentalArrayGridded3D();
+//        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+//        createImageBackGround();
+//        update_chart_map(jPanel11);
     }//GEN-LAST:event_jButton19ActionPerformed
 
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
@@ -4268,7 +4727,7 @@ private void read2DVariabilityModelFromFile() {
                 }
             }
         }
-        update_VarioExperimentalArray3D();
+        update_VarioExperimentalArrayGridded3D();
         update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
         createImageBackGround();
         update_chart_map(jPanel11);
@@ -4333,7 +4792,7 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton26ActionPerformed
 
     private void jButton28ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton28ActionPerformed
-       TBSIM myTBSIM=new TBSIM();
+        TBSIM myTBSIM=new TBSIM();
         myTBSIM.setTestN2();
         
         double[][] results=myTBSIM.test();
@@ -4366,11 +4825,137 @@ private void read2DVariabilityModelFromFile() {
                 }
             }
         }
-        update_VarioExperimentalArray3D();
+        update_VarioExperimentalArrayGridded3D();
         update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
         createImageBackGround();
         update_chart_map(jPanel11);
     }//GEN-LAST:event_jButton28ActionPerformed
+
+    private void jTextField89ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField89ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jTextField89ActionPerformed
+
+    private void jTextField91ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField91ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jTextField91ActionPerformed
+
+    private void jButton29ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton29ActionPerformed
+        int[] i1=jList5.getSelectedIndices();
+        List<String> Sim_name=jList5.getSelectedValuesList();
+        for(int i_sel=0;i_sel<i1.length;i_sel++)
+        {
+            if(scattered)
+            {
+                double[] original=(double[])simulations.get(i1[i_sel]);
+                double a =Double.parseDouble(jTextField57.getText());
+                double b =Double.parseDouble(jTextField58.getText());
+                double k =Double.parseDouble(jTextField59.getText());
+                double[] converted_array=new double[original.length];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                for(int i=0;i<original.length;i++)
+                {
+                    converted_array[i]=a+(b-a)/(1+Math.exp(-k*(original[i]-mean)));
+                }            
+                converted.add(converted_array);
+            }
+            else
+            {
+                double[][][] original=(double[][][])simulations.get(i1[i_sel]);
+                int nx=original.length;
+                int ny=original[0].length;
+                int nz=original[0][0].length;
+                double a =Double.parseDouble(jTextField57.getText());
+                double b =Double.parseDouble(jTextField58.getText());
+                double k =Double.parseDouble(jTextField59.getText());
+                double[][][] converted_array=new double[nx][ny][nz];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                for(int i=0;i<nx;i++)
+                {
+                    for(int j=0;j<ny;j++)
+                    {
+                        for(int k1=0;k1<nz;k1++)
+                        {
+                            converted_array[i][j][k1]=a+(b-a)/(1+Math.exp(-k*(original[i][j][k1]-mean)));
+                        }
+                    }
+                }            
+
+                converted.add(converted_array);
+            }
+            int i2=model_list6.size();
+            String Conv_str=Sim_name.get(i_sel)+"Conv"+Integer.toString(i2);
+            model_list6.addElement(Conv_str);
+            model_list6.size();
+            jList6.setSelectedIndex(model_list6.size()-1);
+        }       
+    }//GEN-LAST:event_jButton29ActionPerformed
+
+    private void jButton30ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton30ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jButton30ActionPerformed
+
+    private void jButton31ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton31ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jButton31ActionPerformed
+
+    private void jTextField67ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField67ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jTextField67ActionPerformed
+
+    private void jRadioButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jRadioButton4ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jRadioButton4ActionPerformed
+
+    private void jButton32ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton32ActionPerformed
+        scattered=true;
+        TBSIM myTBSIM=new TBSIM();
+        myTBSIM.setTestN3();
+        
+        
+        double[][] results=myTBSIM.test();
+        simu_coordinates=new double[results.length][3];
+        int n_realiz=results[0].length-3;
+        String prefix_str=jTextField88.getText();
+        for(int i=0;i<n_realiz;i++)
+        {
+            double[] SimRes=new double[results.length];
+            for(int j=0;j<results.length;j++)
+            {
+                for(int k=0;k<3;k++)simu_coordinates[j][k]=results[j][k];
+                SimRes[j]=results[j][3+i];
+            }
+            simulations.add(SimRes);
+            int k=model_list5.size();
+            String sim_str=prefix_str+Integer.toString(k);
+            model_list5.addElement(sim_str);
+        }
+        myTBSIM.WriteDummyParametersFile();
+        myTBSIM.ParameterWriteToFile("TBSIM2.par");
+        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dx));
+
+    }//GEN-LAST:event_jButton32ActionPerformed
+
+    private void jButton20ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton20ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jButton20ActionPerformed
+
+    private void jList5ValueChanged(javax.swing.event.ListSelectionEvent evt) {//GEN-FIRST:event_jList5ValueChanged
+       int i=jList5.getSelectedIndex();
+        if(i<0)return;
+        jList6.clearSelection();
+        sim_array3D=(double[][][])simulations.get(i);
+        update_VarioExperimentalArrayGridded3D();
+        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+        update_chart_Histo_3D(jPanel33_hist_tbsim);
+
+    }//GEN-LAST:event_jList5ValueChanged
 
     /**
      * @param args the command line arguments
@@ -4379,6 +4964,7 @@ private void read2DVariabilityModelFromFile() {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.ButtonGroup buttonGroup1;
+    private javax.swing.ButtonGroup buttonGroup2;
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton10;
     private javax.swing.JButton jButton11;
@@ -4400,7 +4986,12 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton26;
     private javax.swing.JButton jButton27;
     private javax.swing.JButton jButton28;
+    private javax.swing.JButton jButton29;
     private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton30;
+    private javax.swing.JButton jButton31;
+    private javax.swing.JButton jButton32;
+    private javax.swing.JButton jButton33;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
@@ -4495,11 +5086,25 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel80;
     private javax.swing.JLabel jLabel81;
+    private javax.swing.JLabel jLabel82;
+    private javax.swing.JLabel jLabel83;
+    private javax.swing.JLabel jLabel84;
+    private javax.swing.JLabel jLabel85;
+    private javax.swing.JLabel jLabel86;
+    private javax.swing.JLabel jLabel87;
+    private javax.swing.JLabel jLabel88;
+    private javax.swing.JLabel jLabel89;
     private javax.swing.JLabel jLabel9;
+    private javax.swing.JLabel jLabel90;
+    private javax.swing.JLabel jLabel91;
+    private javax.swing.JLabel jLabel92;
+    private javax.swing.JLabel jLabel93;
     private javax.swing.JList<String> jList1;
     private javax.swing.JList<String> jList2;
     private javax.swing.JList<String> jList3;
     private javax.swing.JList<String> jList4;
+    private javax.swing.JList<String> jList5;
+    private javax.swing.JList<String> jList6;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel10;
     private javax.swing.JPanel jPanel11;
@@ -4523,7 +5128,12 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JPanel jPanel28;
     private javax.swing.JPanel jPanel28_3DVTB;
     private javax.swing.JPanel jPanel28_Plot3DVarTB;
+    private javax.swing.JPanel jPanel29;
     private javax.swing.JPanel jPanel3;
+    private javax.swing.JPanel jPanel30;
+    private javax.swing.JPanel jPanel31;
+    private javax.swing.JPanel jPanel32;
+    private javax.swing.JPanel jPanel33_hist_tbsim;
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JPanel jPanel6;
@@ -4532,7 +5142,10 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JPanel jPanel9;
     private javax.swing.JRadioButton jRadioButton1;
     private javax.swing.JRadioButton jRadioButton2;
+    private javax.swing.JRadioButton jRadioButton3;
+    private javax.swing.JRadioButton jRadioButton4;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane10;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
@@ -4540,6 +5153,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JScrollPane jScrollPane6;
     private javax.swing.JScrollPane jScrollPane7;
     private javax.swing.JScrollPane jScrollPane8;
+    private javax.swing.JScrollPane jScrollPane9;
     private javax.swing.JTabbedPane jTabbedPane1;
     private javax.swing.JTabbedPane jTabbedPane2;
     private javax.swing.JTabbedPane jTabbedPane3;
@@ -4548,6 +5162,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JTabbedPane jTabbedPane6;
     private javax.swing.JTabbedPane jTabbedPane7;
     private javax.swing.JTabbedPane jTabbedPane8;
+    private javax.swing.JTabbedPane jTabbedPane9;
     private javax.swing.JTable jTable1;
     private javax.swing.JTable jTable2;
     private javax.swing.JTable jTableVariogramModel;
@@ -4638,6 +5253,16 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JTextField jTextField85;
     private javax.swing.JTextField jTextField86;
     private javax.swing.JTextField jTextField87;
+    private javax.swing.JTextField jTextField88;
+    private javax.swing.JTextField jTextField89;
     private javax.swing.JTextField jTextField9;
+    private javax.swing.JTextField jTextField90;
+    private javax.swing.JTextField jTextField91;
+    private javax.swing.JTextField jTextField92;
+    private javax.swing.JTextField jTextField93;
+    private javax.swing.JTextField jTextField94;
+    private javax.swing.JTextField jTextField95;
+    private javax.swing.JTextField jTextField96;
+    private javax.swing.JTextField jTextField97;
     // End of variables declaration//GEN-END:variables
 }

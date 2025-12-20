@@ -11,6 +11,9 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import javax.swing.JOptionPane;
 
@@ -164,9 +167,15 @@ public class SGSIM {
 
 // Placeholder for the readparm subroutine
     
-    public void SetWorkingPath(String workingpath)
+    public boolean SetWorkingPath(String workingpath)
     {
+        Path path=Paths.get(workingpath);
+        if (Files.notExists(path)) {
+            return false;
+        }
         AbsolutePath=workingpath;
+        return true;
+        
     }    
     public void readparm() {
         // Variable Declaration:
@@ -198,7 +207,7 @@ public class SGSIM {
                 makepar(); // Placeholder for makepar function
                 System.out.println();
             }
-            System.exit(1);
+            return;
         }
 
         try  {

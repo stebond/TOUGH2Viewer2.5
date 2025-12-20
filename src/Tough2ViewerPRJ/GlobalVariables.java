@@ -225,6 +225,7 @@ public class GlobalVariables {
     ArrayList ColorScaleGlobal=new ArrayList();
     String MonitoringFileLINEQFolder = null;
     String GeoStatToolSGSIMFolder=null;
+    String GeoStatToolTBSIMFolder=null;
     GlobalVariables() {
         //constructor
 
@@ -4448,7 +4449,11 @@ public boolean read_TOUGHREACT_file(File file) {
                     String value_str = linea.substring(linea.lastIndexOf(key) + key.length());
                     Tough2Viewer.dataobj.GeoStatToolSGSIMFolder = value_str;
                 }
-
+                key = "GeoStatToolTBSIMFolder=";
+                if (linea.contains(key)) {
+                    String value_str = linea.substring(linea.lastIndexOf(key) + key.length());
+                    Tough2Viewer.dataobj.GeoStatToolTBSIMFolder = value_str;
+                }
             }
 
         } catch (IOException pippo) {
@@ -5508,6 +5513,8 @@ public boolean read_TOUGHREACT_file(File file) {
             linea_out="MonitoringFileLINEQFolder="+MonitoringFileLINEQFolder;
             ps.println(linea_out);
             linea_out="GeoStatToolSGSIMFolder="+GeoStatToolSGSIMFolder;
+            ps.println(linea_out);
+            linea_out="GeoStatToolTBSIMFolder="+GeoStatToolTBSIMFolder;
             ps.println(linea_out);
             fos.close();
         } // Catches any error conditions

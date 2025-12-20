@@ -1,0 +1,47 @@
+                  Parameters for TBSIM
+                  ********************
+
+START OF PARAMETERS:
+0                                                 % type of simulation: 0=gridded; 1=scattered
+File with coordinates                             % file with coordinates
+1 2 3                                             % coordinate columns
+0.0 0.0 0.0                                       % origin coordinates
+128 128 1                                         % grid size
+1.0 1.0 1.0                                       % cell size
+1 1 1                                             % block discretization
+nscore.trn                                        % conditioning data file
+1 2 3                                             % coordinate columns
+6                                                 % column for Gaussian data
+-90.0 90.0                                        % trimming limits
+nscore.trn                                        % transformation table file
+0.0 1.0                                           % min and max values
+1 1                                               % tail extrapolation parameters
+1 0.1                                             % number of structures and nugget
+1 0.9 10.0 10.0 10.0 0.0 0.0 0.0 1.0 1000         % structure 1
+10                                                % number of realizations
+9784498                                           % random seed
+0.0 0.0 0.0                                       % search radii
+0.0 0.0 0.0                                       % search angles
+0                                                 % divide in octants
+4                                                 % number of data
+tbsim.out                                         % output file name
+4                                                 % number of decimals
+0                                                 % header flag
+5000                                              % maximum number of locations to simulate simultaneously
+
+Available model types:
+        1: spherical
+        2: exponential
+        3: gamma (parameter b > 0)
+        4: stable (parameter b < 2)
+        5: cubic
+        6: Gaussian
+        7: cardinal sine
+        8: J-Bessel (parameter b > 0.5)
+        9: K-Bessel (parameter b > 0)
+       10: generalized Cauchy (parameter b > 0)
+       11: exponential sine
+       12: linear
+       13: power (exponent b > 0)
+       14: mixed power (exponent b <= 2)
+       15: spline (exponent b = even integer)

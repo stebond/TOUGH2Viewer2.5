@@ -1,0 +1,39 @@
+public double[][] readMatrix2D_double(String filename) throws IOException {
+    List<double[]> rows = new ArrayList<>();
+    try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
+        String line;
+        while ((line = br.readLine()) != null) {
+            String[] tokens = line.trim().split("\t|,|\\s+"); // supporta tab, virgole o spazi
+            double[] row = new double[tokens.length];
+            for (int i = 0; i < tokens.length; i++) {
+                row[i] = Double.parseDouble(tokens[i]);
+            }
+            rows.add(row);
+        }
+    }
+    return rows.toArray(new double[0][]);
+}
+public double[][][] readMatrix3D(String baseFilename, int numPages) throws IOException {
+    List<double[][]> pages = new ArrayList<>();
+
+    for (int k = 1; k <= numPages; k++) {
+        String filename = baseFilename + k + ".txt";
+        double[][] matrix2D = readMatrix2D(filename);
+        pages.add(matrix2D);
+    }
+
+    int rows = pages.get(0).length;
+    int cols = pages.get(0)[0].length;
+    double[][][] result = new double[rows][cols][numPages];
+
+    for (int k = 0; k < numPages; k++) {
+        double[][] page = pages.get(k);
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                result[i][j][k] = page[i][j];
+            }
+        }
+    }
+
+    return result;
+}

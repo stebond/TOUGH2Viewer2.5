@@ -14,6 +14,23 @@ public class Statistics {
     double variance=0;
     double min;
     double max;
+    void compute(double[] variable)
+    {
+        min=variable[0];
+        max=variable[0];
+        
+        for(int i=0;i<variable.length;i++)
+        {
+            
+                min=Math.min(min, variable[i]);
+                max=Math.max(min, variable[i]);
+                mean+=variable[i];
+                variance+=variable[i]*variable[i];
+            
+        }
+        mean=mean/(double)variable.length;
+        variance=variance/(double)(variable.length)-mean*mean; 
+    }
     void compute(double[][] variable)
     {
         min=variable[0][0];
@@ -30,7 +47,7 @@ public class Statistics {
             }
         }
         mean=mean/(variable.length*variable[0].length);
-        variance=variance/(variable.length*variable[0].length)-mean*mean; 
+        variance=variance/((double)variable.length*(double)variable[0].length)-mean*mean; 
     }
     void compute(double[][][] variable)
     {
@@ -53,7 +70,7 @@ public class Statistics {
                 }
             }
         }
-        mean=mean/(nx*ny*nz);
-        variance=variance/(variable.length)-mean*mean; 
+        mean=mean/(double)(nx*ny*nz);
+        variance=variance/((double)(nx*ny*nz))-mean*mean; 
     }
 }
