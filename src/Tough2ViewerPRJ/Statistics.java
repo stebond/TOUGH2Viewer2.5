@@ -73,4 +73,5 @@ public class Statistics {
         mean=mean/(double)(nx*ny*nz);
         variance=variance/((double)(nx*ny*nz))-mean*mean; 
     }
+    
 }

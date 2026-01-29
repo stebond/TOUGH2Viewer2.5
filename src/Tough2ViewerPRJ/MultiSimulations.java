@@ -430,6 +430,7 @@ DefaultListModel model_list4;
                 jTextPane1.setText(all_file);
             }
             find_MESH_intervals();
+            check_SEED_keyword();
         }
         
     }//GEN-LAST:event_jButton1ActionPerformed
@@ -547,17 +548,7 @@ DefaultListModel model_list4;
                 }
             }
        }
-       ////THIS MUST BE REMOVED....
-//       for(int i_pmx=0;i_pmx<i1.length;i_pmx++)
-//       {
-//           String folderName="\\Simulation_"+Integer.toString(i_pmx);
-//           String currentFolder=absolute_job+folderName;
-//           SimulationPaths.add(currentFolder);
-//           File theDirJob = new File(currentFolder);
-//           theDirJob.mkdirs();
-//           ArrayList myMesh=ModifyMESH(i1[i_pmx],0);
-//           write_new_input_file(currentFolder,myMesh);
-//       }
+
         
         model_list3=new DefaultListModel();
         String[] SimulationPaths_str=new String[SimulationPaths.size()];
@@ -742,6 +733,29 @@ DefaultListModel model_list4;
                 }
                 break;
             }
+        }
+    }
+    private void check_SEED_keyword()
+    {
+        boolean  not_found=true;
+        for (int i=0;i<INPUT_array_file.size();i++)
+        {
+            String line=(String)INPUT_array_file.get(i);
+            if(line.startsWith("SEED"))
+            {
+                not_found=false;
+                return;
+            }
+        }
+        if(not_found)
+        {
+            
+JOptionPane.showMessageDialog(this,
+    "keyword SEED not found. Please check",
+    "Warning",
+    JOptionPane.WARNING_MESSAGE
+);
+
         }
     }
     private void find_INCON_intervals(ArrayList mod_inpout)

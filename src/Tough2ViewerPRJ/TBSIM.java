@@ -33,7 +33,10 @@ import org.apache.commons.math3.distribution.GammaDistribution;
 public class TBSIM {
     
     boolean scattered=false;
+    boolean conditioned=false;
     String fileWithCoordinates="none";
+    String fileWithCondiotiningData="none";
+    
     String WorkingFolder="";
     int coord_colx=0;
     int coord_coly=1;
@@ -112,7 +115,7 @@ public class TBSIM {
     private double[][] SimuResults;//the first 3 columns are x,y,z.
     public double [][][][] SimuResults4DMtx;
     
-    
+    public double x_max,y_max,z_max;
     public int[] I_superblock;
    
 
@@ -247,6 +250,69 @@ nbdecimal = 3;
 header = 0;
     
     }
+    public int set_simu_scattered_coord()
+    {
+        double[][] locations=new double[1][1];
+        String[] header_str;
+        try
+        {
+            Map<String, Object> matrices = readMatrix(fileWithCoordinates,true);
+            locations = (double[][])matrices.get("matrix");
+            header_str=(String[])matrices.get("header");
+        }catch (IOException e) {
+                e.printStackTrace();
+        }
+        simucoord=new double[locations.length][3];
+        for(int i=0;i<locations.length;i++)
+        {
+            simucoord[i][0]=locations[i][coord_colx];
+            simucoord[i][1]=locations[i][coord_coly];
+            simucoord[i][2]=locations[i][coord_colz];
+        }
+    
+     return 0;
+    }
+    public int set_simu_conditioning_data()
+    {
+        double[][] nscore=new double[1][1];
+            try
+            {
+                Map<String, Object> matrices = readMatrix(fileWithCondiotiningData,false);
+                nscore = (double[][])matrices.get("matrix");
+        //        datacoord = matrices.get("datacoord");
+            }catch (IOException e) {
+                    e.printStackTrace();
+            }
+            datacoord=new double[nscore.length][3];
+            for(int i=0;i<nscore.length;i++)
+            {
+                datacoord[i][0]=nscore[i][coord_colx];
+                datacoord[i][1]=nscore[i][coord_coly];
+                datacoord[i][2]=nscore[i][coord_colz];
+            }
+        //ydata = nscore(:,6);
+
+        ydata=getColumn1(nscore,yvariable_col);
+    
+        return 0;
+    }
+    public int set_back_transform()
+    {
+        
+        
+            try
+            {
+                Map<String, Object> matrices = readMatrix(fileWith_nscore_transorm,false);
+                tableZY = (double[][])matrices.get("matrix");
+        //        datacoord = matrices.get("datacoord");
+            }catch (IOException e) {
+                    e.printStackTrace();
+            }
+        if(tableZY.length<1||tableZY==null)return 1;
+        if(tableZY[0].length!=2)return 2;
+        return 0;
+        
+    }
     public void setTestN3()
     {
         x0 = 5;
@@ -266,11 +332,11 @@ header = 0;
 //% Data and transformation table
 //load 'nscore.out';
 //datacoord = nscore(:,1:3);
-double[][] locations=new double[1][1];
-String[] header_str;
+    double[][] locations=new double[1][1];
+    String[] header_str;
     try
     {
-        Map<String, Object> matrices = readMatrix("coords_sim.txt",true);
+        Map<String, Object> matrices = readMatrix("small_subset.txt",true);
         locations = (double[][])matrices.get("matrix");
         header_str=(String[])matrices.get("header");
     }catch (IOException e) {
@@ -283,70 +349,67 @@ String[] header_str;
         simucoord[i][1]=locations[i][coord_coly];
         simucoord[i][2]=locations[i][coord_colz];
     }
-//ydata = nscore(:,6);
+    zmin = 0;
+    zmax = 10;
+    //tail = [1 5];
+    tail[0]=1;
+    tail[1]=5;
+
+    //% Model parameters
+    //model = [2 100 100 150 0 0 0;2 100 100 1e5 0 0 0];
+    //{{it, a1, a2, a3, ang1, ang2, ang3},{it,a1, a2, a3, ang1, ang2, ang3}};
+    //model = {{2, 100, 100, 150, 0, 0, 0},{2, 100, 100, 1e5, 0, 0, 0}};
+    //cc = [0.45;0.45];
+    model[0][0]=2;
+    model[0][1]=100;
+    model[0][2]=100;
+    model[0][3]=150;
+    model[0][4]=0;
+    model[0][5]=0;
+    model[0][6]=0;
+    model[1][0]=2;
+    model[1][1]=100;
+    model[1][2]=100;
+    model[1][3]=1e5;
+    model[1][4]=0;
+    model[1][5]=0;
+    model[1][6]=0;
 
 
-zmin = 0;
-zmax = 10;
-//tail = [1 5];
-tail[0]=1;
-tail[1]=5;
+    cc[0]=0.45;
+    cc[1]=0.45;
+    //b = [1;1];
+    b[0]=1.0;
+    b[1]=1.0;
+    nugget = 0.1;
 
-//% Model parameters
-//model = [2 100 100 150 0 0 0;2 100 100 1e5 0 0 0];
-//{{it, a1, a2, a3, ang1, ang2, ang3},{it,a1, a2, a3, ang1, ang2, ang3}};
-//model = {{2, 100, 100, 150, 0, 0, 0},{2, 100, 100, 1e5, 0, 0, 0}};
-//cc = [0.45;0.45];
-model[0][0]=2;
-model[0][1]=100;
-model[0][2]=100;
-model[0][3]=150;
-model[0][4]=0;
-model[0][5]=0;
-model[0][6]=0;
-model[1][0]=2;
-model[1][1]=100;
-model[1][2]=100;
-model[1][3]=1e5;
-model[1][4]=0;
-model[1][5]=0;
-model[1][6]=0;
+    //% Simulation parameters
+    nlines=new int[2];
+    nlines[0] = 1000;
+    nlines[1] = 1000;
+    nrealiz = 10;
+    seed = 9784498;
+    ntok = 500;
 
+    //% Neighborhood parameters
+    //radius = [0 0 0];->0,0,0=unconditional
+    radius[0]=0;//
+    radius[1]=0;
+    radius[2]=0;
+    //angles = [0 0 0];
+    angles[0]=0.0;
+    angles[1]=0.0;
+    angles[2]=0.0;
+    octant = 1;
+    ndata = 4;
 
-cc[0]=0.45;
-cc[1]=0.45;
-//b = [1;1];
-b[0]=1.0;
-b[1]=1.0;
-nugget = 0.1;
-
-//% Simulation parameters
-nlines=new int[2];
-nlines[0] = 1000;
-nlines[1] = 1000;
-nrealiz = 10;
-seed = 9784498;
-ntok = 500;
-
-//% Neighborhood parameters
-//radius = [0 0 0];->0,0,0=unconditional
-radius[0]=0;//
-radius[1]=0;
-radius[2]=0;
-//angles = [0 0 0];
-angles[0]=0.0;
-angles[1]=0.0;
-angles[2]=0.0;
-octant = 1;
-ndata = 4;
-
-//% Output file
-output_filename = "tbsim_scattered.out";
-nbdecimal = 3;
-header = 0;
+    //% Output file
+    output_filename = "tbsim_scattered.out";
+    nbdecimal = 3;
+    header = 0;
     
-    }
-    public double[][] test()
+}
+public double[][] test()
     {
         //--------------------------------------------------------------------------------------------------------
         // NON-CONDITIONAL SIMULATIONS
@@ -428,6 +491,10 @@ header = 0;
     {
         int startline=0;
         SimuResults=new double[nx*ny*nz][nrealiz+3];
+        if (simucoord != null && simucoord.length > 0)
+        {
+            SimuResults=new double[simucoord.length][nrealiz+3];
+        }
         SimuResults4DMtx=new double[nx][ny][nz][nrealiz];
         double max_intervalnumber = 1e4; 
         double[] block = {dx, dy, dz};  // block dimensions
@@ -599,6 +666,9 @@ header = 0;
             x0 = minsimucoord[0];
             y0 = minsimucoord[1];
             z0 = minsimucoord[2];
+            x_max=maxsimucoord[0];
+            y_max=maxsimucoord[1];
+            z_max=maxsimucoord[2];
             if (maxsimucoord[0] > minsimucoord[0] + eps) {
                 nx = 100;
                 dx = (maxsimucoord[0] - minsimucoord[0]) / (nx - 1);
@@ -4365,16 +4435,21 @@ private Map<String, Object> readMatrix(String inputFile,boolean withheader) thro
             }
 
             String[] parts = line.split("\\s+");
+            //case 1
             if(withheader&&header_read)
             {
                 header_str=parts;
                 header_read=false;
                 continue;
             }
-            double[] fullRow = new double[parts.length];
-            for (int i = 0; i < parts.length; i++) {
-                fullRow[i] = Double.parseDouble(parts[i]);
-            }
+            //case 2 we have an header?
+            double[] fullRow = tryParseNumericRow(parts);
+            if(fullRow==null)continue;
+            
+//            double[] fullRow = new double[parts.length];
+//            for (int i = 0; i < parts.length; i++) {
+//                fullRow[i] = Double.parseDouble(parts[i]);
+//            }
             matrixList.add(fullRow);
 
 //            // First 3 columns
@@ -4404,6 +4479,54 @@ private Map<String, Object> readMatrix(String inputFile,boolean withheader) thro
 
     return result;
 }
+
+/**
+     * Tries to convert all tokens to double.
+     * Returns:
+     *  - a double[] if all tokens are numeric;
+     *  - null if at least one token is non-numeric (used for header auto-detection/skip).
+     *
+     * Notes:
+     *  - To support locales with decimal comma, enable normalization below.
+     *  - To support special tokens like NaN/Inf, add handling as commented below.
+     */
+    private double[] tryParseNumericRow(String[] parts) {
+        double[] numericRow = new double[parts.length];
+
+        for (int i = 0; i < parts.length; i++) {
+            String token = parts[i];
+            if (token.isEmpty()) {
+                // Empty token → treat the whole line as non-numeric
+                return null;
+            }
+
+            // Enable this if you need to accept "1,23" as 1.23
+            // token = token.replace(',', '.');
+
+            // Optional handling of NaN/Inf (uncomment if needed)
+            // if (token.equalsIgnoreCase("NaN")) {
+            //     numericRow[i] = Double.NaN;
+            //     continue;
+            // }
+            // if (token.equalsIgnoreCase("Inf") || token.equalsIgnoreCase("+Inf")
+            //     || token.equalsIgnoreCase("Infinity") || token.equalsIgnoreCase("+Infinity")) {
+            //     numericRow[i] = Double.POSITIVE_INFINITY;
+            //     continue;
+            // }
+            // if (token.equalsIgnoreCase("-Inf") || token.equalsIgnoreCase("-Infinity")) {
+            //     numericRow[i] = Double.NEGATIVE_INFINITY;
+            //     continue;
+            // }
+
+            try {
+                numericRow[i] = Double.parseDouble(token);
+            } catch (NumberFormatException nfe) {
+                // At least one non-numeric token → signal caller to treat this as a non-numeric line
+                return null;
+            }
+        }
+        return numericRow;
+    }
 
 public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(percorsoFile))) {

@@ -353,47 +353,68 @@ private void UpdateDataFOFT()
     {
         return;
     }
-    int n_conne=0;
-    String[] conne=new String[n_conne];
+    int n_eleme=0;
+    String[] conne=new String[n_eleme];
     foft_vars_array=new ArrayList();
     foft_time_array=new ArrayList();
     int n_var=0;
+    int start=0;
+    int time_col1=0;
+    boolean kcyc=false;
     for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
     {
         int n_rows = FOFT_array_file[i_fld].size()-1;
-          if(n_rows<1)return;
+        if(n_rows<1)return;
         String linea = (String) FOFT_array_file[i_fld].get(0);
-        if(linea.contains("kcyc"))return;
-        String[] vars=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
-        int n_values=vars.length-1;
-        for(int i=1;i<n_values;i++)
+        if(linea.contains("kcyc"))
         {
-            if(!vars[i].contains("."))
+            start=1;
+            kcyc=true;
+            linea = (String) FOFT_array_file[i_fld].get(start);
+            String[] vars1=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            int n_values=vars1.length-2;
+            n_var=11;
+            n_eleme=n_values/n_var;
+            time_col1=1;
+        }else{
+            String[] vars2=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            int n_values=vars2.length-1;
+            for(int i=1;i<n_values;i++)
             {
-                n_conne++;
+                if(!vars2[i].contains("."))
+                {
+                    n_eleme++;
+                }
             }
+            n_var=(n_values)/(n_eleme);
         }
-
-        n_var=(n_values)/(n_conne);
-        double[][][] foft_vars_tmp = new double[n_rows][n_conne][n_var];
+        double[][][] foft_vars_tmp = new double[n_rows][n_eleme][n_var-time_col1];
         double[] foft_time_tmp =new double[n_rows];
-        for (int i = 0; i < n_rows; i++)
+        
+        
+        
+        
+        for (int i = start; i < n_rows; i++)
         {
             linea = (String) FOFT_array_file[i_fld].get(i);
-            vars=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
-            foft_time_tmp[i]=Double.parseDouble(vars[0]);
-            for(int k=0;k<n_conne;k++)
+            String[] vars=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            foft_time_tmp[i-start]=Double.parseDouble(vars[time_col1]);
+            for(int k=0;k<n_eleme;k++)
             {
-                for (int j=0;j<n_var;j++)
+                for (int j=0;j<n_var-time_col1;j++)
                 {
-                    int i_k=j+1+k*n_var;
-                    foft_vars_tmp[i][k][j] = Double.parseDouble(vars[i_k]);
+                    int i_k=j+1+k*n_var+2*time_col1;
+                    
+                    
+                    
+                    foft_vars_tmp[i-start][k][j] = Double.parseDouble(vars[i_k]);
+                    
                 }
             }
 
         }
-        conne=new String[n_conne];
-        for(int i=0;i<n_conne;i++)
+        conne=new String[n_eleme];
+        for(int i=0;i<n_eleme;i++)
         {
             conne[i]=Integer.toString((int)foft_vars_tmp[0][i][0]);
             if(mesh_found)
@@ -425,11 +446,8 @@ private void UpdateDataFOFT()
     {
         jComboBox16.setSelectedIndex(foft_conne2_selected_index);
     }
-    
-    
-    
-    String[] var_names=new String[n_var];
-    for(int i=0;i<n_var;i++)
+    String[] var_names=new String[n_var-2*start];
+    for(int i=0;i<n_var-2*start;i++)
     {
         var_names[i]="Var_"+Integer.toString(i);
     }
@@ -442,7 +460,7 @@ private void UpdateDataFOFT()
     }
     else
     {
-        jComboBox15.setSelectedIndex(foft_var1_selected_index);
+        jComboBox14.setSelectedIndex(foft_var1_selected_index);
     }
     if(foft_var2_selected_index<0)
     {
@@ -453,24 +471,29 @@ private void UpdateDataFOFT()
     {
         jComboBox16.setSelectedIndex(foft_var2_selected_index);
     }
-   
-   
-    
 }
-private void UpdateDataFFLOW()
+
+private int UpdateDataFFLOW()
 {
     ArrayList wells=new ArrayList();
     fflow_vars_array=new ArrayList();
     if(FFLOW_array_file==null)
     {
-        return;
+        return -1;
+    }
+    if(FFLOW_array_file.length==1)
+    {
+        if(FFLOW_array_file[0]==null)
+        {
+            return -1;
+        }
     }
     for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
     {
         times_array_fflow[i_fld]=new ArrayList();
         
         int n_rows = FFLOW_array_file[i_fld].size();
-          if(n_rows<1)return;
+          if(n_rows<1)return -1;
         String linea = (String) FFLOW_array_file[i_fld].get(3);
         int linea_lenght=linea.length();
         int last_separator=linea.lastIndexOf(",");
@@ -590,22 +613,29 @@ private void UpdateDataFFLOW()
         jSlider1.setPaintLabels(true);
  
    
-    
+        return 1;
 }
-private void UpdateDataFStatus()
+private int UpdateDataFStatus()
 {
     ArrayList wells=new ArrayList();
     
     if(FSTATUS_array_file==null)
     {
-        return;
+        return -1;
+    }
+    if(FSTATUS_array_file.length==1)
+    {
+        if(FSTATUS_array_file[0]==null)
+        {
+            return -1;
+        }
     }
     for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
     {
         times_array_fstatus[i_fld]=new ArrayList();
     
         int n_rows = FSTATUS_array_file[i_fld].size();
-        if(n_rows<1)return;
+        if(n_rows<1)return -1;
         String linea = (String) FSTATUS_array_file[i_fld].get(3);
         if (linea.endsWith(", "))
         {
@@ -715,19 +745,25 @@ private void UpdateDataFStatus()
         jSlider2.setLabelTable(labelTable);
         jSlider2.setPaintLabels(true);
  
-   
+        return 1;
     
 }
 private void update_chart_LINEQ()
     {
         
-        int n_series = 2;
-        XYSeries[] series = new XYSeries[n_series];
-        series[0] = new XYSeries("DELT");
-        series[1] = new XYSeries("IT");
+        int n_series = n_folders_to_monitoring;
+        XYSeries[] series_DELT = new XYSeries[n_series];
+        XYSeries[] series_IT = new XYSeries[n_series];
         String VariableXName = "ITC";
         String VariableYName = "DELT";
         String VariableY1Name = "IT";
+         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            series_DELT[i_fld] = new XYSeries(VariableYName);
+            series_IT[i_fld] = new XYSeries(VariableY1Name);
+        
+        }
+        
         String Title = VariableYName + " , " + VariableY1Name + " Vs " + VariableXName;
         double DT_alert=Double.parseDouble(jTextField2.getText());
         XYSeriesCollection dataset_var1 = new XYSeriesCollection();
@@ -776,8 +812,8 @@ private void update_chart_LINEQ()
             }
             for(int i=0;i<n_points;i++)
             {
-                series[0].add(lineq_vars_tmp[i][5], lineq_vars_tmp[i][2]);
-                series[1].add(lineq_vars_tmp[i][5], lineq_vars_tmp[i][4]);
+                series_DELT[i_fld].add(lineq_vars_tmp[i][5], lineq_vars_tmp[i][2]);
+                series_IT[i_fld].add(lineq_vars_tmp[i][5], lineq_vars_tmp[i][4]);
             }
             double last_dt=lineq_vars_tmp[n_points-1][2];
             String str_format_type="%20.14e";
@@ -787,8 +823,8 @@ private void update_chart_LINEQ()
 //            for (int i = 0; i < n_series; i++) {
 //                dataset.addSeries(series[i]);
 //            }
-            dataset_var1.addSeries(series[0]);
-            dataset_var2.addSeries(series[1]);
+            dataset_var1.addSeries(series_DELT[i_fld]);
+            dataset_var2.addSeries( series_IT[i_fld]);
         }
         chart_LINEQ = ChartFactory.createXYLineChart(
                 Title,
@@ -1026,19 +1062,23 @@ private void update_chart_LINEQ()
  private void update_chart_FOFT()
     {
         
-        int n_series = 2;
-        XYSeries[] series = new XYSeries[n_series];
+        int n_series = n_folders_to_monitoring;
+        XYSeries[] series_var1 = new XYSeries[n_series];
+        XYSeries[] series_var2 = new XYSeries[n_series];
         String VariableYName="Eleme n."+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
         String VariableY1Name="Eleme n."+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
-        series[0] = new XYSeries(VariableYName);
-        series[1] = new XYSeries(VariableY1Name);
-        String VariableXName =VariableYName+", "+VariableY1Name+ " Vs Time";
+         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            series_var1[i_fld] = new XYSeries(VariableYName);
+            series_var2[i_fld] = new XYSeries(VariableY1Name);
         
+        }
+        String VariableXName =VariableYName+", "+VariableY1Name+ " Vs Time";
         String Title =  " Vs " + VariableXName;
         if(FOFT_array_file[0]==null)return;
         XYSeriesCollection dataset_var1 = new XYSeriesCollection();
         XYSeriesCollection dataset_var2 = new XYSeriesCollection();
-        XYSeriesCollection dataset = new XYSeriesCollection();
+        //XYSeriesCollection dataset = new XYSeriesCollection();
         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
         {
             if(foft_time_array.isEmpty())return;
@@ -1046,21 +1086,21 @@ private void update_chart_LINEQ()
             double[][][] foft_vars_tmp=(double[][][])foft_vars_array.get(i_fld);
             int n_points=FOFT_array_file[i_fld].size()-1;
             int conne1=jComboBox13.getSelectedIndex();
-            int conne2=jComboBox5.getSelectedIndex();
+            int conne2=jComboBox15.getSelectedIndex();
             int var1=jComboBox14.getSelectedIndex();
             int var2=jComboBox16.getSelectedIndex();
 
             for(int i=0;i<n_points;i++)
             {
-                series[0].add(foft_time_tmp[i],foft_vars_tmp[i][conne1][var1]);
-                series[1].add(foft_time_tmp[i],foft_vars_tmp[i][conne2][var2]);
+                series_var1[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne1][var1]);
+                series_var2[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne2][var2]);
             }
             
-            for (int i = 0; i < n_series; i++) {
-                dataset.addSeries(series[i]);
-            }
-            dataset_var1.addSeries(series[0]);
-            dataset_var2.addSeries(series[1]);
+//            for (int i = 0; i < n_series; i++) {
+//                dataset.addSeries(series_var1[i]);
+//            }
+            dataset_var1.addSeries(series_var1[i_fld]);
+            dataset_var2.addSeries(series_var2[i_fld]);
         }
         chart_FOFT = ChartFactory.createXYLineChart(
                 Title,
@@ -1073,7 +1113,7 @@ private void update_chart_LINEQ()
                 false);
 
         XYPlot plot = chart_FOFT.getXYPlot();
-        plot.setDataset(1, dataset_var2);
+        if(jCheckBox15.isSelected())plot.setDataset(1, dataset_var2);
         XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer();
         double Width = Tough2Viewer.dataobj.ShapeDimension;
         double Height = Tough2Viewer.dataobj.ShapeDimension;
@@ -1096,7 +1136,7 @@ private void update_chart_LINEQ()
         plot.setRenderer(0,renderer1);
         plot.setRenderer(1,renderer2);
         plot.getRendererForDataset(plot.getDataset(0)).setSeriesPaint(0, Color.red); 
-        plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
+        if(jCheckBox15.isSelected())plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
         
         
         
@@ -1507,6 +1547,7 @@ private void update_chart_FStatus()
         jLabel18 = new javax.swing.JLabel();
         jCheckBox13 = new javax.swing.JCheckBox();
         jCheckBox14 = new javax.swing.JCheckBox();
+        jCheckBox15 = new javax.swing.JCheckBox();
         jPanel4 = new javax.swing.JPanel();
         jPanelFFLOW = new javax.swing.JPanel();
         jComboBox5 = new javax.swing.JComboBox<>();
@@ -1739,6 +1780,9 @@ private void update_chart_FStatus()
             }
         });
 
+        jCheckBox15.setSelected(true);
+        jCheckBox15.setText("2nd var");
+
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
@@ -1750,12 +1794,13 @@ private void update_chart_FStatus()
                     .addComponent(jCheckBox13)
                     .addComponent(jComboBox16, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel18)
-                    .addComponent(jComboBox15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel15)
                     .addComponent(jComboBox14, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel16)
                     .addComponent(jComboBox13, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel17))
+                    .addComponent(jLabel17)
+                    .addComponent(jComboBox15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jCheckBox15))
                 .addGap(24, 24, 24)
                 .addComponent(jPanel_FOFT, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGap(60, 60, 60))
@@ -1776,18 +1821,21 @@ private void update_chart_FStatus()
                         .addComponent(jLabel16)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jComboBox14, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGap(19, 19, 19)
+                        .addComponent(jCheckBox15)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jLabel15)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jComboBox15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jLabel18)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jComboBox16, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jCheckBox13)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jCheckBox14)))
+                        .addComponent(jCheckBox14)
+                        .addGap(0, 0, Short.MAX_VALUE)))
                 .addGap(114, 114, 114))
         );
 
@@ -2326,15 +2374,13 @@ private void update_chart_FStatus()
             FFLOW_string_path=FFLOW_string_path+"\\FFLOW";
             FFLOW_FILE[0]=new File(FFLOW_string_path);
             FFLOW_array_file[0]=read_file(FFLOW_FILE[0]);
-            UpdateDataFFLOW();
-            update_chart_FFlow();
+            if(UpdateDataFFLOW()>0) update_chart_FFlow();
 
             String FSTATUS_string_path=LINEQ_string_path.substring(0,n);
             FSTATUS_string_path=FSTATUS_string_path+"\\FStatus";
             FSTATUS_FILE=new File(FSTATUS_string_path);
             FSTATUS_array_file[0]=read_file(FSTATUS_FILE);
-            UpdateDataFStatus();
-            update_chart_FStatus();
+            if(UpdateDataFStatus()>1) update_chart_FStatus();
 
 
             Tough2Viewer.dataobj.MonitoringFileLINEQFolder=LINEQ_File[0].getAbsolutePath();
@@ -2658,6 +2704,7 @@ private void update_chart_FStatus()
     private javax.swing.JCheckBox jCheckBox12;
     private javax.swing.JCheckBox jCheckBox13;
     private javax.swing.JCheckBox jCheckBox14;
+    private javax.swing.JCheckBox jCheckBox15;
     private javax.swing.JCheckBox jCheckBox2;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;

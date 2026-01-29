@@ -1649,3 +1649,23 @@ number of vertex= 0
 tough2viewer.dat created. Please Close and repoen the model using the Voro++ dialog box!
 tough2viewer.dat created. Please Close and repoen the model using the Voro++ dialog box!
 number of vertex= 0
+number of vertex= 14400
+number of vertex= 14400
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0
+number of vertex= 0

@@ -15,9 +15,13 @@ import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.DefaultCellEditor;
@@ -57,10 +61,11 @@ public class GeoStatTool extends javax.swing.JFrame {
     JFreeChart chart_VarioModel=null;
     double[][] varioModel_data;
     double[][] varioExp_data;
-    double[][] VarioExp_nc;
+    double[][] VarioExp_npairs;
     double[][] h_array;
     double[][] sim_array2D;
     double[][][] sim_array3D;
+    double[] sim_array_scattered;
     double[][] simu_coordinates;
     ArrayList simulations=new ArrayList();
     ArrayList converted=new ArrayList();
@@ -77,6 +82,7 @@ public class GeoStatTool extends javax.swing.JFrame {
     String TBSiMWorkingFolder;
     
     SgsimPar SgsimParameters;
+    double x_min,y_min,z_min,x_max,y_max,z_max;
     public GeoStatTool() {
         initComponents();
         addComboBoxToTheTable();
@@ -91,6 +97,8 @@ public class GeoStatTool extends javax.swing.JFrame {
         FilePathString=Tough2Viewer.dataobj.get_WorkingPath();
         jTextField20.setText(Tough2Viewer.dataobj.GeoStatToolSGSIMFolder);
         //jTabbedPane1.setEnabledAt(4, false);
+        TBSiMWorkingFolder=Tough2Viewer.dataobj.GeoStatToolTBSIMFolder;
+        jLabel95.setText(Tough2Viewer.dataobj.GeoStatToolTBSIMFolder);
     }
      
     private void addComboBoxToTheTable()
@@ -369,6 +377,8 @@ private void read2DVariabilityModelFromFile() {
         
         myTBSIM.scattered=jRadioButton2.isSelected();
         myTBSIM.fileWithCoordinates=jTextField64.getText();
+        myTBSIM.fileWithCondiotiningData=jTextField96.getText();
+        myTBSIM.conditioned=jRadioButton4.isSelected();
         String CoordColumns=jTextField65.getText();
         String[] parts = CoordColumns.trim().split("\\s+");
         myTBSIM.coord_colx=Integer.parseInt(parts[0]);
@@ -527,7 +537,7 @@ private void read2DVariabilityModelFromFile() {
         int nh=nx/2;
         varioExp_data=new double[nh][4];
         h_array=new double[nh][4];
-        VarioExp_nc=new double[nh][4];
+        VarioExp_npairs=new double[nh][4];
         int[][] h_vect=new int[4][2];
         h_vect[0][0]=1;
         h_vect[0][1]=0;
@@ -560,11 +570,11 @@ private void read2DVariabilityModelFromFile() {
                                 double z2=sim_array2D[i1][j1];
                                 double deltaz=(z2-z1)*(z2-z1);
                                 varioExp_data[i_h][k]+=deltaz;
-                                VarioExp_nc[i_h][k]++;  
+                                VarioExp_npairs[i_h][k]++;  
                             
                         }
                 }
-                varioExp_data[i_h][k]=varioExp_data[i_h][k]/VarioExp_nc[i_h][k]/2.0;
+                varioExp_data[i_h][k]=varioExp_data[i_h][k]/VarioExp_npairs[i_h][k]/2.0;
             }
             
         }
@@ -627,7 +637,7 @@ private void read2DVariabilityModelFromFile() {
         int n_dir=5;
         varioExp_data=new double[nh][n_dir];
         h_array=new double[nh][n_dir];
-        VarioExp_nc=new double[nh][n_dir];
+        VarioExp_npairs=new double[nh][n_dir];
         int[][] h_vect=new int[n_dir][3];
         h_vect[0][0]=1;//0
         h_vect[0][1]=0;
@@ -673,12 +683,12 @@ private void read2DVariabilityModelFromFile() {
                                 double z2=sim_array3D[i1][j1][k1];
                                 double deltaz=(z2-z1)*(z2-z1);
                                 varioExp_data[i_h][i_dir]+=deltaz;
-                                VarioExp_nc[i_h][i_dir]++; 
+                                VarioExp_npairs[i_h][i_dir]++; 
                             }
                             
                         }
                 }
-                varioExp_data[i_h][i_dir]=varioExp_data[i_h][i_dir]/VarioExp_nc[i_h][i_dir]/2.0;
+                varioExp_data[i_h][i_dir]=varioExp_data[i_h][i_dir]/VarioExp_npairs[i_h][i_dir]/2.0;
             }
             
         }
@@ -686,74 +696,272 @@ private void read2DVariabilityModelFromFile() {
     }
      private void update_VarioExperimentalArrayScattered3D()
     {
-        int nx=sim_array3D.length;
-        int ny=sim_array3D[0].length;
-        int nz=sim_array3D[0][0].length;
         
-        double dx=Double.parseDouble(jTextField3.getText());
-        double dy=Double.parseDouble(jTextField4.getText());
-        double dz=Double.parseDouble(jTextField16.getText());
-        int nh=(int)(Math.min(nx,ny)/2.0);
-        int n_dir=5;
-        varioExp_data=new double[nh][n_dir];
-        h_array=new double[nh][n_dir];
-        VarioExp_nc=new double[nh][n_dir];
-        int[][] h_vect=new int[n_dir][3];
-        h_vect[0][0]=1;//0
-        h_vect[0][1]=0;
-        h_vect[0][2]=0;
+        double[] directions = {0, 45, 90, 135};
+        int n_lag=10;
+        double dx=x_max-x_min;
+        double dy=y_max-y_min;
+        double dz=z_max-z_min;
         
-        h_vect[1][0]=0;//90
-        h_vect[1][1]=1;
-        h_vect[1][2]=0;
-        
-        h_vect[2][0]=1;//45
-        h_vect[2][1]=1;
-        h_vect[2][2]=0;
-        
-        h_vect[3][0]=-1;//135
-        h_vect[3][1]=1;
-        h_vect[3][2]=0;
-        
-        h_vect[4][0]=0;//vertical
-        h_vect[4][1]=0;
-        h_vect[4][2]=1;
-        int lag=1;
-        
-        for(int i_dir=0;i_dir<n_dir;i_dir++)
-        {
-            for(int i_h=0;i_h<nh;i_h++)
-            {
-                double dist_x=i_h*dx* h_vect[i_dir][0];
-                double dist_y=i_h*dy* h_vect[i_dir][1];
-                double dist_z=i_h*dz* h_vect[i_dir][2];
-                double h=Math.sqrt(dist_x*dist_x+dist_y*dist_y+dist_z*dist_z);
-                h_array[i_h][i_dir]=h;
-                for(int i=0;i<nx;i++)
-                {
-                        for(int j=0;j<ny;j++)
-                        {
-                            for(int k=0;k<nz;k++)
-                            {
-                                double z1=sim_array3D[i][j][k];
-                                int i1=i+i_h*lag*h_vect[i_dir][0];
-                                int j1=j+i_h*lag*h_vect[i_dir][1];
-                                int k1=k+i_h*lag*h_vect[i_dir][2];
-                                if(i1>=nx||j1>=ny||i1<0||j1<0||k1>=nz||k1<0)continue;
-                                double z2=sim_array3D[i1][j1][k1];
-                                double deltaz=(z2-z1)*(z2-z1);
-                                varioExp_data[i_h][i_dir]+=deltaz;
-                                VarioExp_nc[i_h][i_dir]++; 
-                            }
-                            
-                        }
-                }
-                varioExp_data[i_h][i_dir]=varioExp_data[i_h][i_dir]/VarioExp_nc[i_h][i_dir]/2.0;
-            }
-            
-        }
+        double hmax=Math.sqrt(dx*dx+dy*dy)/2.0;
+        int n_dir=directions.length;
     
+        
+        double[][] varz=new double[sim_array_scattered.length][4];
+        for(int i = 0; i < sim_array_scattered.length; i++)
+        {
+            varz[i][0]=simu_coordinates[i][0];
+            varz[i][1]=simu_coordinates[i][1];
+            varz[i][2]=simu_coordinates[i][2];
+            varz[i][3]=sim_array_scattered[i];
+        }
+        
+    // -----------------------------------------
+    // 1. Example input data (x, y, z)
+    // -----------------------------------------
+    
+
+    // -----------------------------------------
+    // 2. Variogram parameters
+    // -----------------------------------------
+   
+   
+
+    // Custom horizontal directions (degrees)
+    
+
+    // Angular tolerances
+    double angTolDeg = 22.5;   // horizontal tolerance
+    double vertTolDeg = 10.0;  // vertical tolerance
+
+    // -----------------------------------------
+    // 3. Allocate output arrays
+    // -----------------------------------------
+    
+
+    double[][] varioDir = new double[n_lag][n_dir];
+    double[][] hDir     = new double[n_lag][n_dir];
+    double[][] npDir    = new double[n_lag][n_dir];
+
+    double[] varioVert  = new double[n_lag];
+    double[] hVert      = new double[n_lag];
+    double[] npVert     = new double[n_lag];
+
+    double[] vario3D    = new double[n_lag];
+    double[] h3D        = new double[n_lag];
+    double[] np3D       = new double[n_lag];
+
+    // -----------------------------------------
+    // 4. Compute variograms
+    // -----------------------------------------
+    computeVariogramsOptimized(
+            varz,
+            n_lag,
+            hmax,
+            directions,
+            angTolDeg,
+            vertTolDeg,
+            varioDir, hDir, npDir,
+            varioVert, hVert, npVert,
+            vario3D, h3D, np3D
+    );
+    varioExp_data=new double[n_lag][n_dir+1];
+    h_array=new double[n_lag][n_dir+1];
+    VarioExp_npairs=new double[n_lag][n_dir+1];
+    for(int i=0;i<n_lag;i++)
+    {
+        for(int j=0;j<n_dir;j++)
+        {
+            varioExp_data[i][j]=varioDir[i][j];
+            h_array[i][j]=hDir[i][j];
+        }
+        varioExp_data[i][n_dir]=varioVert[i];
+        h_array[i][n_dir]=hVert[i];
     }
+    
+}
+   public void computeVariogramsOptimized(
+        double[][] varz,          // [n][3+1] : x, y, z coordinates
+
+        int n_lag,
+        double hmax,
+
+        double[] dirDeg,          // custom horizontal directions (degrees)
+        double angTolDeg,         // horizontal angular tolerance (degrees)
+        double vertTolDeg,        // vertical angular tolerance (degrees)
+
+        // directional variogram
+        double[][] varioDir,      // [n_lag][n_dir]
+        double[][] hDir,          // [n_lag][n_dir]
+        double[][] npDir,         // [n_lag][n_dir]
+
+        // vertical variogram
+        double[] varioVert,
+        double[] hVert,
+        double[] npVert,
+
+        // full 3D omnidirectional variogram
+        double[] vario3D,
+        double[] h3D,
+        double[] np3D
+) {
+
+    int n = varz.length;
+    int n_dir = dirDeg.length;
+    if (n < 2) return;
+
+    // Precompute constants
+    final double lagSize = hmax / n_lag;
+    final double angTol = Math.toRadians(angTolDeg);
+    final double vertTol = Math.toRadians(vertTolDeg);
+
+    // Convert custom directions to radians
+    double[] dirAngles = new double[n_dir];
+    for (int d = 0; d < n_dir; d++) {
+        dirAngles[d] = Math.toRadians(dirDeg[d]);
+    }
+
+    // Initialize accumulators
+    for (int i = 0; i < n_lag; i++) {
+        for (int d = 0; d < n_dir; d++) {
+            varioDir[i][d] = 0.0;
+            hDir[i][d] = 0.0;
+            npDir[i][d] = 0.0;
+        }
+        varioVert[i] = 0.0;
+        hVert[i] = 0.0;
+        npVert[i] = 0.0;
+
+        vario3D[i] = 0.0;
+        h3D[i] = 0.0;
+        np3D[i] = 0.0;
+    }
+
+    // ---------------------------------------------------------
+    // MAIN LOOP OVER ALL POINT PAIRS
+    // ---------------------------------------------------------
+    for (int i = 0; i < n; i++) {
+        double xi = varz[i][0];
+        double yi = varz[i][1];
+        double zi = varz[i][2];
+        double variable_i=varz[i][3];
+
+        for (int j = i + 1; j < n; j++) {
+            double dx = varz[j][0] - xi;
+            double dy = varz[j][1] - yi;
+            double dz = varz[j][2] - zi;
+            double dvar=varz[j][3]-variable_i;
+            double hxy2 = dx * dx + dy * dy;
+            double hv = Math.abs(dz);
+
+            // Full 3D distance
+            double h3dVal = Math.sqrt(hxy2 + hv * hv);
+            if (h3dVal > hmax) continue;
+
+            int lag3D = (int) (h3dVal / lagSize);
+            if (lag3D >= n_lag) continue;
+
+            double gamma = 0.5 * dvar*dvar;
+
+            // ---------------------------------------------------------
+            // 1) FULL 3D OMNIDIRECTIONAL VARIOGRAM
+            // ---------------------------------------------------------
+            vario3D[lag3D] += gamma;
+            h3D[lag3D] += h3dVal;
+            np3D[lag3D] += 1.0;
+
+            // ---------------------------------------------------------
+            // 2) VERTICAL VARIOGRAM (with vertical tolerance)
+            // ---------------------------------------------------------
+            if (hv > 0.0) {
+                double hxy = Math.sqrt(hxy2);
+                double phiVert = Math.atan2(hxy, hv); // angle from vertical
+
+                if (phiVert <= vertTol) {
+                    int lagV = (int) (hv / lagSize);
+                    if (lagV < n_lag) {
+                        varioVert[lagV] += gamma;
+                        hVert[lagV] += hv;
+                        npVert[lagV] += 1.0;
+                    }
+                }
+            }
+
+            // ---------------------------------------------------------
+            // 3) DIRECTIONAL 3D VARIOGRAM
+            // ---------------------------------------------------------
+            if (hxy2 == 0.0) continue; // purely vertical → no horizontal direction
+
+            double hxy = Math.sqrt(hxy2);
+
+            // vertical inclination relative to horizontal plane
+            double thetaVert = Math.atan2(hv, hxy);
+            if (thetaVert > vertTol) continue;
+
+            // horizontal azimuth angle in [0, π]
+            double angle = Math.atan2(dy, dx);
+            if (angle < 0.0) angle += Math.PI;
+
+            // assign to all compatible custom directions
+            for (int d = 0; d < n_dir; d++) {
+                double diff = Math.abs(angle - dirAngles[d]);
+
+                // handle wrap-around at 0°/180°
+                if (diff > Math.PI * 0.5) diff = Math.PI - diff;
+
+                if (diff <= angTol) {
+                    varioDir[lag3D][d] += gamma;
+                    hDir[lag3D][d] += h3dVal;
+                    npDir[lag3D][d] += 1.0;
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // NORMALIZATION
+    // ---------------------------------------------------------
+
+    // Directional variogram
+    for (int i = 0; i < n_lag; i++) {
+        for (int d = 0; d < n_dir; d++) {
+            double np = npDir[i][d];
+            if (np > 0.0) {
+                varioDir[i][d] /= np;
+                hDir[i][d] /= np;
+            } else {
+                varioDir[i][d] = Double.NaN;
+                hDir[i][d] = Double.NaN;
+            }
+        }
+    }
+
+    // Vertical variogram
+    for (int i = 0; i < n_lag; i++) {
+        double np = npVert[i];
+        if (np > 0.0) {
+            varioVert[i] /= np;
+            hVert[i] /= np;
+        } else {
+            varioVert[i] = Double.NaN;
+            hVert[i] = Double.NaN;
+        }
+    }
+
+    // 3D omnidirectional variogram
+    for (int i = 0; i < n_lag; i++) {
+        double np = np3D[i];
+        if (np > 0.0) {
+            vario3D[i] /= np;
+            h3D[i] /= np;
+        } else {
+            vario3D[i] = Double.NaN;
+            h3D[i] = Double.NaN;
+        }
+    }
+}
+
+
     private void update_chart_Histo_2D(JPanel graphPanel)
     {
         double min_sim=+1e20;
@@ -809,42 +1017,116 @@ private void read2DVariabilityModelFromFile() {
         double max_sim=-1e20;
         double mean=0.0;
         double variance=0.0;
-        int nx=sim_array3D.length;
-        int ny=sim_array3D[0].length;
-        int nz=sim_array3D[0][0].length;
-        for(int i=0;i<nx;i++)
-        {
-            for(int j=0;j<ny;j++)
-            {
-                for(int k=0;k<nz;k++)
-                {
-                    min_sim=Math.min(min_sim,sim_array3D[i][j][k]);
-                    max_sim=Math.max(max_sim, sim_array3D[i][j][k]);
-                    mean+=sim_array3D[i][j][k];
-                    variance+=sim_array3D[i][j][k]*sim_array3D[i][j][k];
-                }
-            }
-        }
-        mean=mean/(nx*ny*nz);
-        variance=variance/(nx*ny*nz)-mean*mean;
         int n_class=20;
         double[] frequency=new double[n_class];
         double[] classes=new double[n_class];
-        for(int i=0;i<nx;i++)
+        if(!scattered)
         {
-            for(int j=0;j<ny;j++)
+            int nx=sim_array3D.length;
+            int ny=sim_array3D[0].length;
+            int nz=sim_array3D[0][0].length;
+            for(int i=0;i<nx;i++)
             {
-                for(int k=0;k<nz;k++)
+                for(int j=0;j<ny;j++)
                 {
-                    int index_class=(int)((sim_array3D[i][j][k]-min_sim)/(max_sim-min_sim)*(double)(n_class-1));
-                    frequency[index_class]++;
+                    for(int k=0;k<nz;k++)
+                    {
+                        min_sim=Math.min(min_sim,sim_array3D[i][j][k]);
+                        max_sim=Math.max(max_sim, sim_array3D[i][j][k]);
+                        mean+=sim_array3D[i][j][k];
+                        variance+=sim_array3D[i][j][k]*sim_array3D[i][j][k];
+                    }
                 }
-                
             }
+            mean=mean/(nx*ny*nz);
+            variance=variance/(nx*ny*nz)-mean*mean;
+            
+            for(int i=0;i<nx;i++)
+            {
+                for(int j=0;j<ny;j++)
+                {
+                    for(int k=0;k<nz;k++)
+                    {
+                        int index_class=(int)((sim_array3D[i][j][k]-min_sim)/(max_sim-min_sim)*(double)(n_class-1));
+                        frequency[index_class]++;
+                    }
+
+                }
+            }
+            for(int i=0;i<n_class;i++)
+            {
+                frequency[i]=frequency[i]/((double)nx*ny*nz);
+                classes[i]=(double)i*(max_sim-min_sim)/(double)(n_class-1)+min_sim;
+            }    
+        }else{
+            int n_points=sim_array_scattered.length;
+            for(int i=0;i<n_points;i++)
+            {
+                min_sim=Math.min(min_sim,sim_array_scattered[i]);
+                max_sim=Math.max(max_sim, sim_array_scattered[i]);
+                mean+=sim_array_scattered[i];
+                variance+=sim_array_scattered[i]*sim_array_scattered[i];
+            
+            }
+            mean=mean/(n_points);
+            variance=variance/(n_points)-mean*mean;
+            for(int i=0;i<n_points;i++)
+            {
+                int index_class=(int)((sim_array_scattered[i]-min_sim)/(max_sim-min_sim)*(double)(n_class-1));
+                frequency[index_class]++;
+            }
+            for(int i=0;i<n_class;i++)
+            {
+                frequency[i]=frequency[i]/((double)n_points);
+                classes[i]=(double)i*(max_sim-min_sim)/(double)(n_class-1)+min_sim;
+            }    
+            
+            
+        }
+        
+        JFreeChart chartHisto = getHistogramChart("Histogram", frequency,classes);
+        ChartPanel panelchart1 = new ChartPanel(chartHisto);
+        panelchart1.setSize(graphPanel.getSize());
+        panelchart1.setVisible(true);
+        graphPanel.removeAll();
+        graphPanel.repaint();
+        graphPanel.add(panelchart1, BorderLayout.CENTER);
+        graphPanel.setVisible(true);
+        graphPanel.getParent().validate();
+        graphPanel.repaint();
+        
+    }
+    private void update_chart_Histo_3D_scattered(JPanel graphPanel)
+    {
+        double min_sim=+1e20;
+        double max_sim=-1e20;
+        double mean=0.0;
+        double variance=0.0;
+        int n_points=sim_array_scattered.length;
+        for(int i=0;i<n_points;i++)
+        {
+            
+            min_sim=Math.min(min_sim,sim_array_scattered[i]);
+            max_sim=Math.max(max_sim, sim_array_scattered[i]);
+            mean+=sim_array_scattered[i];
+            variance+=sim_array_scattered[i]*sim_array_scattered[i];
+           
+        }
+        mean=mean/(n_points);
+        variance=variance/(n_points)-mean*mean;
+        int n_class=20;
+        double[] frequency=new double[n_class];
+        double[] classes=new double[n_class];
+        for(int i=0;i<n_points;i++)
+        {
+            
+                    int index_class=(int)((sim_array_scattered[i]-min_sim)/(max_sim-min_sim)*(double)(n_class-1));
+                    frequency[index_class]++;
+               
         }
         for(int i=0;i<n_class;i++)
         {
-            frequency[i]=frequency[i]/((double)nx*ny*nz);
+            frequency[i]=frequency[i]/((double)n_points);
             classes[i]=(double)i*(max_sim-min_sim)/(double)(n_class-1)+min_sim;
         }
         JFreeChart chartHisto = getHistogramChart("Histogram", frequency,classes);
@@ -1500,7 +1782,6 @@ private void read2DVariabilityModelFromFile() {
         jTextField83 = new javax.swing.JTextField();
         jLabel76 = new javax.swing.JLabel();
         jLabel77 = new javax.swing.JLabel();
-        jButton23 = new javax.swing.JButton();
         jTextField84 = new javax.swing.JTextField();
         jTextField85 = new javax.swing.JTextField();
         jLabel78 = new javax.swing.JLabel();
@@ -1513,6 +1794,9 @@ private void read2DVariabilityModelFromFile() {
         jButton33 = new javax.swing.JButton();
         jTextField97 = new javax.swing.JTextField();
         jLabel93 = new javax.swing.JLabel();
+        jLabel94 = new javax.swing.JLabel();
+        jLabel95 = new javax.swing.JLabel();
+        jButton23 = new javax.swing.JButton();
         jPanel24 = new javax.swing.JPanel();
         jScrollPane7 = new javax.swing.JScrollPane();
         jTextArea1 = new javax.swing.JTextArea();
@@ -1565,6 +1849,7 @@ private void read2DVariabilityModelFromFile() {
         jLabel92 = new javax.swing.JLabel();
         jTextField95 = new javax.swing.JTextField();
         jButton31 = new javax.swing.JButton();
+        jButton34 = new javax.swing.JButton();
         jButton28 = new javax.swing.JButton();
         jButton32 = new javax.swing.JButton();
 
@@ -1665,7 +1950,7 @@ private void read2DVariabilityModelFromFile() {
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jButton5, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jButton6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(986, Short.MAX_VALUE))
+                .addContainerGap(1109, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1743,7 +2028,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel6.setLayout(jPanel6Layout);
         jPanel6Layout.setHorizontalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 707, Short.MAX_VALUE)
+            .addGap(0, 857, Short.MAX_VALUE)
         );
         jPanel6Layout.setVerticalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -2118,7 +2403,7 @@ private void read2DVariabilityModelFromFile() {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jTabbedPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 851, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addComponent(jLabel8))
-                .addContainerGap(80, Short.MAX_VALUE))
+                .addContainerGap(203, Short.MAX_VALUE))
         );
 
         jPanel5Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jScrollPane2, jScrollPane3});
@@ -3044,9 +3329,19 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel69.setText("file with conversion table (raw-Gaussian)");
 
-        jButton21.setText("select file");
+        jButton21.setText("select file...");
+        jButton21.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton21ActionPerformed(evt);
+            }
+        });
 
         jButton22.setText("Get TOUGH model coordinates");
+        jButton22.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton22ActionPerformed(evt);
+            }
+        });
 
         jCheckBox4.setText("transf.");
 
@@ -3094,8 +3389,6 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel77.setText("name of output file");
 
-        jButton23.setText("select file");
-
         jTextField84.setText("tbsim.out");
 
         jTextField85.setText("4");
@@ -3110,7 +3403,7 @@ private void read2DVariabilityModelFromFile() {
 
         buttonGroup2.add(jRadioButton3);
         jRadioButton3.setSelected(true);
-        jRadioButton3.setText("Uncoditioned");
+        jRadioButton3.setText("Unconditioned");
 
         buttonGroup2.add(jRadioButton4);
         jRadioButton4.setText("Conditioned");
@@ -3120,13 +3413,29 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
-        jTextField96.setText("File with conditionig data");
+        jTextField96.setText("File with conditionig data (eg. nscore.out)");
 
         jButton33.setText("Select file ...");
+        jButton33.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton33ActionPerformed(evt);
+            }
+        });
 
         jTextField97.setText("0 1 2");
 
         jLabel93.setText("columns coordinates");
+
+        jLabel94.setText("Current Path:");
+
+        jLabel95.setText("jLabel95");
+
+        jButton23.setText("Change Path");
+        jButton23.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton23ActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel23Layout = new javax.swing.GroupLayout(jPanel23);
         jPanel23.setLayout(jPanel23Layout);
@@ -3135,40 +3444,29 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel23Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jCheckBox6, javax.swing.GroupLayout.DEFAULT_SIZE, 1313, Short.MAX_VALUE)
                     .addGroup(jPanel23Layout.createSequentialGroup()
                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField83, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                    .addComponent(jTextField80, javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jTextField76, javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jTextField73, javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jTextField71, javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jTextField66, javax.swing.GroupLayout.Alignment.LEADING))
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel76, javax.swing.GroupLayout.PREFERRED_SIZE, 478, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(jTextField65, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabel65, javax.swing.GroupLayout.PREFERRED_SIZE, 443, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(0, 0, Short.MAX_VALUE))
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jCheckBox6, javax.swing.GroupLayout.DEFAULT_SIZE, 1192, Short.MAX_VALUE)
-                            .addGroup(jPanel23Layout.createSequentialGroup()
                                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                     .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                            .addComponent(jTextField80, javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(jTextField76, javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(jTextField73, javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(jTextField71, javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addComponent(jTextField66, javax.swing.GroupLayout.Alignment.LEADING))
+                                        .addComponent(jTextField72, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jLabel70, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                                .addComponent(jTextField72, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                                .addComponent(jLabel70, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                                    .addComponent(jLabel73)
-                                                    .addComponent(jLabel66))
-                                                .addGap(0, 0, Short.MAX_VALUE))))
+                                            .addComponent(jLabel73)
+                                            .addComponent(jLabel66))
+                                        .addGap(0, 0, Short.MAX_VALUE))))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jTextField69, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -3177,7 +3475,7 @@ private void read2DVariabilityModelFromFile() {
                                         .addComponent(jLabel68))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jTextField74, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addGap(61, 61, 61)
                                         .addComponent(jLabel71, javax.swing.GroupLayout.PREFERRED_SIZE, 387, javax.swing.GroupLayout.PREFERRED_SIZE))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jTextField75, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -3196,19 +3494,19 @@ private void read2DVariabilityModelFromFile() {
                                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                                 .addComponent(jTextField79, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)))
                                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                                .addComponent(jLabel74, javax.swing.GroupLayout.PREFERRED_SIZE, 348, javax.swing.GroupLayout.PREFERRED_SIZE))
                                             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createSequentialGroup()
                                                 .addGap(34, 34, 34)
-                                                .addComponent(jLabel75, javax.swing.GroupLayout.PREFERRED_SIZE, 299, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                                                .addComponent(jLabel75, javax.swing.GroupLayout.PREFERRED_SIZE, 299, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                                .addComponent(jLabel74, javax.swing.GroupLayout.PREFERRED_SIZE, 348, javax.swing.GroupLayout.PREFERRED_SIZE))))
                                     .addGroup(jPanel23Layout.createSequentialGroup()
                                         .addComponent(jRadioButton3)
                                         .addGap(33, 33, 33)
                                         .addComponent(jRadioButton4)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jTextField96, javax.swing.GroupLayout.PREFERRED_SIZE, 287, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(18, 18, 18)
+                                        .addComponent(jTextField96, javax.swing.GroupLayout.PREFERRED_SIZE, 299, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                         .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                                             .addComponent(jButton21, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                             .addComponent(jButton33, javax.swing.GroupLayout.DEFAULT_SIZE, 156, Short.MAX_VALUE))
@@ -3217,45 +3515,58 @@ private void read2DVariabilityModelFromFile() {
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                         .addComponent(jLabel93, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addGap(18, 18, 18)
-                                        .addComponent(jTextField67, javax.swing.GroupLayout.PREFERRED_SIZE, 99, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addComponent(jTextField67, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addGap(18, 18, 18)
                                         .addComponent(jLabel67)))
-                                .addGap(14, 14, 14))
-                            .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(jCheckBox5, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jTextField85, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jLabel78, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jLabel79, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jCheckBox4)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(27, 27, 27)
-                                        .addComponent(jLabel69))
-                                    .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jTextField84, javax.swing.GroupLayout.PREFERRED_SIZE, 173, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jLabel77, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jButton23, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                    .addGroup(jPanel23Layout.createSequentialGroup()
-                                        .addComponent(jRadioButton1)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jRadioButton2)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jTextField64, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(jButton20, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                        .addComponent(jButton22)))
                                 .addGap(0, 0, Short.MAX_VALUE)))
-                        .addContainerGap())))
+                        .addGap(14, 14, 14))
+                    .addGroup(jPanel23Layout.createSequentialGroup()
+                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jCheckBox5, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jTextField85, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jLabel78, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jLabel79, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jCheckBox4)
+                                .addGap(18, 18, 18)
+                                .addComponent(jTextField70, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(27, 27, 27)
+                                .addComponent(jLabel69))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jRadioButton1)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jRadioButton2)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jTextField64, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(jButton20, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jButton22))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jTextField83, javax.swing.GroupLayout.PREFERRED_SIZE, 79, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jLabel76, javax.swing.GroupLayout.PREFERRED_SIZE, 478, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jTextField65, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jLabel65, javax.swing.GroupLayout.PREFERRED_SIZE, 443, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jTextField84, javax.swing.GroupLayout.PREFERRED_SIZE, 173, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jLabel77, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jButton23)
+                                .addGap(7, 7, 7)
+                                .addComponent(jLabel94, javax.swing.GroupLayout.PREFERRED_SIZE, 94, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(jLabel95)))
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
         );
 
         jPanel23Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jTextField83, jTextField85, jTextField86});
@@ -3265,7 +3576,11 @@ private void read2DVariabilityModelFromFile() {
         jPanel23Layout.setVerticalGroup(
             jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel23Layout.createSequentialGroup()
-                .addContainerGap()
+                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel95)
+                    .addComponent(jButton23)
+                    .addComponent(jLabel94))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jRadioButton1)
                     .addComponent(jRadioButton2)
@@ -3342,7 +3657,6 @@ private void read2DVariabilityModelFromFile() {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel77)
-                    .addComponent(jButton23)
                     .addComponent(jTextField84, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -3354,7 +3668,7 @@ private void read2DVariabilityModelFromFile() {
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jTextField86, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel79))
-                .addContainerGap(28, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jTabbedPane7.addTab("Parameters", jPanel23);
@@ -3425,7 +3739,7 @@ private void read2DVariabilityModelFromFile() {
                     .addComponent(jPanel28, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(jPanel24Layout.createSequentialGroup()
                         .addComponent(jButton24)
-                        .addGap(0, 537, Short.MAX_VALUE))))
+                        .addGap(0, 675, Short.MAX_VALUE))))
         );
         jPanel24Layout.setVerticalGroup(
             jPanel24Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -3511,7 +3825,7 @@ private void read2DVariabilityModelFromFile() {
         );
         jPanel33_hist_tbsimLayout.setVerticalGroup(
             jPanel33_hist_tbsimLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 560, Short.MAX_VALUE)
+            .addGap(0, 557, Short.MAX_VALUE)
         );
 
         javax.swing.GroupLayout jPanel27Layout = new javax.swing.GroupLayout(jPanel27);
@@ -3520,7 +3834,7 @@ private void read2DVariabilityModelFromFile() {
             jPanel27Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel27Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jPanel33_hist_tbsim, javax.swing.GroupLayout.DEFAULT_SIZE, 734, Short.MAX_VALUE)
+                .addComponent(jPanel33_hist_tbsim, javax.swing.GroupLayout.DEFAULT_SIZE, 751, Short.MAX_VALUE)
                 .addContainerGap())
         );
         jPanel27Layout.setVerticalGroup(
@@ -3582,6 +3896,11 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel84.setText("Converted");
 
+        jList6.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
+            public void valueChanged(javax.swing.event.ListSelectionEvent evt) {
+                jList6ValueChanged(evt);
+            }
+        });
         jScrollPane10.setViewportView(jList6);
 
         jPanel30.setBorder(javax.swing.BorderFactory.createTitledBorder("SigTransf"));
@@ -3751,31 +4070,40 @@ private void read2DVariabilityModelFromFile() {
 
         jTabbedPane9.addTab("Linear", jPanel32);
 
+        jButton34.setText("Save csv");
+        jButton34.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton34ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel25Layout = new javax.swing.GroupLayout(jPanel25);
         jPanel25.setLayout(jPanel25Layout);
         jPanel25Layout.setHorizontalGroup(
             jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel25Layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(jPanel25Layout.createSequentialGroup()
-                        .addComponent(jScrollPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(34, 34, 34)
-                        .addComponent(jScrollPane10, javax.swing.GroupLayout.PREFERRED_SIZE, 168, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(jLabel83)
-                    .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 362, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(jPanel25Layout.createSequentialGroup()
-                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel25Layout.createSequentialGroup()
-                                .addComponent(jLabel82)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jTextField88, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(jButton26, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 160, Short.MAX_VALUE))
-                        .addGap(42, 42, 42)
-                        .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel84)
-                            .addComponent(jButton25)
-                            .addComponent(jButton27, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addGroup(jPanel25Layout.createSequentialGroup()
+                            .addComponent(jScrollPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGap(34, 34, 34)
+                            .addComponent(jScrollPane10, javax.swing.GroupLayout.PREFERRED_SIZE, 168, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(jLabel83)
+                        .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 362, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(jPanel25Layout.createSequentialGroup()
+                            .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel25Layout.createSequentialGroup()
+                                    .addComponent(jLabel82)
+                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(jTextField88, javax.swing.GroupLayout.PREFERRED_SIZE, 69, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addComponent(jButton26, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 160, Short.MAX_VALUE))
+                            .addGap(42, 42, 42)
+                            .addGroup(jPanel25Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(jLabel84)
+                                .addComponent(jButton25)
+                                .addComponent(jButton27, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                    .addComponent(jButton34, javax.swing.GroupLayout.Alignment.LEADING))
                 .addGap(18, 18, 18)
                 .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 763, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
@@ -3803,12 +4131,16 @@ private void read2DVariabilityModelFromFile() {
                             .addComponent(jScrollPane9, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jScrollPane10, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(18, 18, 18)
-                        .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(jTabbedPane9, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton34))
                     .addGroup(jPanel25Layout.createSequentialGroup()
                         .addContainerGap()
                         .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 635, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(24, Short.MAX_VALUE))
+                .addContainerGap(53, Short.MAX_VALUE))
         );
+
+        jPanel25Layout.linkSize(javax.swing.SwingConstants.VERTICAL, new java.awt.Component[] {jScrollPane10, jScrollPane9});
 
         jTabbedPane7.addTab("Run and Results", jPanel25);
 
@@ -3842,7 +4174,7 @@ private void read2DVariabilityModelFromFile() {
                         .addComponent(jButton28)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton32)
-                        .addGap(789, 855, Short.MAX_VALUE))))
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -4380,31 +4712,32 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jTextField59ActionPerformed
 
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
-       JFileChooser chooser;
-       int result;
-    String choosertitle="Select working Folder";    
-    chooser = new JFileChooser(); 
-    chooser.setCurrentDirectory(new java.io.File("."));
-    chooser.setDialogTitle(choosertitle);
-    chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-    //
-    // disable the "All files" option.
-    //
-    chooser.setAcceptAllFileFilterUsed(false);
-    //    
-    if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) { 
-      System.out.println("getCurrentDirectory(): " 
-         +  chooser.getCurrentDirectory());
-      jTextField20.setText(chooser.getSelectedFile()+"\\");
-      Tough2Viewer.dataobj.GeoStatToolSGSIMFolder=jTextField20.getText();
-      Tough2Viewer.dataobj.write_tough2viewer_settings();
-      System.out.println("getSelectedFile() : " 
-         +  chooser.getSelectedFile());
-      }
-    else {
-      System.out.println("No Selection ");
-      }
-      Tough2Viewer.dataobj.GeoStatToolSGSIMFolder=jTextField20.getText();
+        JFileChooser chooser;
+        String choosertitle="Select working Folder";    
+        chooser = new JFileChooser(); 
+        chooser.setCurrentDirectory(new java.io.File("."));
+        chooser.setDialogTitle(choosertitle);
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        //
+        // disable the "All files" option.
+        //
+        chooser.setAcceptAllFileFilterUsed(false);
+        //    
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+        { 
+          System.out.println("getCurrentDirectory(): " 
+             +  chooser.getCurrentDirectory());
+          jTextField20.setText(chooser.getSelectedFile()+"\\");
+          Tough2Viewer.dataobj.GeoStatToolSGSIMFolder=jTextField20.getText();
+          Tough2Viewer.dataobj.write_tough2viewer_settings();
+          System.out.println("getSelectedFile() : " 
+             +  chooser.getSelectedFile());
+          }
+        else
+        {
+          System.out.println("No Selection ");
+        }
+        Tough2Viewer.dataobj.GeoStatToolSGSIMFolder=jTextField20.getText();
     }//GEN-LAST:event_jButton13ActionPerformed
 
     private void jButton15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton15ActionPerformed
@@ -4600,10 +4933,10 @@ private void read2DVariabilityModelFromFile() {
             try
             {
                 BufferedWriter writer = new BufferedWriter(new FileWriter(filename));
-                writer.write("x y z ");
+                writer.write("x y z");
                 for(int i_c=0;i_c<header.length-1;i_c++)
                 {
-                    writer.write(header[i_c]+" ");
+                    writer.write(" "+header[i_c]);
                 } 
                 writer.write(header[header.length-1]+"\n");
                 for(int i=0;i<id;i++)
@@ -4634,9 +4967,15 @@ private void read2DVariabilityModelFromFile() {
         myTBSIM.ParameterWriteToFile("TBSIM2.par");
         myTBSIM.ParameterReadFromFile("TBSIM2.par");
         jTextField3.setText(Double.toString(myTBSIM.dx));
-        jTextField4.setText(Double.toString(myTBSIM.dx));
-        jTextField16.setText(Double.toString(myTBSIM.dx));
-        
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dz));
+        jTextField1.setText(Double.toString(myTBSIM.x0));
+        jTextField2.setText(Double.toString(myTBSIM.y0));
+        jTextField15.setText(Double.toString(myTBSIM.z0));
+        jTextField5.setText(Integer.toString(myTBSIM.nx));
+        jTextField6.setText(Integer.toString(myTBSIM.ny));
+        jTextField17.setText(Integer.toString(myTBSIM.nz));
+        simu_coordinates=new double[results.length][3];
         int pippo=0;
         double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
         int nx=myTBSIM.nx;
@@ -4644,7 +4983,7 @@ private void read2DVariabilityModelFromFile() {
         int nz=myTBSIM.nz;
         int n_realiz=myTBSIM.nrealiz;
         
-        sim_array2D=new double[nx][ny];
+       
         String prefix_str=jTextField88.getText();
         for(int i_r=0;i_r<n_realiz;i_r++){
             double[][][] tmp_sim_array3D=new double[nx][ny][nz];
@@ -4652,7 +4991,7 @@ private void read2DVariabilityModelFromFile() {
             {
                 for(int j=0;j<ny;j++)
                 {
-                    sim_array2D[i][j]=matrixresults[i][j][0][0];
+                    
                     for(int k=0;k<nz;k++)
                     {
                         double a=matrixresults[i][j][k][i_r];
@@ -4703,46 +5042,100 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jComboBox2ActionPerformed
 
     private void jButton25ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton25ActionPerformed
+        
+        
+        
         TBSIM myTBSIM=new TBSIM();
         GetTBSIM_parametersFromGUI(myTBSIM);
+        scattered=myTBSIM.scattered;
+        if(scattered)myTBSIM.set_simu_scattered_coord();
+        if(myTBSIM.conditioned)myTBSIM.set_simu_conditioning_data();
+        if(myTBSIM.nscore_transformData)myTBSIM.set_back_transform();
         myTBSIM.ParameterWriteToFile("TBSIM_LASt_run.par");
         myTBSIM.runTurningBandsSimulation();
-        double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
-        int nx=myTBSIM.nx;
-        int ny=myTBSIM.ny;
-        int nz=myTBSIM.nz;
-        sim_array3D=new double[nx][ny][nz];
-        sim_array2D=new double[nx][ny];
-        
-        
-        for(int i=0;i<nx;i++)
+        String prefix_str=jTextField88.getText();
+        if(!myTBSIM.scattered)
         {
-            for(int j=0;j<ny;j++)
-            {
-                sim_array2D[i][j]=matrixresults[i][j][0][0];
-                for(int k=0;k<nz;k++)
+            double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
+            int nx=myTBSIM.nx;
+            int ny=myTBSIM.ny;
+            int nz=myTBSIM.nz;
+            
+            //sim_array2D=new double[nx][ny];
+            for(int i_sim=0;i_sim<myTBSIM.nrealiz;i_sim++){
+                double[][][] results=new double[nx][ny][nz];
+                for(int i=0;i<nx;i++)
                 {
-                    double a=matrixresults[i][j][k][0];
-                    sim_array3D[i][j][k]=a;
+                    for(int j=0;j<ny;j++)
+                    {
+              //          sim_array2D[i][j]=matrixresults[i][j][0][0];
+                        for(int k=0;k<nz;k++)
+                        {
+                            double a=matrixresults[i][j][k][i_sim];
+                            results[i][j][k]=a;
+                        }
+                    }
                 }
+                simulations.add(results);
+                int k=model_list5.size();
+                String sim_str=prefix_str+Integer.toString(k);
+                model_list5.addElement(sim_str);
             }
+//            update_VarioExperimentalArrayGridded3D();
+//            update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+//            createImageBackGround();//jpanel29....muust be
         }
-        update_VarioExperimentalArrayGridded3D();
-        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
-        createImageBackGround();
-        update_chart_map(jPanel11);
+        else
+        {
+            //procedure for scattered location like voronoi grids...
+            double[][] results=myTBSIM.test();
+            x_min=myTBSIM.x0;
+            y_min=myTBSIM.y0;
+            z_min=myTBSIM.z0;
+            x_max=myTBSIM.x_max;
+            y_max=myTBSIM.y_max;
+            z_max=myTBSIM.z_max;
+
+            jTextField3.setText(Double.toString(myTBSIM.dx));
+            jTextField4.setText(Double.toString(myTBSIM.dy));
+            jTextField16.setText(Double.toString(myTBSIM.dz));
+            jTextField1.setText(Double.toString(myTBSIM.x0));
+            jTextField2.setText(Double.toString(myTBSIM.y0));
+            jTextField15.setText(Double.toString(myTBSIM.z0));
+            jTextField5.setText(Integer.toString(myTBSIM.nx));
+            jTextField6.setText(Integer.toString(myTBSIM.ny));
+            jTextField17.setText(Integer.toString(myTBSIM.nz));
+            simu_coordinates=new double[results.length][3];
+            int n_realiz=results[0].length-3;
+            for(int i=0;i<n_realiz;i++)
+            {
+                double[] SimRes=new double[results.length];
+                for(int j=0;j<results.length;j++)
+                {
+                    for(int k=0;k<3;k++)simu_coordinates[j][k]=results[j][k];
+                    SimRes[j]=results[j][3+i];
+                }
+                simulations.add(SimRes);
+                int k=model_list5.size();
+                String sim_str=prefix_str+Integer.toString(k);
+                model_list5.addElement(sim_str);
+            }
+            myTBSIM.WriteDummyParametersFile();
+            myTBSIM.ParameterWriteToFile("TBSIM2.par");
+            //myTBSIM.ParameterReadFromFile("TBSIM2.par");
+            jTextField3.setText(Double.toString(myTBSIM.dx));
+            jTextField4.setText(Double.toString(myTBSIM.dy));
+            jTextField16.setText(Double.toString(myTBSIM.dx));
+        }
+        //update_chart_map(jPanel29);
         int dummy_done=0;
-        
-        
-        
-        
     }//GEN-LAST:event_jButton25ActionPerformed
 
     private void jButton27ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton27ActionPerformed
         
         
         JFileChooser fileChooser = new JFileChooser();
-
+        fileChooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
         // Imposta il filtro per i file .par, .txt e tutti i file
         FileNameExtensionFilter filter = new FileNameExtensionFilter("Parameter files (*.par, *.txt)", "par", "txt");
         fileChooser.setFileFilter(filter);
@@ -4769,7 +5162,7 @@ private void read2DVariabilityModelFromFile() {
 
     private void jButton26ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton26ActionPerformed
         JFileChooser fileChooser = new JFileChooser();
-
+        fileChooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
         // Imposta il filtro per i file .par, .txt e tutti i file
         FileNameExtensionFilter filter = new FileNameExtensionFilter("Parameter files (*.par, *.txt)", "par", "txt");
         fileChooser.setFileFilter(filter);
@@ -4796,13 +5189,20 @@ private void read2DVariabilityModelFromFile() {
         myTBSIM.setTestN2();
         
         double[][] results=myTBSIM.test();
+        simu_coordinates=new double[results.length][3];
         
         myTBSIM.WriteDummyParametersFile();
         myTBSIM.ParameterWriteToFile("TBSIM2.par");
         myTBSIM.ParameterReadFromFile("TBSIM2.par");
-        jTextField3.setText(Double.toString(myTBSIM.dx));
-        jTextField4.setText(Double.toString(myTBSIM.dx));
-        jTextField16.setText(Double.toString(myTBSIM.dx));
+         jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dz));
+        jTextField1.setText(Double.toString(myTBSIM.x0));
+        jTextField2.setText(Double.toString(myTBSIM.y0));
+        jTextField15.setText(Double.toString(myTBSIM.z0));
+        jTextField5.setText(Integer.toString(myTBSIM.nx));
+        jTextField6.setText(Integer.toString(myTBSIM.ny));
+        jTextField17.setText(Integer.toString(myTBSIM.nz));
         
         int pippo=0;
         double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
@@ -4810,14 +5210,14 @@ private void read2DVariabilityModelFromFile() {
         int ny=myTBSIM.ny;
         int nz=myTBSIM.nz;
         sim_array3D=new double[nx][ny][nz];
-        sim_array2D=new double[nx][ny];
+        
         
         
         for(int i=0;i<nx;i++)
         {
             for(int j=0;j<ny;j++)
             {
-                sim_array2D[i][j]=matrixresults[i][j][0][0];
+                
                 for(int k=0;k<nz;k++)
                 {
                     double a=matrixresults[i][j][k][0];
@@ -4827,8 +5227,8 @@ private void read2DVariabilityModelFromFile() {
         }
         update_VarioExperimentalArrayGridded3D();
         update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
-        createImageBackGround();
-        update_chart_map(jPanel11);
+        //createImageBackGround();
+        //update_chart_map(jPanel11);
     }//GEN-LAST:event_jButton28ActionPerformed
 
     private void jTextField89ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField89ActionPerformed
@@ -4895,11 +5295,134 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton29ActionPerformed
 
     private void jButton30ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton30ActionPerformed
-        // TODO add your handling code here:
+                        
+        int[] i1=jList5.getSelectedIndices();
+        List<String> Sim_name=jList5.getSelectedValuesList();
+        for(int i_sel=0;i_sel<i1.length;i_sel++)
+        {
+            if(scattered)
+            {
+                double[] original=(double[])simulations.get(i1[i_sel]);
+                
+                double xmin =Double.parseDouble(jTextField92.getText());
+                double xmax =Double.parseDouble(jTextField93.getText());
+                double[] converted_array=new double[original.length];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                double ymin=Math.log(xmin);
+                double ymax=Math.log(xmax);
+                double k1=0.5;
+                for(int i=0;i<original.length;i++)
+                {
+                   
+                    converted_array[i]=ymin+(ymax-ymin)/(1+Math.exp(-k1*(original[i]-mean)));
+                    
+                }            
+                for(int i=0;i<original.length;i++)
+                {
+                    
+                    converted_array[i]=Math.exp(converted_array[i]);
+                    
+                }
+                converted.add(converted_array);
+            }
+            else
+            {
+                double[][][] original=(double[][][])simulations.get(i1[i_sel]);
+                int nx=original.length;
+                int ny=original[0].length;
+                int nz=original[0][0].length;
+                double xmin =Double.parseDouble(jTextField92.getText());
+                double xmax =Double.parseDouble(jTextField93.getText());
+                double[][][] converted_array=new double[nx][ny][nz];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                double ymin=Math.log(xmin);
+                double ymax=Math.log(xmax);
+                double k1=0.5;
+                for(int i=0;i<nx;i++)
+                {
+                    for(int j=0;j<ny;j++)
+                    {
+                        for(int k=0;k<nz;k++)
+                        {
+                            converted_array[i][j][k]=ymin+(ymax-ymin)/(1+Math.exp(-k1*(original[i][j][k]-mean)));
+                        }
+                    }
+                }            
+                for(int i=0;i<nx;i++)
+                {
+                    for(int j=0;j<ny;j++)
+                    {
+                        for(int k=0;k<nz;k++)
+                        {
+                            converted_array[i][j][k]=Math.exp(converted_array[i][j][k]);
+                        }
+                    }
+                }
+                converted.add(converted_array);
+            }
+            int i2=model_list6.size();
+            String Conv_str=Sim_name.get(i_sel)+"Conv"+Integer.toString(i2);
+            model_list6.addElement(Conv_str);
+            model_list6.size();
+            jList6.setSelectedIndex(model_list6.size()-1);
+        }
     }//GEN-LAST:event_jButton30ActionPerformed
 
     private void jButton31ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton31ActionPerformed
-        // TODO add your handling code here:
+        int[] i1=jList5.getSelectedIndices();
+        List<String> Sim_name=jList5.getSelectedValuesList();
+        for(int i_sel=0;i_sel<i1.length;i_sel++)
+        {
+            if(scattered)
+            {
+                double[] original=(double[])simulations.get(i1[i_sel]);
+                double aa =Double.parseDouble(jTextField94.getText());
+                double bb =Double.parseDouble(jTextField95.getText());
+                double[] converted_array=new double[original.length];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                for(int i=0;i<original.length;i++)
+                {
+                    converted_array[i]=bb+aa*original[i];
+                }            
+                converted.add(converted_array);
+            }
+            else
+            {
+                double[][][] original=(double[][][])simulations.get(i1[i_sel]);
+                int nx=original.length;
+                int ny=original[0].length;
+                int nz=original[0][0].length;
+                double aa =Double.parseDouble(jTextField94.getText());
+                double bb =Double.parseDouble(jTextField95.getText());
+                double[][][] converted_array=new double[nx][ny][nz];
+                Statistics myStat=new Statistics();
+                myStat.compute(original);
+                double mean=myStat.mean;
+                for(int i=0;i<nx;i++)
+                {
+                    for(int j=0;j<ny;j++)
+                    {
+                        for(int k=0;k<nz;k++)
+                        {
+                            converted_array[i][j][k]=bb+aa*original[i][j][k];
+                        }
+                    }
+                }            
+                converted.add(converted_array);
+            }
+            
+            int i2=model_list6.size();
+            String Conv_str=Sim_name.get(i_sel)+"Conv"+Integer.toString(i2);
+            model_list6.addElement(Conv_str);
+            model_list6.size();
+            jList6.setSelectedIndex(model_list6.size()-1);
+        }
     }//GEN-LAST:event_jButton31ActionPerformed
 
     private void jTextField67ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField67ActionPerformed
@@ -4917,6 +5440,22 @@ private void read2DVariabilityModelFromFile() {
         
         
         double[][] results=myTBSIM.test();
+        x_min=myTBSIM.x0;
+        y_min=myTBSIM.y0;
+        z_min=myTBSIM.z0;
+        x_max=myTBSIM.x_max;
+        y_max=myTBSIM.y_max;
+        z_max=myTBSIM.z_max;
+        
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dz));
+        jTextField1.setText(Double.toString(myTBSIM.x0));
+        jTextField2.setText(Double.toString(myTBSIM.y0));
+        jTextField15.setText(Double.toString(myTBSIM.z0));
+        jTextField5.setText(Integer.toString(myTBSIM.nx));
+        jTextField6.setText(Integer.toString(myTBSIM.ny));
+        jTextField17.setText(Integer.toString(myTBSIM.nz));
         simu_coordinates=new double[results.length][3];
         int n_realiz=results[0].length-3;
         String prefix_str=jTextField88.getText();
@@ -4943,19 +5482,275 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton32ActionPerformed
 
     private void jButton20ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton20ActionPerformed
-        // TODO add your handling code here:
+        JFileChooser chooser;
+        String choosertitle="Select file with node positions";    
+        chooser = new JFileChooser(); 
+        chooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
+        chooser.setDialogTitle(choosertitle);
+        //chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        //
+        // disable the "All files" option.
+        //
+        //chooser.setAcceptAllFileFilterUsed(false);
+        //    
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+        { 
+          
+          jTextField64.setText(chooser.getSelectedFile().getAbsolutePath());
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          Tough2Viewer.dataobj.write_tough2viewer_settings();
+          System.out.println("getSelectedFile() : " 
+             +  chooser.getSelectedFile());
+          }
+        else
+        {
+          System.out.println("No Selection ");
+        }
+        
     }//GEN-LAST:event_jButton20ActionPerformed
 
     private void jList5ValueChanged(javax.swing.event.ListSelectionEvent evt) {//GEN-FIRST:event_jList5ValueChanged
        int i=jList5.getSelectedIndex();
         if(i<0)return;
         jList6.clearSelection();
-        sim_array3D=(double[][][])simulations.get(i);
-        update_VarioExperimentalArrayGridded3D();
+        
+        if(scattered)
+        {
+            sim_array_scattered=(double[])simulations.get(i);
+            update_VarioExperimentalArrayScattered3D();
+            update_chart_Histo_3D_scattered(jPanel33_hist_tbsim);
+        }
+        else
+        {
+            sim_array3D=(double[][][])simulations.get(i);
+            update_VarioExperimentalArrayGridded3D();
+            update_chart_Histo_3D(jPanel33_hist_tbsim);
+        }
+        
+        
         update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
-        update_chart_Histo_3D(jPanel33_hist_tbsim);
+        
 
     }//GEN-LAST:event_jList5ValueChanged
+
+    private void jList6ValueChanged(javax.swing.event.ListSelectionEvent evt) {//GEN-FIRST:event_jList6ValueChanged
+        int i=jList6.getSelectedIndex();
+        if(i<0)return;
+        jList5.clearSelection();
+        
+        if(scattered)
+        {
+            sim_array_scattered=(double[])converted.get(i);
+            update_VarioExperimentalArrayScattered3D();
+        }
+        else
+        {
+            sim_array3D=(double[][][])converted.get(i);
+            update_VarioExperimentalArrayGridded3D();
+        }
+        update_chart_Vario_3D(varioExp_data,h_array,jPanel28_Plot3DVarTB);
+        update_chart_Histo_3D(jPanel33_hist_tbsim);
+//        createImageBackGround();
+//        update_chart_map(jPanel11);
+    }//GEN-LAST:event_jList6ValueChanged
+
+    private void jButton34ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton34ActionPerformed
+        double xmin=Double.parseDouble(jTextField1.getText());
+        double ymin=Double.parseDouble(jTextField2.getText());
+        double zmin=Double.parseDouble(jTextField15.getText());
+        double dx=Double.parseDouble(jTextField3.getText());
+        double dy=Double.parseDouble(jTextField4.getText());
+        double dz=Double.parseDouble(jTextField16.getText());
+        int nx=Integer.parseInt(jTextField5.getText());
+        int ny=Integer.parseInt(jTextField6.getText());
+        int nz=Integer.parseInt(jTextField17.getText());
+        final JFileChooser fc = new JFileChooser(new java.io.File(TBSiMWorkingFolder));
+        int returnVal = fc.showSaveDialog(this);
+        String[] header=new String[converted.size()];
+        if (returnVal == JFileChooser.APPROVE_OPTION)
+        {
+            filename = fc.getSelectedFile();
+            double[][] all_data=new double[nx*ny*nz][converted.size()+3];
+            if(scattered)
+            {
+                double[] tmp=(double[])converted.get(0);
+                all_data=new double[tmp.length][converted.size()+3];
+            }
+            int id=0;
+            for(int i_c=0;i_c<converted.size();i_c++)
+            {   
+                header[i_c]=(String)model_list6.get(i_c);
+                if(!scattered)
+                {
+                    double[][][] temp=(double[][][])converted.get(i_c);
+                    id=0;
+                    for (int k = 0; k < nz; k++)
+                    {
+                        for (int j = 0; j < ny; j++)
+                        {
+                            for (int i = 0; i < nx; i++)
+                            {
+                                double xcor = xmin + i * dx;
+                                double ycor = ymin + j * dy;
+                                double zcor = zmin + k * dz;
+                                all_data[id][0]=xcor;
+                                all_data[id][1]=ycor;
+                                all_data[id][2]=zcor;
+                                all_data[id][3+i_c]=temp[i][j][k];
+                                id++;
+                            }
+                        }       
+                    }
+                }
+                else
+                {
+                    double[] temp=(double[])converted.get(i_c);
+                    
+                    for(int i=0;i<temp.length;i++)
+                    {
+                        all_data[i][0]=simu_coordinates[i][0];
+                        all_data[i][1]=simu_coordinates[i][1];
+                        all_data[i][2]=simu_coordinates[i][2];
+                        all_data[i][3+i_c]=temp[i];
+                    }
+                    id=temp.length;
+                }
+            }
+            try
+            {
+                BufferedWriter writer = new BufferedWriter(new FileWriter(filename));
+                writer.write("x y z");
+                for(int i_c=0;i_c<header.length;i_c++)
+                {
+                    writer.write(" "+header[i_c]);
+                } 
+                writer.write("\n");
+                for(int i=0;i<id;i++)
+                {
+                    for(int i_c=0;i_c<converted.size()+2;i_c++)
+                    {
+                         writer.write(all_data[i][i_c]+" ");
+                    }
+                    writer.write(all_data[i][converted.size()+2]+"\n");
+                }
+                writer.close();
+            } 
+            catch (Exception e)
+            {
+
+            }
+        }   
+    }//GEN-LAST:event_jButton34ActionPerformed
+
+    private void jButton33ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton33ActionPerformed
+        JFileChooser chooser;
+        String choosertitle="Select file with CONDITONING DATA";    
+        chooser = new JFileChooser(); 
+        chooser.setCurrentDirectory(new java.io.File(Tough2Viewer.dataobj.GeoStatToolTBSIMFolder));
+        chooser.setDialogTitle(choosertitle);
+        //chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        //
+        // disable the "All files" option.
+        //
+        //chooser.setAcceptAllFileFilterUsed(false);
+        //    
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+        { 
+          
+          jTextField96.setText(chooser.getSelectedFile().getAbsolutePath());
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          Tough2Viewer.dataobj.write_tough2viewer_settings();
+          System.out.println("getSelectedFile() : " 
+             +  chooser.getSelectedFile());
+          }
+        else
+        {
+          System.out.println("No Selection ");
+        }
+    }//GEN-LAST:event_jButton33ActionPerformed
+
+    private void jButton21ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton21ActionPerformed
+       JFileChooser chooser;
+        String choosertitle="Select file with CONDITONING DATA";    
+        chooser = new JFileChooser(); 
+        chooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
+        chooser.setDialogTitle(choosertitle);
+        //chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        //
+        // disable the "All files" option.
+        //
+        //chooser.setAcceptAllFileFilterUsed(false);
+        //    
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+        { 
+          
+          jTextField70.setText(chooser.getSelectedFile().getAbsolutePath());
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          Tough2Viewer.dataobj.write_tough2viewer_settings();
+          System.out.println("getSelectedFile() : " 
+             +  chooser.getSelectedFile());
+          }
+        else
+        {
+          System.out.println("No Selection ");
+        }
+    }//GEN-LAST:event_jButton21ActionPerformed
+
+    private void jButton23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton23ActionPerformed
+        JFileChooser chooser;
+        String choosertitle="Select working Folder";    
+        chooser = new JFileChooser(); 
+        chooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
+        chooser.setDialogTitle(choosertitle);
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        //
+        // disable the "All files" option.
+        //
+        chooser.setAcceptAllFileFilterUsed(false);
+        //    
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+        { 
+          System.out.println("getCurrentDirectory(): " 
+             +  chooser.getCurrentDirectory());
+          jLabel95.setText(chooser.getSelectedFile()+"\\");
+          TBSiMWorkingFolder=jLabel95.getText();
+          Tough2Viewer.dataobj.GeoStatToolTBSIMFolder=jLabel95.getText();
+          Tough2Viewer.dataobj.write_tough2viewer_settings();
+          System.out.println("getSelectedFile() : " 
+             +  chooser.getSelectedFile());
+          }
+        else
+        {
+          System.out.println("No Selection ");
+        }
+        
+    }//GEN-LAST:event_jButton23ActionPerformed
+
+    private void jButton22ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton22ActionPerformed
+        String lineaOUT;
+        String fileCSV=TBSiMWorkingFolder+"node_coordinates.dat";
+        int n_of_cells = Tough2Viewer.dataobj.get_nxyz();
+        try {
+                //Open an output stream
+                FileOutputStream fos = new FileOutputStream(fileCSV, false);
+                //DataOutputStream dos = new DataOutputStream(fos);
+                PrintStream ps;
+                // Print a line of text
+                ps = new PrintStream(fos);
+                lineaOUT = "x y z";
+                ps.println(lineaOUT);
+                for (int i = 0; i < n_of_cells; i++) {
+                    lineaOUT = Double.toString(Tough2Viewer.dataobj.get_Xo(i)) + " " + Double.toString(Tough2Viewer.dataobj.get_Yo(i)) + " " + Double.toString(Tough2Viewer.dataobj.get_Zo(i));
+                    ps.println(lineaOUT);
+                }
+                jTextField64.setText(fileCSV);
+            } // Catches any error conditions
+            catch (IOException e) {
+                String output = "Unable to write:"+fileCSV;
+                Tough2Viewer.toLogFile(output);
+                JOptionPane.showMessageDialog(null, output);
+            }
+    }//GEN-LAST:event_jButton22ActionPerformed
 
     /**
      * @param args the command line arguments
@@ -4992,6 +5787,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton31;
     private javax.swing.JButton jButton32;
     private javax.swing.JButton jButton33;
+    private javax.swing.JButton jButton34;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
@@ -5099,6 +5895,8 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JLabel jLabel91;
     private javax.swing.JLabel jLabel92;
     private javax.swing.JLabel jLabel93;
+    private javax.swing.JLabel jLabel94;
+    private javax.swing.JLabel jLabel95;
     private javax.swing.JList<String> jList1;
     private javax.swing.JList<String> jList2;
     private javax.swing.JList<String> jList3;
