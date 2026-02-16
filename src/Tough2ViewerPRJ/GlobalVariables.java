@@ -9519,9 +9519,12 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         if (linea.contentEquals("   ELEM1  ELEM2  INDEX  FLOH      FLOH/FLOF       FLOF       FLO(NaCl)    FLO(CO2)     FLO(GAS)     FLO(LIQ.)    VEL(GAS)    VEL(LIQ.)")) {
                           standard_reading = 2;
-
+                        }
 //       1     71   1 -.441085E+07 0.124411E+07 -.354538E+01 -.137617E+00 -.151989E-02 0.000000E+00 -.354538E+01 0.00000E+00 -.60700E-04
 //   3    8    15                    
+
+                        if (linea.contentEquals("   ELEM1  ELEM2  INDEX   FLOH      FLOH/FLOF       FLOF       FLO(NaCl)    FLO(CO2)     FLO(GAS)     FLO(LIQ.)    VEL(GAS)    VEL(LIQ.)")) {
+                          standard_reading = 3;
                         }
                         trovato = linea.lastIndexOf(chiave);
                         if (trovato < 0)//[20-01-2016]There is some cases where in the second flow table, there is not "INDEX" keyword.
@@ -9661,6 +9664,22 @@ public boolean read_TOUGHREACT_file(File file) {
                             n_arrayFLUX[8] = 97;
                             n_arrayFLUX[9] = 110;
                             n_arrayFLUX[10] = 122;
+                            
+                        }
+                        else if(standard_reading == 3)
+                        {
+                            n_arrayFLUX = new int[11];
+                            n_arrayFLUX[0] = 0;
+                            n_arrayFLUX[1] = 8;
+                            n_arrayFLUX[2] = 22;
+                            n_arrayFLUX[3] = 35;
+                            n_arrayFLUX[4] = 48;
+                            n_arrayFLUX[5] = 61;
+                            n_arrayFLUX[6] = 74;
+                            n_arrayFLUX[7] = 87;
+                            n_arrayFLUX[8] = 100;
+                            n_arrayFLUX[9] = 113;
+                            n_arrayFLUX[10] = 125;
                             
                         }
                         else{

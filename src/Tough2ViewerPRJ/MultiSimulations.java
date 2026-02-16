@@ -749,13 +749,11 @@ DefaultListModel model_list4;
         }
         if(not_found)
         {
-            
-JOptionPane.showMessageDialog(this,
-    "keyword SEED not found. Please check",
-    "Warning",
-    JOptionPane.WARNING_MESSAGE
-);
-
+               JOptionPane.showMessageDialog(this,
+           "keyword SEED not found. Please check",
+            "Warning",
+        JOptionPane.WARNING_MESSAGE
+                );
         }
     }
     private void find_INCON_intervals(ArrayList mod_inpout)
@@ -769,7 +767,7 @@ JOptionPane.showMessageDialog(this,
                 for(int j=i+1;j<mod_inpout.size();j++)
                 {
                     String line2=(String)mod_inpout.get(j);
-                    if(line2.length()<=5)
+                    if(line2.length()<5||line2.equals("     "))
                     {
                         EndINCON=j;
                         break;
@@ -883,7 +881,7 @@ JOptionPane.showMessageDialog(this,
             String line=(String)in_input.get(i);
             String line2=line.substring(0,5);
             double var = Tough2Viewer.dataobj.get_dataArray(j, 0, i_por);
-            String formatvar1="%19e";
+            String formatvar1="      %19e";
             String var1;
             if(formatvar1.contains("d"))
             {

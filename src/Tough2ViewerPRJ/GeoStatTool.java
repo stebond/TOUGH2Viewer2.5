@@ -21,7 +21,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.DefaultCellEditor;
@@ -30,6 +29,7 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTable;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -445,6 +445,7 @@ private void read2DVariabilityModelFromFile() {
         }
         myTBSIM.ntok=Integer.parseInt(jTextField86.getText());
         int n_rows=jTable2.getRowCount();
+        myTBSIM.nugget=Double.parseDouble(jTextField87.getText());
         myTBSIM.model=new double[n_rows][7];
         myTBSIM.nlines=new int[n_rows];
         myTBSIM.b=new double[n_rows];
@@ -468,6 +469,7 @@ private void read2DVariabilityModelFromFile() {
     }
     public void updateGUIFromTBSIM(TBSIM myTBSIM) {
     jRadioButton1.setSelected(myTBSIM.scattered);
+    jRadioButton4.setSelected(myTBSIM.conditioned);
     jTextField64.setText(myTBSIM.fileWithCoordinates);
     jTextField65.setText(myTBSIM.coord_colx + " " + myTBSIM.coord_coly + " " + myTBSIM.coord_colz);
     jTextField66.setText(myTBSIM.nd[0] + " " + myTBSIM.nd[1] + " " + myTBSIM.nd[2]);
@@ -507,8 +509,10 @@ private void read2DVariabilityModelFromFile() {
     jTextField85.setText(String.valueOf(myTBSIM.nbdecimal));
     jCheckBox6.setSelected(myTBSIM.header == 1);
     jTextField86.setText(String.valueOf(myTBSIM.ntok));
+    jTextField87.setText(String.valueOf(myTBSIM.nugget));
+    jTextField96.setText(myTBSIM.fileWithCondiotiningData);
     int nst=myTBSIM.model.length;
-    jComboBox2.setSelectedIndex(nst);
+    jComboBox2.setSelectedIndex(nst-1);
     // Update jTable2 with model parameters
     DefaultTableModel modelTable = (DefaultTableModel) jTable2.getModel();
     modelTable.setRowCount(0); // Clear existing rows
@@ -1011,7 +1015,15 @@ private void read2DVariabilityModelFromFile() {
         graphPanel.repaint();
         
     }
-     private void update_chart_Histo_3D(JPanel graphPanel)
+    private void update_Statistics_Table(JTable myTable)
+    {
+    
+    
+    }
+    
+    
+    
+    private void update_chart_Histo_3D(JPanel graphPanel)
     {
         double min_sim=+1e20;
         double max_sim=-1e20;
@@ -1816,6 +1828,9 @@ private void read2DVariabilityModelFromFile() {
         jPanel27 = new javax.swing.JPanel();
         jPanel33_hist_tbsim = new javax.swing.JPanel();
         jPanel29 = new javax.swing.JPanel();
+        jPanel33 = new javax.swing.JPanel();
+        jScrollPane11 = new javax.swing.JScrollPane();
+        jTable3 = new javax.swing.JTable();
         jButton25 = new javax.swing.JButton();
         jButton26 = new javax.swing.JButton();
         jButton27 = new javax.swing.JButton();
@@ -1842,6 +1857,11 @@ private void read2DVariabilityModelFromFile() {
         jTextField92 = new javax.swing.JTextField();
         jTextField93 = new javax.swing.JTextField();
         jButton30 = new javax.swing.JButton();
+        jLabel96 = new javax.swing.JLabel();
+        jTextField98 = new javax.swing.JTextField();
+        jLabel97 = new javax.swing.JLabel();
+        jTextField99 = new javax.swing.JTextField();
+        jButton35 = new javax.swing.JButton();
         jPanel32 = new javax.swing.JPanel();
         jLabel90 = new javax.swing.JLabel();
         jLabel91 = new javax.swing.JLabel();
@@ -1852,6 +1872,7 @@ private void read2DVariabilityModelFromFile() {
         jButton34 = new javax.swing.JButton();
         jButton28 = new javax.swing.JButton();
         jButton32 = new javax.swing.JButton();
+        jButton36 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("GeoStatistical Parameters Generator (GPG)");
@@ -3279,7 +3300,7 @@ private void read2DVariabilityModelFromFile() {
 
         jTabbedPane1.addTab("Sequential Gaussian 3D", jPanel2);
 
-        jButton19.setText("TEST");
+        jButton19.setText("TEST_uncond");
         jButton19.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton19ActionPerformed(evt);
@@ -3293,6 +3314,7 @@ private void read2DVariabilityModelFromFile() {
         buttonGroup1.add(jRadioButton2);
         jRadioButton2.setText("Sim. at scattered positions");
 
+        jTextField64.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
         jTextField64.setText("File with coordinates");
 
         jButton20.setText("Select file ...");
@@ -3325,6 +3347,7 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel68.setText("trimming limits for Gaussian data");
 
+        jTextField70.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
         jTextField70.setText("nscore.trn");
 
         jLabel69.setText("file with conversion table (raw-Gaussian)");
@@ -3413,6 +3436,7 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
+        jTextField96.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
         jTextField96.setText("File with conditionig data (eg. nscore.out)");
 
         jButton33.setText("Select file ...");
@@ -3860,6 +3884,38 @@ private void read2DVariabilityModelFromFile() {
 
         jTabbedPane8.addTab("2D maps", jPanel29);
 
+        jTable3.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Simulated", "Min", "Max", "Mean", "Dev Std", "Converted", "Min", "Max", "Mean", "Dev Std"
+            }
+        ));
+        jScrollPane11.setViewportView(jTable3);
+
+        javax.swing.GroupLayout jPanel33Layout = new javax.swing.GroupLayout(jPanel33);
+        jPanel33.setLayout(jPanel33Layout);
+        jPanel33Layout.setHorizontalGroup(
+            jPanel33Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel33Layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 730, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(16, Short.MAX_VALUE))
+        );
+        jPanel33Layout.setVerticalGroup(
+            jPanel33Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel33Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 498, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(92, Short.MAX_VALUE))
+        );
+
+        jTabbedPane8.addTab("Statistics", jPanel33);
+
         jButton25.setText("Run");
         jButton25.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3974,11 +4030,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel31.setLayout(new java.awt.GridBagLayout());
 
         jLabel88.setText("Min");
-        gridBagConstraints = new java.awt.GridBagConstraints();
-        gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 0;
-        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        jPanel31.add(jLabel88, gridBagConstraints);
+        jPanel31.add(jLabel88, new java.awt.GridBagConstraints());
 
         jLabel89.setText("Max");
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -4002,6 +4054,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel31.add(jTextField93, gridBagConstraints);
 
         jButton30.setText("Convert");
+        jButton30.setToolTipText("Convert the selected variables in a lognormal shape between in and max");
         jButton30.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton30ActionPerformed(evt);
@@ -4011,6 +4064,35 @@ private void read2DVariabilityModelFromFile() {
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 4;
         jPanel31.add(jButton30, gridBagConstraints);
+
+        jLabel96.setText("Min");
+        jPanel31.add(jLabel96, new java.awt.GridBagConstraints());
+
+        jTextField98.setText("0.01");
+        jPanel31.add(jTextField98, new java.awt.GridBagConstraints());
+
+        jLabel97.setText("Avg.");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 2;
+        jPanel31.add(jLabel97, gridBagConstraints);
+
+        jTextField99.setText("1.0");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridy = 2;
+        jPanel31.add(jTextField99, gridBagConstraints);
+
+        jButton35.setText("Convert");
+        jButton35.setToolTipText("Convert the selected variables in a lognormal shape with a min and average");
+        jButton35.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton35ActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 4;
+        gridBagConstraints.gridy = 4;
+        jPanel31.add(jButton35, gridBagConstraints);
 
         jTabbedPane9.addTab("LogTransf", jPanel31);
 
@@ -4137,7 +4219,7 @@ private void read2DVariabilityModelFromFile() {
                     .addGroup(jPanel25Layout.createSequentialGroup()
                         .addContainerGap()
                         .addComponent(jTabbedPane8, javax.swing.GroupLayout.PREFERRED_SIZE, 635, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(53, Short.MAX_VALUE))
+                .addContainerGap(22, Short.MAX_VALUE))
         );
 
         jPanel25Layout.linkSize(javax.swing.SwingConstants.VERTICAL, new java.awt.Component[] {jScrollPane10, jScrollPane9});
@@ -4151,10 +4233,17 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
-        jButton32.setText("TEST_scattered");
+        jButton32.setText("TEST_scattered_uncond");
         jButton32.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton32ActionPerformed(evt);
+            }
+        });
+
+        jButton36.setText("Test_scattere_cond");
+        jButton36.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton36ActionPerformed(evt);
             }
         });
 
@@ -4165,16 +4254,17 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
                     .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
-                        .addContainerGap())
-                    .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addComponent(jButton19)
+                        .addComponent(jButton19, javax.swing.GroupLayout.PREFERRED_SIZE, 159, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton28)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton32)
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton36, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -4183,7 +4273,8 @@ private void read2DVariabilityModelFromFile() {
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButton19)
                     .addComponent(jButton28)
-                    .addComponent(jButton32))
+                    .addComponent(jButton32)
+                    .addComponent(jButton36))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jTabbedPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 702, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
@@ -5047,9 +5138,48 @@ private void read2DVariabilityModelFromFile() {
         
         TBSIM myTBSIM=new TBSIM();
         GetTBSIM_parametersFromGUI(myTBSIM);
+        if(myTBSIM.conditioned&&myTBSIM.radius[0]<myTBSIM.eps)
+        {
+            
+            String title = "Warning";
+            String message = "Search Radius=0, but simulation is supposed to be conditioned.\nNo conditionig data will be used!\nDo you want to continue execution?";
+            // Custom button labels
+            Object[] options = {"Continue", "Stop"};
+            int choice = JOptionPane.showOptionDialog(
+                    null,
+                    message,
+                    title,
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.WARNING_MESSAGE,
+                    null,
+                    options,
+                    options[0] // default button
+            );
+            if (choice == 0) {
+                // User clicked "Continue"
+                System.out.println("Continuing execution…");
+                // TODO: proceed with your logic
+            } else if (choice == 1) {
+                // User clicked "Stop"
+                System.out.println("Execution stopped at user request.");
+                return;
+            } else {
+                // Dialog closed without a choice (e.g., X)
+                return;
+            }
+
+        }
         scattered=myTBSIM.scattered;
         if(scattered)myTBSIM.set_simu_scattered_coord();
-        if(myTBSIM.conditioned)myTBSIM.set_simu_conditioning_data();
+        if(myTBSIM.conditioned)
+            if(myTBSIM.set_simu_conditioning_data()==-2)
+            {
+                String output = "Wrong column for conditioning data\nTBSIM Simulation aborted!";
+                Tough2Viewer.toLogFile(output);
+                JOptionPane.showMessageDialog(null, output);
+                return;
+            }
+        if(myTBSIM.ntok<myTBSIM.simucoord.length)myTBSIM.ntok=myTBSIM.simucoord.length;
         if(myTBSIM.nscore_transformData)myTBSIM.set_back_transform();
         myTBSIM.ParameterWriteToFile("TBSIM_LASt_run.par");
         myTBSIM.runTurningBandsSimulation();
@@ -5247,9 +5377,9 @@ private void read2DVariabilityModelFromFile() {
             if(scattered)
             {
                 double[] original=(double[])simulations.get(i1[i_sel]);
-                double a =Double.parseDouble(jTextField57.getText());
-                double b =Double.parseDouble(jTextField58.getText());
-                double k =Double.parseDouble(jTextField59.getText());
+                double a =Double.parseDouble(jTextField89.getText());
+                double b =Double.parseDouble(jTextField90.getText());
+                double k =Double.parseDouble(jTextField91.getText());
                 double[] converted_array=new double[original.length];
                 Statistics myStat=new Statistics();
                 myStat.compute(original);
@@ -5266,9 +5396,9 @@ private void read2DVariabilityModelFromFile() {
                 int nx=original.length;
                 int ny=original[0].length;
                 int nz=original[0][0].length;
-                double a =Double.parseDouble(jTextField57.getText());
-                double b =Double.parseDouble(jTextField58.getText());
-                double k =Double.parseDouble(jTextField59.getText());
+                double a =Double.parseDouble(jTextField89.getText());
+                double b =Double.parseDouble(jTextField90.getText());
+                double k =Double.parseDouble(jTextField91.getText());
                 double[][][] converted_array=new double[nx][ny][nz];
                 Statistics myStat=new Statistics();
                 myStat.compute(original);
@@ -5295,7 +5425,6 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton29ActionPerformed
 
     private void jButton30ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton30ActionPerformed
-                        
         int[] i1=jList5.getSelectedIndices();
         List<String> Sim_name=jList5.getSelectedValuesList();
         for(int i_sel=0;i_sel<i1.length;i_sel++)
@@ -5303,65 +5432,17 @@ private void read2DVariabilityModelFromFile() {
             if(scattered)
             {
                 double[] original=(double[])simulations.get(i1[i_sel]);
-                
                 double xmin =Double.parseDouble(jTextField92.getText());
                 double xmax =Double.parseDouble(jTextField93.getText());
-                double[] converted_array=new double[original.length];
-                Statistics myStat=new Statistics();
-                myStat.compute(original);
-                double mean=myStat.mean;
-                double ymin=Math.log(xmin);
-                double ymax=Math.log(xmax);
-                double k1=0.5;
-                for(int i=0;i<original.length;i++)
-                {
-                   
-                    converted_array[i]=ymin+(ymax-ymin)/(1+Math.exp(-k1*(original[i]-mean)));
-                    
-                }            
-                for(int i=0;i<original.length;i++)
-                {
-                    
-                    converted_array[i]=Math.exp(converted_array[i]);
-                    
-                }
+                double[] converted_array=logNormalTransform_min_max(original,xmin,xmax);
                 converted.add(converted_array);
             }
             else
             {
                 double[][][] original=(double[][][])simulations.get(i1[i_sel]);
-                int nx=original.length;
-                int ny=original[0].length;
-                int nz=original[0][0].length;
                 double xmin =Double.parseDouble(jTextField92.getText());
                 double xmax =Double.parseDouble(jTextField93.getText());
-                double[][][] converted_array=new double[nx][ny][nz];
-                Statistics myStat=new Statistics();
-                myStat.compute(original);
-                double mean=myStat.mean;
-                double ymin=Math.log(xmin);
-                double ymax=Math.log(xmax);
-                double k1=0.5;
-                for(int i=0;i<nx;i++)
-                {
-                    for(int j=0;j<ny;j++)
-                    {
-                        for(int k=0;k<nz;k++)
-                        {
-                            converted_array[i][j][k]=ymin+(ymax-ymin)/(1+Math.exp(-k1*(original[i][j][k]-mean)));
-                        }
-                    }
-                }            
-                for(int i=0;i<nx;i++)
-                {
-                    for(int j=0;j<ny;j++)
-                    {
-                        for(int k=0;k<nz;k++)
-                        {
-                            converted_array[i][j][k]=Math.exp(converted_array[i][j][k]);
-                        }
-                    }
-                }
+                double[][][] converted_array=logNormalTransform_min_max(original,xmin,xmax);
                 converted.add(converted_array);
             }
             int i2=model_list6.size();
@@ -5371,6 +5452,182 @@ private void read2DVariabilityModelFromFile() {
             jList6.setSelectedIndex(model_list6.size()-1);
         }
     }//GEN-LAST:event_jButton30ActionPerformed
+    private double[] logNormalTransform_min_max(double[] original, double xmin, double xmax)
+    {
+        double[] converted_array=new double[original.length];
+        Statistics myStat=new Statistics();
+        myStat.compute(original);
+        double mean=myStat.mean;
+        double devstd=myStat.variance;
+        double logMin = Math.log(xmin);
+        double logMax = Math.log(xmax);
+        double logSpan = logMax - logMin;
+        for(int i=0;i<original.length;i++)
+        {
+            double z=(original[i]-mean)/devstd;
+            double u= 0.5 * (1.0 + erf(z / Math.sqrt(2.0)));
+            u = clamp(u, 1e-15, 1.0 - 1e-15);
+            converted_array[i] = Math.exp(logMin + u * logSpan);
+        } 
+        return converted_array;
+    }
+    private double[] logNormalTransform_min_mean(double[] original, double xmin, double mean)
+    {
+        double tolerance=0.01;
+        double xmax=findXmaxByBisection(original,xmin,mean,mean,100,tolerance,200);
+        double[] converted_array=logNormalTransform_min_max(original,xmin,xmax);
+        
+        return converted_array;
+    }
+    private double[][][] logNormalTransform_min_mean(double[][][] original, double xmin, double mean)
+    {
+        double tolerance=0.01;
+        double xmax=findXmaxByBisection(original,xmin,mean,mean,100,tolerance,200);
+        double[][][] converted_array=logNormalTransform_min_max(original,xmin,xmax);
+        return converted_array;
+    }
+    
+    private double findXmaxByBisection(
+        double[] original,
+        double xmin,
+        double meanTarget,
+        double initialLow,
+        double initialHigh,
+        double tol,
+        int maxIter
+    ) 
+    {
+        double low = initialLow;
+        double high = initialHigh;
+        double[] tmp_array_low=logNormalTransform_min_max(original,xmin,low);
+        double[] tmp_array_high=logNormalTransform_min_max(original,xmin,high);
+        Statistics myStat_low=new Statistics();
+        myStat_low.compute(tmp_array_low);
+        Statistics myStat_high=new Statistics();
+        myStat_high.compute(tmp_array_high);
+        double fLow = meanTarget-myStat_low.mean;
+        double fHigh = meanTarget-myStat_high.mean;
+        if (fLow * fHigh > 0)
+        {
+            //error 
+        }
+        double mid=0.0;
+        for (int iter = 0; iter < maxIter; iter++)
+        {
+            mid = 0.5 * (low + high);
+            double[] tmp_array_mid=logNormalTransform_min_max(original,xmin,mid);
+            Statistics myStat_mid=new Statistics();
+            myStat_mid.compute(tmp_array_mid);
+            double fMid = meanTarget-myStat_mid.mean;
+            if (Math.abs(fMid) < tol)
+                return mid;
+            if (fLow * fMid < 0)
+            {
+                high = mid;
+                fHigh = fMid;
+            } else
+            {
+                low = mid;
+                fLow = fMid;
+            }
+        }
+        return 0.5 * (low + high);
+    }
+    private double findXmaxByBisection(
+        double[][][] original,
+        double xmin,
+        double meanTarget,
+        double initialLow,
+        double initialHigh,
+        double tol,
+        int maxIter
+    ) 
+    {
+        double low = initialLow;
+        double high = initialHigh;
+        double[][][] tmp_array_low=logNormalTransform_min_max(original,xmin,low);
+        double[][][] tmp_array_high=logNormalTransform_min_max(original,xmin,high);
+        Statistics myStat_low=new Statistics();
+        myStat_low.compute(tmp_array_low);
+        Statistics myStat_high=new Statistics();
+        myStat_high.compute(tmp_array_high);
+        double fLow = meanTarget-myStat_low.mean;
+        double fHigh = meanTarget-myStat_high.mean;
+        if (fLow * fHigh > 0)
+        {
+            //error 
+        }
+        double mid=0.0;
+        for (int iter = 0; iter < maxIter; iter++)
+        {
+            mid = 0.5 * (low + high);
+            double[][][] tmp_array_mid=logNormalTransform_min_max(original,xmin,mid);
+            Statistics myStat_mid=new Statistics();
+            myStat_mid.compute(tmp_array_mid);
+            double fMid = meanTarget-myStat_mid.mean;
+            if (Math.abs(fMid) < tol)
+                return mid;
+            if (fLow * fMid < 0)
+            {
+                high = mid;
+                fHigh = fMid;
+            } else
+            {
+                low = mid;
+                fLow = fMid;
+            }
+        }
+        return 0.5 * (low + high);
+    }
+
+    private double[][][] logNormalTransform_min_max(double[][][] original, double xmin, double xmax)
+    {
+        int nx=original.length;
+        int ny=original[0].length;
+        int nz=original[0][0].length;
+        double[][][] converted_array=new double[nx][ny][nz];
+        Statistics myStat=new Statistics();
+        myStat.compute(original);
+        double mean=myStat.mean;
+        double devstd=myStat.variance;
+        double logMin = Math.log(xmin);
+        double logMax = Math.log(xmax);
+        double logSpan = logMax - logMin;
+        for(int i=0;i<nx;i++)
+        {
+            for(int j=0;j<ny;j++)
+            {
+                for(int k=0;k<nz;k++)
+                {
+                    double z=(original[i][j][k]-mean)/devstd;
+                    double u= 0.5 * (1.0 + erf(z / Math.sqrt(2.0)));
+                    u = clamp(u, 1e-15, 1.0 - 1e-15);
+                    converted_array[i][j][k] = Math.exp(logMin + u * logSpan);
+                }
+            }
+        }  
+        return converted_array;
+    }
+    private double erf(double x) {
+        // salva il segno
+        double sign = Math.signum(x);
+        x = Math.abs(x);
+        // coefficienti
+        double a1 = 0.254829592;
+        double a2 = -0.284496736;
+        double a3 = 1.421413741;
+        double a4 = -1.453152027;
+        double a5 = 1.061405429;
+        double p  = 0.3275911;
+        double t = 1.0 / (1.0 + p * x);
+        double y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+        return sign * y;
+    }
+
+    private double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
 
     private void jButton31ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton31ActionPerformed
         int[] i1=jList5.getSelectedIndices();
@@ -5752,6 +6009,82 @@ private void read2DVariabilityModelFromFile() {
             }
     }//GEN-LAST:event_jButton22ActionPerformed
 
+    private void jButton35ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton35ActionPerformed
+        int[] i1=jList5.getSelectedIndices();
+        List<String> Sim_name=jList5.getSelectedValuesList();
+        for(int i_sel=0;i_sel<i1.length;i_sel++)
+        {
+            if(scattered)
+            {
+                double[] original=(double[])simulations.get(i1[i_sel]);
+                double xmin =Double.parseDouble(jTextField98.getText());
+                double mean =Double.parseDouble(jTextField99.getText());
+                double[] converted_array=logNormalTransform_min_mean(original,xmin,mean);
+                converted.add(converted_array);
+            }
+            else
+            {
+                double[][][] original=(double[][][])simulations.get(i1[i_sel]);
+                double xmin =Double.parseDouble(jTextField98.getText());
+                double mean =Double.parseDouble(jTextField99.getText());
+                double[][][] converted_array=logNormalTransform_min_mean(original,xmin,mean);
+                converted.add(converted_array);
+            }
+            int i2=model_list6.size();
+            String Conv_str=Sim_name.get(i_sel)+"Conv"+Integer.toString(i2);
+            model_list6.addElement(Conv_str);
+            model_list6.size();
+            jList6.setSelectedIndex(model_list6.size()-1);
+        }
+    }//GEN-LAST:event_jButton35ActionPerformed
+
+    private void jButton36ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton36ActionPerformed
+        scattered=true;
+        TBSIM myTBSIM=new TBSIM();
+        myTBSIM.setTestN4();
+        
+        
+        double[][] results=myTBSIM.test();
+        x_min=myTBSIM.x0;
+        y_min=myTBSIM.y0;
+        z_min=myTBSIM.z0;
+        x_max=myTBSIM.x_max;
+        y_max=myTBSIM.y_max;
+        z_max=myTBSIM.z_max;
+        
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dz));
+        jTextField1.setText(Double.toString(myTBSIM.x0));
+        jTextField2.setText(Double.toString(myTBSIM.y0));
+        jTextField15.setText(Double.toString(myTBSIM.z0));
+        jTextField5.setText(Integer.toString(myTBSIM.nx));
+        jTextField6.setText(Integer.toString(myTBSIM.ny));
+        jTextField17.setText(Integer.toString(myTBSIM.nz));
+        simu_coordinates=new double[results.length][3];
+        int n_realiz=results[0].length-3;
+        String prefix_str=jTextField88.getText();
+        for(int i=0;i<n_realiz;i++)
+        {
+            double[] SimRes=new double[results.length];
+            for(int j=0;j<results.length;j++)
+            {
+                for(int k=0;k<3;k++)simu_coordinates[j][k]=results[j][k];
+                SimRes[j]=results[j][3+i];
+            }
+            simulations.add(SimRes);
+            int k=model_list5.size();
+            String sim_str=prefix_str+Integer.toString(k);
+            model_list5.addElement(sim_str);
+        }
+        myTBSIM.WriteDummyParametersFile();
+        myTBSIM.ParameterWriteToFile("TBSIM2.par");
+        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        jTextField3.setText(Double.toString(myTBSIM.dx));
+        jTextField4.setText(Double.toString(myTBSIM.dy));
+        jTextField16.setText(Double.toString(myTBSIM.dx));
+    }//GEN-LAST:event_jButton36ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -5788,6 +6121,8 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton32;
     private javax.swing.JButton jButton33;
     private javax.swing.JButton jButton34;
+    private javax.swing.JButton jButton35;
+    private javax.swing.JButton jButton36;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
@@ -5897,6 +6232,8 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JLabel jLabel93;
     private javax.swing.JLabel jLabel94;
     private javax.swing.JLabel jLabel95;
+    private javax.swing.JLabel jLabel96;
+    private javax.swing.JLabel jLabel97;
     private javax.swing.JList<String> jList1;
     private javax.swing.JList<String> jList2;
     private javax.swing.JList<String> jList3;
@@ -5931,6 +6268,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JPanel jPanel30;
     private javax.swing.JPanel jPanel31;
     private javax.swing.JPanel jPanel32;
+    private javax.swing.JPanel jPanel33;
     private javax.swing.JPanel jPanel33_hist_tbsim;
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
@@ -5944,6 +6282,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JRadioButton jRadioButton4;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane10;
+    private javax.swing.JScrollPane jScrollPane11;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
@@ -5963,6 +6302,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JTabbedPane jTabbedPane9;
     private javax.swing.JTable jTable1;
     private javax.swing.JTable jTable2;
+    private javax.swing.JTable jTable3;
     private javax.swing.JTable jTableVariogramModel;
     private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextField jTextField1;
@@ -6062,5 +6402,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JTextField jTextField95;
     private javax.swing.JTextField jTextField96;
     private javax.swing.JTextField jTextField97;
+    private javax.swing.JTextField jTextField98;
+    private javax.swing.JTextField jTextField99;
     // End of variables declaration//GEN-END:variables
 }

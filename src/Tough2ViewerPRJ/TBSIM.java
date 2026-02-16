@@ -149,8 +149,8 @@ public class TBSIM {
         dy = 10;
         dz = 12;
 //        nd = [5 5 1];
-        nd[0]=5;
-        nd[1]=5;
+        nd[0]=1;
+        nd[1]=1;
         nd[2]=1;
 
 //% Data and transformation table
@@ -237,6 +237,10 @@ ntok = 500;
 radius[0]=Double.POSITIVE_INFINITY;
 radius[1]=100;
 radius[2]=150;
+//nuovo test
+radius[0]=250;
+radius[1]=250;
+radius[2]=250;
 //angles = [0 0 0];
 angles[0]=0.0;
 angles[1]=0.0;
@@ -291,9 +295,14 @@ header = 0;
                 datacoord[i][2]=nscore[i][coord_colz];
             }
         //ydata = nscore(:,6);
-
-        ydata=getColumn1(nscore,yvariable_col);
-    
+        if(yvariable_col<nscore.length)
+        {
+            ydata=getColumn1(nscore,yvariable_col);
+        }
+        else
+        {
+            return -2;
+        }
         return 0;
     }
     public int set_back_transform()
@@ -408,6 +417,122 @@ header = 0;
     nbdecimal = 3;
     header = 0;
     
+}
+    public void setTestN4()
+    {
+        x0 = 5;
+        y0 = 5;
+        z0 = 60;
+        nx = 40;
+        ny = 60;//40*60=2400
+        nz = 1;
+        dx = 10;
+        dy = 10;
+        dz = 12;
+//        nd = [5 5 1];
+        nd[0]=1;
+        nd[1]=1;
+        nd[2]=1;
+
+//% Data and transformation table
+//load 'nscore.out';
+//datacoord = nscore(:,1:3);
+    double[][] locations=new double[1][1];
+    String[] header_str;
+    try
+    {
+        Map<String, Object> matrices = readMatrix("coords_sim.txt",true);
+        locations = (double[][])matrices.get("matrix");
+        header_str=(String[])matrices.get("header");
+    }catch (IOException e) {
+            e.printStackTrace();
+    }
+    simucoord=new double[locations.length][3];
+    for(int i=0;i<locations.length;i++)
+    {
+        simucoord[i][0]=locations[i][coord_colx];
+        simucoord[i][1]=locations[i][coord_coly];
+        simucoord[i][2]=locations[i][coord_colz];
+    }
+    zmin = 0;
+    zmax = 10;
+    //tail = [1 5];
+    tail[0]=1;
+    tail[1]=5;
+
+    //% Model parameters
+    //model = [2 100 100 150 0 0 0;2 100 100 1e5 0 0 0];
+    //{{it, a1, a2, a3, ang1, ang2, ang3},{it,a1, a2, a3, ang1, ang2, ang3}};
+    //model = {{2, 100, 100, 150, 0, 0, 0},{2, 100, 100, 1e5, 0, 0, 0}};
+    //cc = [0.45;0.45];
+    model[0][0]=2;
+    model[0][1]=100;
+    model[0][2]=100;
+    model[0][3]=150;
+    model[0][4]=0;
+    model[0][5]=0;
+    model[0][6]=0;
+    model[1][0]=2;
+    model[1][1]=100;
+    model[1][2]=100;
+    model[1][3]=1e5;
+    model[1][4]=0;
+    model[1][5]=0;
+    model[1][6]=0;
+
+
+    cc[0]=0.45;
+    cc[1]=0.45;
+    //b = [1;1];
+    b[0]=1.0;
+    b[1]=1.0;
+    nugget = 0.1;
+
+    //% Simulation parameters
+    nlines=new int[2];
+    nlines[0] = 1000;
+    nlines[1] = 1000;
+    nrealiz = 10;
+    seed = 9784498;
+    ntok = 500;
+
+    //% Neighborhood parameters
+    //radius = [0 0 0];->0,0,0=unconditional
+    radius[0]=250;//
+    radius[1]=250;
+    radius[2]=250;
+    //angles = [0 0 0];
+    angles[0]=0.0;
+    angles[1]=0.0;
+    angles[2]=0.0;
+    octant = 1;
+    ndata = 4;
+
+    //% Output file
+    output_filename = "tbsim_scattered.out";
+    nbdecimal = 3;
+    header = 0;
+    double[][] nscore=new double[1][1];
+    try
+    {
+        Map<String, Object> matrices = readMatrix("nscore.out",false);
+        nscore = (double[][])matrices.get("matrix");
+//        datacoord = matrices.get("datacoord");
+    }catch (IOException e) {
+            e.printStackTrace();
+    }
+    datacoord=new double[nscore.length][3];
+    for(int i=0;i<nscore.length;i++)
+    {
+        datacoord[i][0]=nscore[i][coord_colx];
+        datacoord[i][1]=nscore[i][coord_coly];
+        datacoord[i][2]=nscore[i][coord_colz];
+    }
+//ydata = nscore(:,6);
+    if(ntok<simucoord.length)ntok=simucoord.length;
+ydata=getColumn1(nscore,5);
+scattered=true;
+conditioned=true;
 }
 public double[][] test()
     {
@@ -1753,9 +1878,29 @@ public double[][] test()
         double[][] simudata = new double[m0][nrealiz];
         double[][] weights=null;
         double[][] residuals=null;
-
+        double[][] datacoord_ntok=new double[ntok][3];
+        int m0_backup=-1;
         if (m0 > 0)
         {
+            
+            if(m0<ntok) 
+            {
+                m0_backup=m0;
+                for(int i=0;i<m0;i++)
+                {
+                    datacoord_ntok[i][0]=datacoord[i][0];
+                    datacoord_ntok[i][1]=datacoord[i][1];
+                    datacoord_ntok[i][2]=datacoord[i][2];
+                }
+                for(int i=m0;i<ntok;i++)
+                {
+                    datacoord_ntok[i][0]=datacoord[0][0];
+                    datacoord_ntok[i][1]=datacoord[0][1];
+                    datacoord_ntok[i][2]=datacoord[0][2];
+                }
+                m0=ntok;
+            }
+            
             System.out.println("\nSimulation at data locations");
             // How many data locations can be simulated simultaneously?
             int m2 = Math.max(1, Math.min(m0, ntok));
@@ -1779,7 +1924,8 @@ public double[][] test()
                 // Extract datacoord subset
                 double[][] datacoordSubset = new double[index.length][];
                 for (int j = 0; j < index.length; j++) {
-                    datacoordSubset[j] = datacoord[index[j]];
+                    //datacoordSubset[j] = datacoord[index[j]]; era così 2026-02-05
+                    datacoordSubset[j] = datacoord_ntok[index[j]];
                 }
                 // Call tbmain
                 double[][] result = tbmain(
@@ -1790,8 +1936,10 @@ public double[][] test()
                 all_theta,
                 valid_lines
                 );
+                m0=m0_backup;
             // Assign result to simudata
                 for (int j = 0; j < index.length; j++) {
+                    if(index[j]>=m0)break;
                     simudata[index[j]] = result[j];
                 }
             }
@@ -1944,7 +2092,8 @@ public double[][] test()
 //      end
                     }
            //    elseif radius(1) > eps % kriging in a moving neighborhood
-                }else if(radius[0]>eps)
+                }
+                else if(radius[0]>eps)
                 {
                 //      for i = 1:m1
                 //        % Coordinates of the centre of the ith block to simulate                
@@ -1961,10 +2110,20 @@ public double[][] test()
                         double[][] residuals_i=SearchResults.get(1);    
                         //% Substitution of residuals
 //                      if ~isempty(datacoord_i) % samples are found in the kriging neighborhood
-                        if(datacoord_i==null)
+                        if(datacoord_i!=null&&datacoord_i.length>0)
                         {
- //                         weights = krige(datacoord_i,coord((i-1)*ng+1:i*ng,:),model,cc,b,nugget+1e-7,model_rotationmatrix,maxorder);
-                            weights= krige(datacoord_i,coord,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
+ 
+                            double[][] coord_i=new double[ng][3];
+                            //coord((i-1)*ng+1:i*ng,:) this instruction get only the 25 data around the node...
+                            for(int i1=0;i1<ng;i1++)
+                            {   
+                                for(int j1=0;j1<3;j1++)
+                                {
+                                    coord_i[i1][j1]=coord[i*ng+i1][j1];
+                                }
+                                
+                            }
+                            weights= krige(datacoord_i,coord_i,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
 //                          simu((i-1)*ng+1:i*ng,:) = simu((i-1)*ng+1:i*ng,:) + weights'*residuals_i;                      
                             updateSimuBlock(simu,i,ng,weights,residuals_i);
                         }
@@ -2025,7 +2184,7 @@ public double[][] test()
             rows_tmp.add((double)ny); // aggiunge ny alla fine
             double[] rows=new double[rows_tmp.size()];
             for(int i=0;i<rows_tmp.size();i++)rows[i]=rows_tmp.get(i);
-            int m2=ny;
+            int m2=rows.length-1;
             int m3 =m2*nz;
             //seed_nugget = ceil(1e7*rand(1,m3));
             
@@ -2136,6 +2295,7 @@ public double[][] test()
                                 }
                                 
                             }
+                            
                             weights= krige(datacoord_i,coord_i,model,cc,b,nugget+1e-7,model_rotationmatrix,maxOrder);
 //                          simu((i-1)*ng+1:i*ng,:) = simu((i-1)*ng+1:i*ng,:) + weights'*residuals_i;                      
                             updateSimuBlock(simu,i,ng,weights,residuals_i);
@@ -4592,7 +4752,21 @@ public void copyToSlice(double[][] B, double[][][] A, int sliceIndex)
         }
         return matrix;
     }
-    
+    public  double[][] sliceRows(double[][] array,int start, int end) {
+        int nr=array.length;
+        int nc=array[0].length;
+        double [][] matrix=new double[end-start][nc];
+        for(int j=0;j<end-start;j++)
+        { 
+            for(int i=0;i<nc;i++)
+            {
+                matrix[j][i]=array[j+start][i];
+            }    
+            
+            
+        }
+        return matrix;
+    }
     // Subtract two matrices and add scalar offset
     public  double[][] subtract(double[][] A, double[][] B, double offset) {
         int rows = A.length, cols = A[0].length;
@@ -4844,11 +5018,11 @@ public void ParameterWriteToFile(String filename) {
             writer.write(formatLine(nd[0] + " " + nd[1] + " " + nd[2] ,"block discretization",commentColumn));
 
             // Conditioning data
-            writer.write(formatLine(fileWith_nscore_transorm ,"conditioning data file",commentColumn));
+            writer.write(formatLine(fileWithCondiotiningData ,"conditioning data file",commentColumn));
             writer.write(formatLine(nst_coord_colx + " " + nst_coord_coly + " " + nst_coord_colz ,"coordinate columns",commentColumn));
             writer.write(formatLine(Integer.toString(yvariable_col) ,"column for Gaussian data",commentColumn));
             writer.write(formatLine(limits[0] + " " + limits[1] ,"trimming limits",commentColumn));
-            writer.write(formatLine("nscore.trn","transformation table file",commentColumn));
+            writer.write(formatLine(fileWith_nscore_transorm,"transformation table file",commentColumn));
             writer.write(formatLine(zmin + " " + zmax ,"min and max values",commentColumn));
             writer.write(formatLine(tail[0] + " " + tail[1] ,"tail extrapolation parameters",commentColumn));
 
@@ -4959,7 +5133,9 @@ public void ParameterWriteToFile(String filename) {
                     nd[1] = Integer.parseInt(tokens[1]);
                     nd[2] = Integer.parseInt(tokens[2]);
                     break;
-                case 7: fileWith_nscore_transorm = tokens[0]; break;
+                case 7: fileWithCondiotiningData = tokens[0]; 
+                    
+                    break;
                 case 8:
                     nst_coord_colx = Integer.parseInt(tokens[0]);
                     nst_coord_coly = Integer.parseInt(tokens[1]);
@@ -4970,7 +5146,9 @@ public void ParameterWriteToFile(String filename) {
                     limits[0] = Double.parseDouble(tokens[0]);
                     limits[1] = Double.parseDouble(tokens[1]);
                     break;
-                case 11: /* skip transformation table filename */ break;
+                case 11: 
+                    fileWith_nscore_transorm=tokens[0];
+                    break;
                 case 12:
                     zmin = Double.parseDouble(tokens[0]);
                     zmax = Double.parseDouble(tokens[1]);

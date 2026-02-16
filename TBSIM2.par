@@ -3,15 +3,15 @@
 
 START OF PARAMETERS:
 1                                                 % type of simulation: 0=gridded; 1=scattered
-C:\Stefano\PUBBLICAZIONI_IN_CORSO\2026-01-27-Geostatistical simulations\injection_production_01\node_coordinates.dat% file with coordinates
+C:\Stefano\PUBBLICAZIONI_IN_CORSO\2026-01-27-Geostatistical_simulations\injection_production_01\Simulazione_01\node_coordinates.dat% file with coordinates
 0 1 2                                             % coordinate columns
-0.0010000000474974513 0.0010000000474974513 -150.0% origin coordinates
+0.001 0.001 -150.0                                % origin coordinates
 100 100 1                                         % grid size
-5.050484776968428 5.050484776968428 1.0           % cell size
+5.050484776968908 5.050484776968908 1.0           % cell size
 1 1 1                                             % block discretization
-nscore.trn                                        % conditioning data file
+C:\Stefano\PUBBLICAZIONI_IN_CORSO\2026-01-27-Geostatistical_simulations\injection_production_01\Simulazione_01\conditioning_data.dat% conditioning data file
 1 2 3                                             % coordinate columns
-5                                                 % column for Gaussian data
+3                                                 % column for Gaussian data
 -90.0 90.0                                        % trimming limits
 nscore.trn                                        % transformation table file
 0.0 1.0                                           % min and max values
@@ -20,14 +20,14 @@ nscore.trn                                        % transformation table file
 1 0.9 100.0 100.0 100.0 0.0 0.0 0.0 1.0 1000      % structure 1
 10                                                % number of realizations
 9784498                                           % random seed
-0.0 0.0 0.0                                       % search radii
+100.0 100.0 100.0                                 % search radii
 0.0 0.0 0.0                                       % search angles
 0                                                 % divide in octants
 4                                                 % number of data
 tbsim.out                                         % output file name
 4                                                 % number of decimals
 0                                                 % header flag
-200                                               % maximum number of locations to simulate simultaneously
+2500                                              % maximum number of locations to simulate simultaneously
 
 Available model types:
         1: spherical
