@@ -3,3 +3,21 @@
 /TOUGH4 and TOUGH2Viewer.docx
 /vb_TOUGH4 and TOUGH2Viewer.docx
 /hs_err_pid17240.log
+
+# NetBeans / build output
+/build/
+/dist/
+/nbproject/private/
+hs_err_pid*.log
+
+# Local data (not for GitHub)
+/all_offset.txt
+/small_subset.txt
+/10-TBSIM_SCATTERED/
+
+# Generated at run time
+*.out
+/LogFile.txt
+/TBSIM2.par
+/TBSIM_LASt_run.par
+/buildnumber.dat
