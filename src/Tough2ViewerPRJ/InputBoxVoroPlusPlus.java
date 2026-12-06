@@ -506,9 +506,9 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
 
     public void readINIPathFile() {
 
-        boolean exists = (new File("path.ini")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("path.ini"))).exists();
         if (exists) {
-            File file = new File("path.ini");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;
@@ -533,7 +533,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }
 
     public void toINIPathFile() {
-        String strFilePath = "path.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);
@@ -1190,7 +1190,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonExport2VTUActionPerformed
     public void readINIFile() {
 
-        File file = new File("voro_pp.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("voro_pp.ini"));
         boolean exists = (file).exists();
         if (exists) {
             FileInputStream fis = null;
@@ -1374,7 +1374,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jBtnTecFileActionPerformed
     public void to_VORO_PP_INI_File() {
-        String strFilePath = "voro_pp.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("voro_pp.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, false);
@@ -1388,7 +1388,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             fos.close();
         } // Catches any error conditions
         catch (IOException e) {
-            String output = "voro_pp.ini";
+            String output = Tough2ViewerPRJ.AppFiles.path("voro_pp.ini");
             Tough2Viewer.toLogFile(output);
             System.exit(-1);
         }

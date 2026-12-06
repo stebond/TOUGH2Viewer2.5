@@ -354,7 +354,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jButtonImportShapeActionPerformed
     private void toINIfile(String filename) {
-        String strFilePath = "shape.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("shape.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);

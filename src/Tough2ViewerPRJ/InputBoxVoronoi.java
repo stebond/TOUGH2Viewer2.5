@@ -48,7 +48,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void toINIFile() {
-        String strFilePath = "iTough2Viewer.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("iTough2Viewer.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);
@@ -69,7 +69,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void tonxynzINIFile() {
-        String strFilePath = "nxynz.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("nxynz.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);
@@ -91,7 +91,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void toINIPathFile() {
-        String strFilePath = "path.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);
@@ -114,7 +114,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
         ///////////////////////////////////////
         ////lettura URL-primo giro guardo quante sono..///////////////////////
         ///////////////////////////////////////
-        File file = new File("iTough2Viewer.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("iTough2Viewer.ini"));
         boolean exists = (file).exists();
         if (exists) {
             FileInputStream fis = null;
@@ -191,10 +191,10 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
         ///////////////////////////////////////
         ////lettura URL-primo giro guardo quante sono..///////////////////////
         ///////////////////////////////////////
-        boolean exists = (new File("nxynz.ini")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("nxynz.ini"))).exists();
         if (exists) {
 
-            File file = new File("nxynz.ini");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("nxynz.ini"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;
@@ -225,9 +225,9 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
 
     public void readINIPathFile() {
 
-        boolean exists = (new File("path.ini")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("path.ini"))).exists();
         if (exists) {
-            File file = new File("path.ini");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;

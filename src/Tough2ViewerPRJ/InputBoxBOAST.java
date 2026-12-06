@@ -36,9 +36,9 @@ public class InputBoxBOAST extends javax.swing.JDialog {
 
     public void readINIPathFile() {
 
-        boolean exists = (new File("path.ini")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("path.ini"))).exists();
         if (exists) {
-            File file = new File("path.ini");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;
@@ -69,7 +69,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
     }
 
     public void toINIPathFile() {
-        String strFilePath = "path.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);

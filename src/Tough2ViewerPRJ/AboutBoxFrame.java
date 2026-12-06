@@ -189,7 +189,7 @@ System.out.println("Vendor: "+p.getImplementationVendor());
 //        downloadFile(myurl,mylocalfile);
         
         String url="https://site.unibo.it/softwaredicam/en/tough2viewer-download/buildnumber.dat/@@download/file/buildnumber.dat";
-        String filename="buildnumber_remote.dat";
+        String filename=Tough2ViewerPRJ.AppFiles.path("buildnumber_remote.dat");
 
 try{
     URL download=new URL(url);

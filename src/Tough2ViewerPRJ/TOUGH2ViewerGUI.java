@@ -68,7 +68,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jLabel24.setText("          ");
         jLabel26.setText("          ");
         jLabelInfo.setText("      ");
-        File file = new File("path.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
         boolean exists = (file).exists();
         if (exists) {
             //ok, already launched
