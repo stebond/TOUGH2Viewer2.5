@@ -204,7 +204,7 @@ try{
 
 {
     e.printStackTrace();
-    JOptionPane.showMessageDialog(null, "Unable to check for updates (no internet connection or no published release found).");
+    JOptionPane.showMessageDialog(null, "Unable to check for updates (no internet connection or no published release found).\n" + e);
     return;
 }
         

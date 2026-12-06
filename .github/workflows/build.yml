@@ -112,7 +112,7 @@ jobs:
             --main-jar Tough2Viewer.jar \
             --main-class Tough2ViewerPRJ.Tough2Viewer \
             --dest dist \
-            --add-modules java.se,jdk.unsupported \
+            --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki \
             --java-options '-Xmx2048M' \
             --java-options '-Duser.dir=$APPDIR' \
             --java-options '--add-exports=java.base/java.lang=ALL-UNNAMED' \
