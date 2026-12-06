@@ -177,7 +177,7 @@ public class ImportShapeFrame extends javax.swing.JFrame {
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         // TODO add your handling code here:
         //caricamento ultimi shape files...
-        File file = new File("shape.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("shape.ini"));
         FileInputStream fis = null;
         BufferedInputStream bis = null;
         DataInputStream dis = null;

@@ -68,7 +68,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jLabel24.setText("          ");
         jLabel26.setText("          ");
         jLabelInfo.setText("      ");
-        File file = new File("path.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
         boolean exists = (file).exists();
         if (exists) {
             //ok, already launched
@@ -675,7 +675,14 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
                 } catch (Exception ex) {
                     String error = "VoronoiBlockModel3D error!!";
                     JOptionPane.showMessageDialog(null, error);
-                    error = ex.toString();
+                    // Show the stack trace to locate the failing call
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    ex.printStackTrace(new java.io.PrintWriter(sw));
+                    ex.printStackTrace();
+                    error = sw.toString();
+                    if (error.length() > 1800) {
+                        error = error.substring(0, 1800);
+                    }
                     JOptionPane.showMessageDialog(null, error);
                 } catch (OutOfMemoryError ex) {
                     MemoryUsage heapUsage = memoryBean.getHeapMemoryUsage();
@@ -705,7 +712,14 @@ public void showModel3DVoronoi_beta() {
                 } catch (Exception ex) {
                     String error = "VoronoiBlockModel3D error!!";
                     JOptionPane.showMessageDialog(null, error);
-                    error = ex.toString();
+                    // Show the stack trace to locate the failing call
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    ex.printStackTrace(new java.io.PrintWriter(sw));
+                    ex.printStackTrace();
+                    error = sw.toString();
+                    if (error.length() > 1800) {
+                        error = error.substring(0, 1800);
+                    }
                     JOptionPane.showMessageDialog(null, error);
                 } catch (OutOfMemoryError ex) {
                     MemoryUsage heapUsage = memoryBean.getHeapMemoryUsage();

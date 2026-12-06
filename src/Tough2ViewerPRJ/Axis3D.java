@@ -23,7 +23,7 @@ public class Axis3D extends Group {
         float H_cone = 0.06f * lenght;
         float R_cone = 0.02f * lenght;
         float R_Cylinder = 0.01f * lenght;
-        String fontName = "Times";
+        String fontName = "Serif"; // logical font: "Times" fails to triangulate in Text3D on newer JDKs
         Point3f pointX = new Point3f(center.x + lenght, center.y, center.z);
         Point3f pointY = new Point3f(center.x, center.y + lenght, center.z);
         Point3f pointZ = new Point3f(center.x, center.y, center.z + lenght);

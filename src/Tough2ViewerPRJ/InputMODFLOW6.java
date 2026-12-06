@@ -3031,7 +3031,7 @@ public int readInt(boolean[] end_of_file) {
     }
     public void readINIFile() {
 
-        File file = new File("modflow.ini");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("modflow.ini"));
         boolean exists = (file).exists();
         if (exists) {
             FileInputStream fis = null;
@@ -3067,7 +3067,7 @@ public int readInt(boolean[] end_of_file) {
         
     }
     public void to_modflow_ini_File() {
-        String strFilePath = "modflow.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("modflow.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, false);
@@ -3098,7 +3098,7 @@ public int readInt(boolean[] end_of_file) {
             fos.close();
         } // Catches any error conditions // Catches any error conditions
         catch (IOException e) {
-            String output = "voro_pp.ini";
+            String output = Tough2ViewerPRJ.AppFiles.path("voro_pp.ini");
             Tough2Viewer.toLogFile(output);
             System.exit(-1);
         }

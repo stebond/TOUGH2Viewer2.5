@@ -24,7 +24,6 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Vector;
-import static javafx.scene.input.KeyCode.R;
 import javax.swing.JOptionPane;
 import javax.swing.JProgressBar;
 import javax.vecmath.Color3f;
@@ -4393,8 +4392,8 @@ public boolean read_TOUGHREACT_file(File file) {
     }
 
     public boolean read_tough2viewer_settings() {
-        File file = new File("tough2viewer.ini");
-        boolean exists = (new File("tough2viewer.ini")).exists();
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("tough2viewer.ini"));
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("tough2viewer.ini"))).exists();
         if (!exists) {
             write_tough2viewer_settings();
         }
@@ -4477,7 +4476,7 @@ public boolean read_TOUGHREACT_file(File file) {
     {   
         
         
-        File file = new File("color_maps.xml");
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("color_maps.xml"));
         FileInputStream fis;
         BufferedInputStream bis;
         DataInputStream dis;
@@ -4540,8 +4539,8 @@ public boolean read_TOUGHREACT_file(File file) {
         return true;
     }
     public boolean read_tough2viewer_buildnumber() {
-        File file = new File("buildnumber.dat");
-        boolean exists = (new File("tough2viewer.ini")).exists();
+        File file = new File(Tough2ViewerPRJ.AppFiles.path("buildnumber.dat"));
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("tough2viewer.ini"))).exists();
         if (!exists) {
             write_tough2viewer_settings();
         }
@@ -4576,10 +4575,10 @@ public boolean read_TOUGHREACT_file(File file) {
     public void readINIPathFile()
     {
         String FilePathString ="";
-        boolean exists = (new File("path.ini")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("path.ini"))).exists();
         if (exists)
         {
-            File file = new File("path.ini");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;
@@ -5489,7 +5488,7 @@ public boolean read_TOUGHREACT_file(File file) {
     }
 
     public boolean write_tough2viewer_settings() {
-        String strFilePath = "tough2viewer.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("tough2viewer.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, false);

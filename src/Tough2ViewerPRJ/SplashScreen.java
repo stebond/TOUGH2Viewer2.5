@@ -24,7 +24,7 @@ public class SplashScreen extends JWindow {
         content.setOpaque(false);
         setSize(543, 277);
         setLocationRelativeTo(null);
-        JLabel label = new JLabel(new ImageIcon("splash.jpg"));
+        JLabel label = new JLabel(new ImageIcon(Tough2ViewerPRJ.AppFiles.path("splash.jpg")));
         content.add(label, BorderLayout.CENTER);
         setVisible(true);
 

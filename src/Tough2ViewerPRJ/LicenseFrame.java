@@ -27,7 +27,7 @@ public class LicenseFrame extends javax.swing.JDialog {
         initComponents();
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         jTextArea1.setEditable(false);
-        setFile(" ", "License.txt");
+        setFile(" ", Tough2ViewerPRJ.AppFiles.path("License.txt"));
         pack();
         setVisible(true);
 

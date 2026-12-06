@@ -1037,9 +1037,9 @@ public class PlotXYvari1 extends javax.swing.JFrame {
     
      public void read_diagram_phases_file() {
          
-        boolean exists = (new File("phase_diagrams.dat")).exists();
+        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("phase_diagrams.dat"))).exists();
         if (exists) {
-            File file = new File("phase_diagrams.dat");
+            File file = new File(Tough2ViewerPRJ.AppFiles.path("phase_diagrams.dat"));
             FileInputStream fis = null;
             BufferedInputStream bis = null;
             DataInputStream dis = null;

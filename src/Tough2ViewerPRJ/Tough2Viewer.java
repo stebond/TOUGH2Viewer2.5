@@ -77,6 +77,7 @@ public class Tough2Viewer extends javax.swing.JFrame {
         tough2viewerGUI.setTitle(mytitle+"."+Integer.toString(Tough2Viewer.dataobj.T2V_version_build)+"_build date:"+Tough2Viewer.dataobj.creationdate);
                
         tough2viewerGUI.setVisible(true);
+        UpdateChecker.checkInBackground(tough2viewerGUI);
 
     }
 }

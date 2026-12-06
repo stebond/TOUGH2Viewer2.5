@@ -45,7 +45,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
     }
 
     public void toINIPathFile() {
-        String strFilePath = "path.ini";
+        String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);

@@ -34,7 +34,7 @@ public class Labels {
         nf.setMinimumFractionDigits(2);
         labels = new ArrayList();
 
-        String fontName = "Times";
+        String fontName = "Serif"; // logical font: "Times" fails to triangulate in Text3D on newer JDKs
         labelAppearance = new Appearance();
         ColoringAttributes ca = new ColoringAttributes(axisColor, ColoringAttributes.FASTEST);
         labelAppearance.setColoringAttributes(ca);
@@ -103,7 +103,7 @@ public class Labels {
 
     //Make the z axis labels. These need to be rotated for proper display
     public TransformGroup makeLabelsZ() {
-        String fontName = "Times";
+        String fontName = "Serif"; // logical font: "Times" fails to triangulate in Text3D on newer JDKs
 
         NumberFormat nf = NumberFormat.getInstance();
         nf.setGroupingUsed(false);
