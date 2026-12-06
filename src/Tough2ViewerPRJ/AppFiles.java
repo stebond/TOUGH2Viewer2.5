@@ -30,6 +30,14 @@ public final class AppFiles {
     }
 
     /**
+     * True when the program runs from a jar (packaged application), false when it
+     * runs from compiled classes (IDE).
+     */
+    public static boolean isPackaged() {
+        return APP_DIR != null;
+    }
+
+    /**
      * Returns the path of a program file, to be used wherever a file name was used.
      */
     public static String path(String name) {

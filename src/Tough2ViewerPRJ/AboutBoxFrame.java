@@ -188,7 +188,8 @@ System.out.println("Vendor: "+p.getImplementationVendor());
 //        String mylocalfile="server_buil.dat";
 //        downloadFile(myurl,mylocalfile);
         
-        String url="https://site.unibo.it/softwaredicam/en/tough2viewer-download/buildnumber.dat/@@download/file/buildnumber.dat";
+        // buildnumber.dat attached to the latest GitHub release
+        String url="https://github.com/stebond/TOUGH2Viewer2.5/releases/latest/download/buildnumber.dat";
         String filename=Tough2ViewerPRJ.AppFiles.path("buildnumber_remote.dat");
 
 try{
@@ -201,7 +202,11 @@ try{
     rbc.close();
 }catch(Exception e)
 
-{ e.printStackTrace(); }
+{
+    e.printStackTrace();
+    JOptionPane.showMessageDialog(null, "Unable to check for updates (no internet connection or no published release found).");
+    return;
+}
         
         
         File file = new File(filename);
@@ -264,13 +269,13 @@ try{
        {
        
        }
-       jLabel12.setText("<html> Website : <a href=\"\">https://drive.google.com/drive/folders/1e38hT7ReOKjKsFOxrWnqOA4JRX7tTB9D?usp=sharing/</a></html>");
+       jLabel12.setText("<html> Website : <a href=\"\">https://github.com/stebond/TOUGH2Viewer2.5/releases/latest</a></html>");
        jLabel12.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jLabel12MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jLabel12MouseClicked
         try {
-                    Desktop.getDesktop().browse(new URI("https://drive.google.com/drive/folders/1e38hT7ReOKjKsFOxrWnqOA4JRX7tTB9D?usp=sharing"));
+                    Desktop.getDesktop().browse(new URI("https://github.com/stebond/TOUGH2Viewer2.5/releases/latest"));
                 } catch (URISyntaxException | IOException ex) {
                     //It looks like there's a problem
                 }

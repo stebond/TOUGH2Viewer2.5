@@ -13,6 +13,8 @@ on:
 
 env:
   JOGL_VERSION: '2.6.0'
+  # Build numbers continue from the last one built locally (NetBeans counter was 175)
+  BUILD_NUMBER_BASE: 175
 
 jobs:
   compile:
@@ -48,8 +50,10 @@ jobs:
 
           # Files the program reads from its working directory
           cp color_maps.xml phase_diagrams.dat License.txt splash.jpg iTough2Viewer.ini input/
-          BUILD=$(grep '^Application.buildnumber=' nbproject/project.properties | cut -d= -f2 | tr -d '\r')
-          printf '#%s\nApplication.buildnumber=%s\n' "$(date -u)" "$BUILD" > input/buildnumber.dat
+          # Build number = base + GitHub run number (grows by one at every run)
+          BUILD=$(( BUILD_NUMBER_BASE + GITHUB_RUN_NUMBER ))
+          printf '#%s\nApplication.buildnumber=%s\n' "$(date -u '+%a, %d %b %Y %H:%M:%S +0000')" "$BUILD" > input/buildnumber.dat
+          cat input/buildnumber.dat
 
       - uses: actions/upload-artifact@v4
         with:
@@ -151,6 +155,15 @@ jobs:
           pattern: Tough2Viewer-*
           merge-multiple: true
           path: release
+
+      # The program downloads this small file from the latest release to check for updates
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-input
+          path: app-input
+
+      - name: Attach the build number file to the release
+        run: cp app-input/buildnumber.dat release/buildnumber.dat
 
       - uses: softprops/action-gh-release@v2
         with:
