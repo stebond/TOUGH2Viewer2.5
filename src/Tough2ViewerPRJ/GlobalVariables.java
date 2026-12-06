@@ -45,6 +45,7 @@ public class GlobalVariables {
 
     String creationdate = "";
     int T2V_version_build = 0;
+    String T2V_version_tag = ""; // release version (e.g. 2.5.2), empty for non-release builds
     int background_image_dimension = 2000;
     public boolean modflow_model = false;
     float big_float = 1.0e38f;
@@ -4563,6 +4564,10 @@ public boolean read_TOUGHREACT_file(File file) {
                     int value = (int) Double.parseDouble(value_str);
 
                     Tough2Viewer.dataobj.T2V_version_build = value;
+                }
+                key = "Application.version=";
+                if (linea.contains(key)) {
+                    Tough2Viewer.dataobj.T2V_version_tag = linea.substring(linea.lastIndexOf(key) + key.length()).trim();
                 }
 
             }

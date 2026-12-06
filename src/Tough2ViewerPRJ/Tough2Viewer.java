@@ -74,7 +74,12 @@ public class Tough2Viewer extends javax.swing.JFrame {
         Tough2Viewer.dataobj.read_tough2viewer_buildnumber();
         tough2viewerGUI = new TOUGH2ViewerGUI();
         String mytitle=tough2viewerGUI.getTitle();
-        tough2viewerGUI.setTitle(mytitle+"."+Integer.toString(Tough2Viewer.dataobj.T2V_version_build)+"_build date:"+Tough2Viewer.dataobj.creationdate);
+        if (!Tough2Viewer.dataobj.T2V_version_tag.isEmpty()) {
+            // Release build: show the published version, e.g. "TOUGH2Viewer 2.5.2 (build 186)"
+            tough2viewerGUI.setTitle("TOUGH2Viewer " + Tough2Viewer.dataobj.T2V_version_tag + " (build " + Tough2Viewer.dataobj.T2V_version_build + ")_build date:" + Tough2Viewer.dataobj.creationdate);
+        } else {
+            tough2viewerGUI.setTitle(mytitle+"."+Integer.toString(Tough2Viewer.dataobj.T2V_version_build)+"_build date:"+Tough2Viewer.dataobj.creationdate);
+        }
                
         tough2viewerGUI.setVisible(true);
         UpdateChecker.checkInBackground(tough2viewerGUI);

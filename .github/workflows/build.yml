@@ -53,6 +53,10 @@ jobs:
           # Build number = base + GitHub run number (grows by one at every run)
           BUILD=$(( BUILD_NUMBER_BASE + GITHUB_RUN_NUMBER ))
           printf '#%s\nApplication.buildnumber=%s\n' "$(date -u '+%a, %d %b %Y %H:%M:%S +0000')" "$BUILD" > input/buildnumber.dat
+          # Release builds (tag vX.Y.Z) also record the version shown in the window title
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "Application.version=${GITHUB_REF_NAME#v}" >> input/buildnumber.dat
+          fi
           cat input/buildnumber.dat
 
       - uses: actions/upload-artifact@v4
