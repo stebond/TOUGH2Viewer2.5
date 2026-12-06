@@ -28,7 +28,7 @@ public class Scale3D extends Group {
         float Zcenter = center.z;
         float H_cone = 0.06f;
         float R_cone = 0.02f;
-        String fontName = "Times";
+        String fontName = "Serif"; // logical font: "Times" fails to triangulate in Text3D on newer JDKs
         Point3f pointZmin = new Point3f(center.x, center.y, center.z - lenght / 2);
         Point3f pointZmax = new Point3f(center.x, center.y, center.z + lenght / 2);
         Float centramentocarattere = 0.025f;
