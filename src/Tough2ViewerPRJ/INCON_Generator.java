@@ -21,13 +21,19 @@ import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Hashtable;
+import javax.swing.DefaultCellEditor;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JProgressBar;
+import javax.swing.JTable;
 import javax.swing.ListModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableModel;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
@@ -76,11 +82,25 @@ public class INCON_Generator extends javax.swing.JFrame {
     int[] rec_x_line_integers={10,60,40,30,25,20,10,25,15,10};
     int IPRN_index=0;
     int mod_flow_variable_to_export=0;
+    String var_names[] = {"icelltype", "K", "K22", "K33", "angle1", "angle2", "angle3", "wetdry"};
+ 
+    // Table columns
+    private static final int COL_VARIABLE = 0;
+    private static final int COL_ENABLE   = 1;
+    private static final int COL_TYPE     = 2;
+    private static final int COL_VALUE    = 3;
+    private static final int COL_ARRAY    = 4;
+    private static final String TYPE_CONSTANT = "CONSTANT";
+    private static final String TYPE_INTERNAL = "INTERNAL FACTOR";
+    private  javax.swing.JComboBox comboArray = new  javax.swing.JComboBox<>();
+    private String[] arrayItems = new String[0];
     public INCON_Generator() {
         initComponents();
         update_jLists();
+        initTable3();
         
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
+        
         jVar1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         jVar2.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         jComboBox_modflow_variable.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
@@ -142,7 +162,127 @@ public class INCON_Generator extends javax.swing.JFrame {
         jTable2.getModel().setValueAt("3.0", 2, 1);
         License.iConfirmNonCommercialUse("John Doe");
     }
+   void initTable3() {
 
+    String[] columnNames = {"Variable", "Use", "Type", "Value", "Array"};
+
+    DefaultTableModel model = new DefaultTableModel(columnNames, 0) {
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            if (columnIndex == COL_ENABLE) return Boolean.class;
+            return String.class;
+        }
+
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return column != COL_VARIABLE;
+        }
+    };
+
+    // Fill the rows
+
+    for (String name : var_names) {
+        // Default value: "0" for icelltype, "1.0" for all the others
+        String defaultValue = name.equals("icelltype") ? "0" : "1.0";
+
+        model.addRow(new Object[]{
+            name,           // Variable
+            Boolean.FALSE,  // check box
+            TYPE_CONSTANT,  // default type
+            defaultValue,   // value (String)
+            null            // array selection
+        });
+    }
+
+    jTable3.setModel(model);
+
+        // ---- from here on: the code of modification 3 ----
+
+        // Type column: editor + renderer
+       String[] typeItems = {TYPE_CONSTANT, TYPE_INTERNAL};
+
+    // Type column: editor + renderer
+    jTable3.getColumnModel().getColumn(COL_TYPE)
+           .setCellEditor(new DefaultCellEditor(new JComboBox<>(typeItems)));
+    jTable3.getColumnModel().getColumn(COL_TYPE)
+           .setCellRenderer(new ComboRenderer());
+
+    // Array column: editor + renderer
+    jTable3.getColumnModel().getColumn(COL_ARRAY)
+           .setCellEditor(new DefaultCellEditor(comboArray));
+    jTable3.getColumnModel().getColumn(COL_ARRAY)
+           .setCellRenderer(new ComboRenderer());
+
+    jTable3.setRowHeight(24);
+    setArrayItems_Table3(Tough2Viewer.dataobj.getVariableName());
+}
+
+
+    // ============================================================
+    // 3) Fill the column 5 combo box once the array is available
+    // ============================================================
+  private void setArrayItems_Table3(String[] items) {
+    arrayItems = items;
+    comboArray.setModel(new DefaultComboBoxModel<>(items));      // editor
+    
+
+    TableModel m = jTable3.getModel();
+
+    for (int row = 0; row < m.getRowCount(); row++) {
+        String variable = (String) m.getValueAt(row, COL_VARIABLE);
+
+        String match = null;
+        for (String item : items) {
+            if (item.equalsIgnoreCase(variable)) {
+                match = item;
+                break;
+            }
+        }
+
+        m.setValueAt(match, row, COL_ARRAY);
+
+        if (match != null) {
+            m.setValueAt(Boolean.TRUE, row, COL_ENABLE);
+            m.setValueAt(TYPE_INTERNAL, row, COL_TYPE);
+        }
+    }
+    jTable3.repaint();
+}
+
+
+    // ============================================================
+    // 4) Optional renderer: displays a combo box in non-editing cells
+    // ============================================================
+//    class ComboRenderer extends JComboBox<String> implements TableCellRenderer {
+//
+//    @Override
+//    public java.awt.Component getTableCellRendererComponent(JTable table, Object value,
+//            boolean isSelected, boolean hasFocus, int row, int column) {
+//
+//        // The renderer only needs to DISPLAY the current value,
+//        // so it holds a single item and never goes out of sync
+//        removeAllItems();
+//        if (value != null) {
+//            addItem(value.toString());
+//        }
+//
+//        // Match the table selection colors
+//        setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+//        setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
+//        return this;
+//    }
+//}
+    class ComboRenderer extends DefaultTableCellRenderer {
+    @Override
+    public java.awt.Component getTableCellRendererComponent(JTable table, Object value,
+            boolean isSelected, boolean hasFocus, int row, int column) {
+        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+        setText(value == null ? "" : value.toString() + "  \u25BE");
+        return this;
+    }
+}
+     
+    
     public void plot_graph() {
         String Title = "";
         XYSeries series = new XYSeries(Title);
@@ -542,6 +682,9 @@ public class INCON_Generator extends javax.swing.JFrame {
         jButtonSaveIC_modflow = new javax.swing.JButton();
         jComboBox_modflow_variable = new javax.swing.JComboBox<>();
         jLabel23 = new javax.swing.JLabel();
+        jLabel25 = new javax.swing.JLabel();
+        jTextField_Threshold = new javax.swing.JTextField();
+        jTabbedPane4 = new javax.swing.JTabbedPane();
         jPanel10 = new javax.swing.JPanel();
         jLabel24 = new javax.swing.JLabel();
         jRadioButtonDoubleModflow = new javax.swing.JRadioButton();
@@ -549,13 +692,14 @@ public class INCON_Generator extends javax.swing.JFrame {
         jComboBoxIPRN = new javax.swing.JComboBox<>();
         jLabelPreviewFormat = new javax.swing.JLabel();
         jButtonUpdatePreview_modflow = new javax.swing.JButton();
-        jLabel20 = new javax.swing.JLabel();
         jLabel22 = new javax.swing.JLabel();
         jPanel11 = new javax.swing.JPanel();
         jButtonCHD = new javax.swing.JButton();
-        jLabel26 = new javax.swing.JLabel();
-        jLabel25 = new javax.swing.JLabel();
-        jTextField_Threshold = new javax.swing.JTextField();
+        jPanel19 = new javax.swing.JPanel();
+        jScrollPane14 = new javax.swing.JScrollPane();
+        jTable3 = new javax.swing.JTable();
+        jButton31 = new javax.swing.JButton();
+        jLabel20 = new javax.swing.JLabel();
         jPanel13 = new javax.swing.JPanel();
         jScrollPane4 = new javax.swing.JScrollPane();
         jTextArea2 = new javax.swing.JTextArea();
@@ -724,7 +868,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(jButton24)
                         .addGap(0, 0, Short.MAX_VALUE))
-                    .addComponent(jScrollPane6, javax.swing.GroupLayout.DEFAULT_SIZE, 420, Short.MAX_VALUE))
+                    .addComponent(jScrollPane6, javax.swing.GroupLayout.DEFAULT_SIZE, 392, Short.MAX_VALUE))
                 .addContainerGap())
         );
 
@@ -921,7 +1065,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                 .addComponent(jButton14)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton15)
-                .addContainerGap(147, Short.MAX_VALUE))
+                .addContainerGap(119, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("From XYZ Data", jPanel3);
@@ -1243,7 +1387,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                 .addComponent(jButton5)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton6)
-                .addContainerGap(121, Short.MAX_VALUE))
+                .addContainerGap(93, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Basic", jPanel2);
@@ -1302,7 +1446,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                 .addComponent(jRadioButton7)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jRadioButton9)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 223, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 195, Short.MAX_VALUE)
                 .addComponent(jScrollPane7, javax.swing.GroupLayout.PREFERRED_SIZE, 237, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(97, 97, 97))
         );
@@ -1452,7 +1596,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                     .addComponent(jScrollPane8, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(34, 34, 34)
                 .addComponent(jTabbedPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(34, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Polynomial", jPanel15);
@@ -1569,7 +1713,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                 .addComponent(jButton30)
                 .addGap(45, 45, 45)
                 .addComponent(jButton29)
-                .addContainerGap(249, Short.MAX_VALUE))
+                .addContainerGap(221, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("ExpressionBuilder", jPanel18);
@@ -1880,6 +2024,11 @@ public class INCON_Generator extends javax.swing.JFrame {
 
         jLabel23.setText("Variable:");
 
+        jLabel25.setText("Threshold for exporting:");
+        jLabel25.setToolTipText("Note: The CHD (constant head) blocks are identified by modflow (DISU package)\\n by placing in a CHD file the <node number> and the value of the constant head.\\n This function allow to write out only blocks with a setted chd values.\\n By default unsetted blocks have CHD=-1.E-10. ");
+
+        jTextField_Threshold.setText("-1000");
+
         jPanel10.setBorder(javax.swing.BorderFactory.createTitledBorder("Table format"));
 
         jLabel24.setText("Varibale type:");
@@ -1912,8 +2061,6 @@ public class INCON_Generator extends javax.swing.JFrame {
             }
         });
 
-        jLabel20.setText("Preview:");
-
         jLabel22.setText("IPRN");
 
         javax.swing.GroupLayout jPanel10Layout = new javax.swing.GroupLayout(jPanel10);
@@ -1923,7 +2070,6 @@ public class INCON_Generator extends javax.swing.JFrame {
             .addGroup(jPanel10Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel10Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel20)
                     .addComponent(jLabel24)
                     .addComponent(jLabel22))
                 .addGap(54, 54, 54)
@@ -1951,11 +2097,11 @@ public class INCON_Generator extends javax.swing.JFrame {
                     .addComponent(jLabelPreviewFormat)
                     .addComponent(jLabel22))
                 .addGap(29, 29, 29)
-                .addGroup(jPanel10Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(jLabel20)
-                    .addComponent(jButtonUpdatePreview_modflow))
-                .addGap(0, 12, Short.MAX_VALUE))
+                .addComponent(jButtonUpdatePreview_modflow)
+                .addGap(0, 0, Short.MAX_VALUE))
         );
+
+        jTabbedPane4.addTab("General", jPanel10);
 
         jPanel11.setBorder(javax.swing.BorderFactory.createTitledBorder("Format: <node> <var> Example:  CHD"));
 
@@ -1966,33 +2112,72 @@ public class INCON_Generator extends javax.swing.JFrame {
             }
         });
 
-        jLabel26.setText("Preview:");
-
         javax.swing.GroupLayout jPanel11Layout = new javax.swing.GroupLayout(jPanel11);
         jPanel11.setLayout(jPanel11Layout);
         jPanel11Layout.setHorizontalGroup(
             jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel11Layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jLabel26)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 105, Short.MAX_VALUE)
-                .addComponent(jButtonCHD, javax.swing.GroupLayout.PREFERRED_SIZE, 113, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(20, 20, 20))
+            .addGroup(jPanel11Layout.createSequentialGroup()
+                .addGap(38, 38, 38)
+                .addComponent(jButtonCHD, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel11Layout.setVerticalGroup(
             jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel11Layout.createSequentialGroup()
-                .addContainerGap(90, Short.MAX_VALUE)
-                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel26)
-                    .addComponent(jButtonCHD))
-                .addGap(16, 16, 16))
+                .addGap(55, 55, 55)
+                .addComponent(jButtonCHD)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
-        jLabel25.setText("Threshold for exporting:");
-        jLabel25.setToolTipText("Note: The CHD (constant head) blocks are identified by modflow (DISU package)\\n by placing in a CHD file the <node number> and the value of the constant head.\\n This function allow to write out only blocks with a setted chd values.\\n By default unsetted blocks have CHD=-1.E-10. ");
+        jTabbedPane4.addTab("Format<node> <var>", jPanel11);
 
-        jTextField_Threshold.setText("-1000");
+        jTable3.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        jScrollPane14.setViewportView(jTable3);
+
+        jButton31.setText("Update preview");
+        jButton31.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton31ActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel19Layout = new javax.swing.GroupLayout(jPanel19);
+        jPanel19.setLayout(jPanel19Layout);
+        jPanel19Layout.setHorizontalGroup(
+            jPanel19Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel19Layout.createSequentialGroup()
+                .addGroup(jPanel19Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel19Layout.createSequentialGroup()
+                        .addGap(315, 315, 315)
+                        .addComponent(jButton31))
+                    .addGroup(jPanel19Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jScrollPane14, javax.swing.GroupLayout.PREFERRED_SIZE, 782, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(88, Short.MAX_VALUE))
+        );
+        jPanel19Layout.setVerticalGroup(
+            jPanel19Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel19Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jScrollPane14, javax.swing.GroupLayout.PREFERRED_SIZE, 138, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton31)
+                .addGap(249, 249, 249))
+        );
+
+        jTabbedPane4.addTab("NPF", jPanel19);
+
+        jLabel20.setText("Preview:");
 
         javax.swing.GroupLayout jPanel9Layout = new javax.swing.GroupLayout(jPanel9);
         jPanel9.setLayout(jPanel9Layout);
@@ -2000,31 +2185,31 @@ public class INCON_Generator extends javax.swing.JFrame {
             jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel9Layout.createSequentialGroup()
                 .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane3)
                     .addGroup(jPanel9Layout.createSequentialGroup()
-                        .addGap(67, 67, 67)
-                        .addComponent(jLabel21, javax.swing.GroupLayout.PREFERRED_SIZE, 188, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jButtonSaveIC_modflow))
-                    .addGroup(jPanel9Layout.createSequentialGroup()
-                        .addContainerGap()
                         .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jScrollPane3)
                             .addGroup(jPanel9Layout.createSequentialGroup()
+                                .addContainerGap()
                                 .addComponent(jLabel23)
-                                .addGap(78, 78, 78)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addComponent(jComboBox_modflow_variable, javax.swing.GroupLayout.PREFERRED_SIZE, 104, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(33, 33, 33)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addComponent(jLabel25)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jTextField_Threshold)
-                                .addGap(568, 568, 568)))))
+                                .addComponent(jTextField_Threshold, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel9Layout.createSequentialGroup()
+                                .addContainerGap()
+                                .addComponent(jTabbedPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 876, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel9Layout.createSequentialGroup()
+                                .addGap(45, 45, 45)
+                                .addComponent(jLabel21, javax.swing.GroupLayout.PREFERRED_SIZE, 188, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(41, 41, 41)
+                                .addComponent(jButtonSaveIC_modflow))
+                            .addGroup(jPanel9Layout.createSequentialGroup()
+                                .addContainerGap()
+                                .addComponent(jLabel20)))
+                        .addGap(0, 332, Short.MAX_VALUE)))
                 .addContainerGap())
-            .addGroup(jPanel9Layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(jPanel10, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jPanel11, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(463, Short.MAX_VALUE))
         );
         jPanel9Layout.setVerticalGroup(
             jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -2036,16 +2221,16 @@ public class INCON_Generator extends javax.swing.JFrame {
                     .addComponent(jLabel25)
                     .addComponent(jTextField_Threshold, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jPanel11, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jPanel10, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addComponent(jTabbedPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 219, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12)
-                .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 405, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(37, 37, 37)
-                .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(jLabel20)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane3, javax.swing.GroupLayout.PREFERRED_SIZE, 335, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jButtonSaveIC_modflow)
                     .addComponent(jLabel21))
-                .addContainerGap(168, Short.MAX_VALUE))
+                .addContainerGap(155, Short.MAX_VALUE))
         );
 
         jTabbedPane2.addTab("Write OUT (MODFLOW format)", jPanel9);
@@ -2162,7 +2347,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                         .addComponent(jButton22)
                         .addComponent(jButton23))
                     .addComponent(jProgressBar2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 157, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 129, Short.MAX_VALUE)
                 .addGroup(jPanel13Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel13Layout.createSequentialGroup()
                         .addComponent(jScrollPane5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -2190,7 +2375,7 @@ public class INCON_Generator extends javax.swing.JFrame {
             .addGroup(layout.createSequentialGroup()
                 .addGap(22, 22, 22)
                 .addComponent(jTabbedPane2)
-                .addGap(257, 257, 257))
+                .addContainerGap())
         );
 
         pack();
@@ -3162,6 +3347,7 @@ private void update_jLists()
         jList5.setModel(model_list);
         jList6.setModel(model_list);
         jList7.setModel(model_list);
+        initTable3();
 }
         
     private void jButton26ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton26ActionPerformed
@@ -3356,6 +3542,76 @@ private void update_jLists()
     private void jButton28ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton28ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_jButton28ActionPerformed
+
+    private void jButton31ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton31ActionPerformed
+        // IMPORTANT: commit any cell still being edited,
+    // otherwise the last typed value is not read
+    if (jTable3.isEditing()) {
+        jTable3.getCellEditor().stopCellEditing();
+    }
+    TableModel m = jTable3.getModel();
+    String str_out="# Basic package file for MODFLOW, generated by TOUGH2-DISU (modflow)Viewer.\n";
+    str_out+="begin options\n";
+    str_out+="  PRINT_FLOWS\n";
+    str_out+="end options\n";
+    str_out+="BEGIN GRIDDATA\n";
+    for (int row = 0; row < m.getRowCount(); row++) {
+        String  variable = (String)  m.getValueAt(row, COL_VARIABLE);
+        Boolean enabled  = (Boolean) m.getValueAt(row, COL_ENABLE);
+        String  type     = (String)  m.getValueAt(row, COL_TYPE);
+        String  value    = (String)  m.getValueAt(row, COL_VALUE);
+        String  arraySel = (String)  m.getValueAt(row, COL_ARRAY);
+        int arrayIndex = java.util.Arrays.asList(arrayItems).indexOf(arraySel);
+        // Skip variables that are not checked
+        if (enabled == null || !enabled) continue;
+        str_out+="  "+variable+"\n";
+        if ("CONSTANT".equals(type)) {
+            // PSEUDO-CODE:
+            // convert 'value' to a number (Double.parseDouble) inside try/catch
+            // apply the constant value to the variable 'variable'
+            // (e.g. fill the whole layer with that value)
+            str_out+="    CONSTANT "+value+"\n";
+        }
+        else if ("INTERNAL FACTOR".equals(type)) {
+            // PSEUDO-CODE:
+            // use 'arraySel' to retrieve the selected array/layer
+            // use 'value' as a multiplicative factor (or per your own logic)
+            // compute resulting_array = selected_array * factor
+            str_out+="    INTERNAL  FACTOR  "+value+"\n";
+            int nxyz=Tough2Viewer.dataobj.get_nxyz();
+            String formatvariables="%"+IPRN_format_string.substring(1)+IPRN_format_string.substring(0, 1);
+            int counter_el=0;
+            int time_step = 0;
+            for (int i=0;i<nxyz;i++)
+            {
+                double var = Tough2Viewer.dataobj.get_dataArray(i, time_step, arrayIndex);
+                if(jRadioButtonDoubleModflow.isSelected()){
+                    String var_string = String.format(formatvariables, var).replaceAll(",", ".");
+                    str_out+=var_string;
+                }
+                else
+                {
+                    int int_var=(int)var;
+                    String var_string = String.format(formatvariables, int_var).replaceAll(",", ".");
+                    str_out+=var_string;
+                }
+                counter_el++;
+                if(counter_el==num_of_rec_x_line_modflow)
+                {
+                    str_out+="\n";
+                    counter_el=0;
+                }
+            }
+            str_out+="\n";
+        }
+        
+    }
+    str_out+="\n";
+    str_out+="END GRIDDATA\n";
+    jTextAreaModFlow.setText(str_out);
+        
+        
+    }//GEN-LAST:event_jButton31ActionPerformed
     private void update_format_preview()
     {
         
@@ -3398,6 +3654,7 @@ private void update_jLists()
 
     
     }
+    
     private ArrayList read_csv_file(File file, String delimiter) {
 
         ArrayList file_array = new ArrayList();
@@ -3519,6 +3776,7 @@ private void update_jLists()
     private javax.swing.JButton jButton29;
     private javax.swing.JButton jButton3;
     private javax.swing.JButton jButton30;
+    private javax.swing.JButton jButton31;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
@@ -3562,7 +3820,6 @@ private void update_jLists()
     private javax.swing.JLabel jLabel23;
     private javax.swing.JLabel jLabel24;
     private javax.swing.JLabel jLabel25;
-    private javax.swing.JLabel jLabel26;
     private javax.swing.JLabel jLabel27;
     private javax.swing.JLabel jLabel28;
     private javax.swing.JLabel jLabel29;
@@ -3606,6 +3863,7 @@ private void update_jLists()
     private javax.swing.JPanel jPanel16;
     private javax.swing.JPanel jPanel17;
     private javax.swing.JPanel jPanel18;
+    private javax.swing.JPanel jPanel19;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
@@ -3631,6 +3889,7 @@ private void update_jLists()
     private javax.swing.JScrollPane jScrollPane11;
     private javax.swing.JScrollPane jScrollPane12;
     private javax.swing.JScrollPane jScrollPane13;
+    private javax.swing.JScrollPane jScrollPane14;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
@@ -3644,8 +3903,10 @@ private void update_jLists()
     private javax.swing.JTabbedPane jTabbedPane1;
     private javax.swing.JTabbedPane jTabbedPane2;
     private javax.swing.JTabbedPane jTabbedPane3;
+    private javax.swing.JTabbedPane jTabbedPane4;
     private javax.swing.JTable jTable1;
     private javax.swing.JTable jTable2;
+    private javax.swing.JTable jTable3;
     private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextArea jTextArea2;
     private javax.swing.JTextArea jTextArea3;

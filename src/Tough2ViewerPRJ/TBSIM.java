@@ -295,13 +295,13 @@ header = 0;
                 datacoord[i][2]=nscore[i][coord_colz];
             }
         //ydata = nscore(:,6);
-        if(yvariable_col<nscore.length)
+        if(yvariable_col<nscore[0].length)
         {
             ydata=getColumn1(nscore,yvariable_col);
         }
         else
         {
-            return -2;
+            return -yvariable_col;
         }
         return 0;
     }
@@ -3533,7 +3533,17 @@ public double[] setDual(
         inv[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det;
         return inv;
     }
-  
+  double computeCovariance2Points(double dist_x,double dist_y)
+  {
+      double covariance=0.0;
+      
+      
+      
+      
+      
+      
+      return covariance;
+  }
     
 
 /**

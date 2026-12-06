@@ -4194,36 +4194,48 @@ public boolean read_TOUGHREACT_file(File file) {
 
                 int var_number = -1;
                 for (int j = 0; j < var_names.length; j++) {
-                    if (linea.contains(var_names[j])) {
+                    if (linea.toUpperCase().contains(var_names[j].toUpperCase())) {
                         var_number = j;
 
                     }
                 }
-                if (var_number >= 0) {
+                if (var_number >= 0)
+                {
                     int i_ic = 0;
+                    linea = (String) dis.readLine().toUpperCase();
+                    int constant_pos = linea.indexOf("CONSTANT");
+                    if (constant_pos >= 0)
+                    {
+                        String num_to_convert = linea.substring(constant_pos + 9);
+                        int end_value = num_to_convert.indexOf("#");
+                        if (end_value > 0) {
+                            num_to_convert = num_to_convert.substring(0, end_value);
+                        }
+                        double value = Double.parseDouble(num_to_convert);
 
+                        for (int i = 0; i < nxyz; i++) {
+                            values[var_number][i] = value;
+                        }
+                        continue;
+                    }
+                    int internal_factor_pos = linea.indexOf("FACTOR");
+                    double internal_factor=1.0;
+                    if (internal_factor_pos >= 0)
+                    {
+                        String num_to_convert = linea.substring(internal_factor_pos + 6);
+                        int end_value = num_to_convert.indexOf("#");
+                        if (end_value > 0) {
+                            num_to_convert = num_to_convert.substring(0, end_value);
+                        }
+                        internal_factor= Double.parseDouble(num_to_convert);
+                       
+                    }
                     while (i_ic < nxyz) {
                         linea = (String) dis.readLine().toUpperCase();
-                        int constant_pos = linea.indexOf("CONSTANT");
-                        if (constant_pos >= 0) {
-                            //double tmp_v=Double.parseDouble(linea.substring(constant_pos+8));
-
-                            String num_to_convert = linea.substring(constant_pos + 9);
-                            int end_value = num_to_convert.indexOf("#");
-                            if (end_value > 0) {
-                                num_to_convert = num_to_convert.substring(0, end_value);
-                            }
-                            double value = Double.parseDouble(num_to_convert);
-
-                            for (int i = 0; i < nxyz; i++) {
-                                values[var_number][i] = value;
-                            }
-                            break;
-                        }
                         String[] lineaarray = JoeStringUtils1.parseSpace(linea);
 
                         for (int i = 0; i < lineaarray.length; i++) {
-                            values[var_number][i_ic + i] = Double.valueOf(lineaarray[i]);
+                            values[var_number][i_ic + i] = internal_factor*Double.valueOf(lineaarray[i]);
                         }
                         i_ic += lineaarray.length;
                     }

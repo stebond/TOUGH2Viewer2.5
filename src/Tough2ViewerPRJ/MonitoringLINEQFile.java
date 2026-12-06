@@ -44,17 +44,20 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
     JFreeChart chart_FOFT=null;
     JFreeChart chart_FFlow=null;
     JFreeChart chart_FStatus=null;
+    JFreeChart chart_GOFT=null;
     //double[][] lineq_vars;
     ArrayList lineq_vars;
 //    double[][][] coft_vars;
     ArrayList coft_vars_array;
 //    double[][][] foft_vars;
     ArrayList foft_vars_array;
+    ArrayList goft_vars_array;
     //double[] coft_time;
     ArrayList coft_time_array;
     
     //double[] foft_time;
     ArrayList foft_time_array;
+    ArrayList goft_time_array;
     //double[] FFLOW_time;
     //double[][] fflow_vars;
     ArrayList FFLOW_time_array;
@@ -68,16 +71,20 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
     File[] COFT_File;
     File MESH_File;
     File[] FOFT_File;
+    File[] GOFT_File;
     File[] FFLOW_FILE;
     File FSTATUS_FILE;
     ArrayList[] LINEQ_array_file ;
     ArrayList MESH_array_file = new ArrayList();
     ArrayList[] COFT_array_file;
     ArrayList[] FOFT_array_file;
+    ArrayList[] GOFT_array_file;
     ArrayList[] FFLOW_array_file;
     ArrayList[] times_array_fflow;
     ArrayList[] FSTATUS_array_file;
-    
+    String[] COFT_variables_str;
+    String[] FOFT_variables_str;
+    String[] GOFT_variables_str;
     ArrayList[] times_array_fstatus;
     Timer t=new Timer();
     int[] last_call_n_points;
@@ -89,14 +96,19 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
     int coft_conne2_selected_index=-1;
     int foft_var1_selected_index=-1;
     int foft_var2_selected_index=-1;
-    int foft_conne1_selected_index=-1;
-    int foft_conne2_selected_index=-1;
+    int foft_elem1_selected_index=-1;
+    int foft_elem2_selected_index=-1;
+    int goft_var1_selected_index=-1;
+    int goft_var2_selected_index=-1;
+    int goft_elem1_selected_index=-1;
+    int goft_elem2_selected_index=-1;
     boolean mesh_found=false;
     String filename;
     String filename_paths;
     String FilePath;
     int n_folders_to_monitoring;
     ArrayList SimulationPaths=new ArrayList();
+    ArrayList<String> simulationNames;
     boolean finished=false;
     /**
      * Creates new form MonitoringLINEQFile
@@ -115,6 +127,9 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
         COFT_File=new File[n_folders_to_monitoring];
         FOFT_File=new File[n_folders_to_monitoring];
         FOFT_array_file=new ArrayList[n_folders_to_monitoring];
+        GOFT_File=new File[n_folders_to_monitoring];
+        GOFT_array_file=new ArrayList[n_folders_to_monitoring];
+        
         FFLOW_array_file=new ArrayList[n_folders_to_monitoring]; 
         FSTATUS_array_file=new ArrayList[n_folders_to_monitoring];
         times_array_fflow=new ArrayList[n_folders_to_monitoring];
@@ -370,6 +385,9 @@ private void UpdateDataFOFT()
         String linea = (String) FOFT_array_file[i_fld].get(0);
         if(linea.contains("kcyc"))
         {
+            String[] var_names=JoeStringUtils1.parseCSV(linea);
+            FOFT_variables_str= new String[var_names.length-3];
+            for(int i=0;i<var_names.length-3;i++)FOFT_variables_str[i]=var_names[i+3];
             start=1;
             kcyc=true;
             linea = (String) FOFT_array_file[i_fld].get(start);
@@ -392,10 +410,6 @@ private void UpdateDataFOFT()
         }
         double[][][] foft_vars_tmp = new double[n_rows][n_eleme][n_var-time_col1];
         double[] foft_time_tmp =new double[n_rows];
-        
-        
-        
-        
         for (int i = start; i < n_rows; i++)
         {
             linea = (String) FOFT_array_file[i_fld].get(i);
@@ -406,14 +420,9 @@ private void UpdateDataFOFT()
                 for (int j=0;j<n_var-time_col1;j++)
                 {
                     int i_k=j+1+k*n_var+2*time_col1;
-                    
-                    
-                    
                     foft_vars_tmp[i-start][k][j] = Double.parseDouble(vars[i_k]);
-                    
-                }
+                 }
             }
-
         }
         conne=new String[n_eleme];
         for(int i=0;i<n_eleme;i++)
@@ -432,29 +441,34 @@ private void UpdateDataFOFT()
     }
     jComboBox13.setModel(new javax.swing.DefaultComboBoxModel(conne));
     jComboBox15.setModel(new javax.swing.DefaultComboBoxModel(conne));
-    if(foft_conne1_selected_index<0)
+    if(foft_elem1_selected_index<0)
     {
-        foft_conne1_selected_index=0;
+        foft_elem1_selected_index=0;
     }
     else
     {
-        jComboBox14.setSelectedIndex(foft_conne1_selected_index);
+        jComboBox14.setSelectedIndex(foft_elem1_selected_index);
     }
-    if(foft_conne2_selected_index<0)
+    if(foft_elem2_selected_index<0)
     {
-        foft_conne2_selected_index=0;
+        foft_elem2_selected_index=0;
     }
     else
     {
-        jComboBox16.setSelectedIndex(foft_conne2_selected_index);
+        jComboBox16.setSelectedIndex(foft_elem2_selected_index);
     }
     String[] var_names=new String[n_var-2*start];
     for(int i=0;i<n_var-2*start;i++)
     {
         var_names[i]="Var_"+Integer.toString(i);
     }
-    jComboBox14.setModel(new javax.swing.DefaultComboBoxModel(var_names));
-    jComboBox16.setModel(new javax.swing.DefaultComboBoxModel(var_names));
+    if(kcyc){
+        jComboBox14.setModel(new javax.swing.DefaultComboBoxModel(FOFT_variables_str));
+        jComboBox16.setModel(new javax.swing.DefaultComboBoxModel(FOFT_variables_str));
+    }else{
+        jComboBox14.setModel(new javax.swing.DefaultComboBoxModel(var_names));
+        jComboBox16.setModel(new javax.swing.DefaultComboBoxModel(var_names));
+    }
     if(foft_var1_selected_index<0)
     {
         foft_var1_selected_index=1;
@@ -474,7 +488,135 @@ private void UpdateDataFOFT()
         jComboBox16.setSelectedIndex(foft_var2_selected_index);
     }
 }
+private void UpdateDataGOFT()
+{
+    if(GOFT_array_file[0]==null)
+    {
+        return;
+    }
+    int n_eleme=0;
+    String[] elements=new String[n_eleme];
+    goft_vars_array=new ArrayList();
+    goft_time_array=new ArrayList();
+    int n_var=0;
+    int start=0;
+    int time_col1=0;
+    boolean kcyc=false;
+    for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+    {
+        if(GOFT_array_file[i_fld]==null)continue;
+        int n_rows = GOFT_array_file[i_fld].size()-1;
+        if(n_rows<1)return;
+        String linea = (String) GOFT_array_file[i_fld].get(0);
+        if(linea.contains("kcyc"))
+        {
+            String[] var_names=JoeStringUtils1.parseCSV(linea);
+            GOFT_variables_str= new String[var_names.length-3];
+            for(int i=0;i<var_names.length-3;i++)GOFT_variables_str[i]=var_names[i+3];
+            start=1;
+            kcyc=true;
+            linea = (String) GOFT_array_file[i_fld].get(start);
+            String[] vars1=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            int n_values=vars1.length-2;
+            n_var=10;
+            n_eleme=n_values/n_var;
+            time_col1=1;
+        }else{
+            String[] vars2=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            int n_values=vars2.length-1;
+            for(int i=1;i<n_values;i++)
+            {
+                if(!vars2[i].contains("."))
+                {
+                    n_eleme++;
+                }
+            }
+            n_var=(n_values)/(n_eleme);
+        }
+        double[][][] goft_vars_tmp = new double[n_rows][n_eleme][n_var-time_col1];
+        double[] goft_time_tmp =new double[n_rows];
+        for (int i = start; i < n_rows; i++)
+        {
+            linea = (String) GOFT_array_file[i_fld].get(i);
+            String[] vars=JoeStringUtils1.parseCSV(linea.substring(0,linea.lastIndexOf(",")));
+            goft_time_tmp[i-start]=Double.parseDouble(vars[time_col1]);
+            for(int k=0;k<n_eleme;k++)
+            {
+                for (int j=0;j<n_var-time_col1;j++)
+                {
+                    int i_k=j+1+k*n_var+2*time_col1;
+                    goft_vars_tmp[i-start][k][j] = Double.parseDouble(vars[i_k]);
+                }
+            }
 
+        }
+        elements=new String[n_eleme];
+        for(int i=0;i<n_eleme;i++)
+        {
+            elements[i]=Integer.toString((int)goft_vars_tmp[0][i][0]);
+            if(mesh_found)
+            {
+                elements[i]=eleme_names[(int)goft_vars_tmp[0][i][0]-1];
+            }else
+            {
+                elements[i]=Integer.toString((int)goft_vars_tmp[0][i][0]);
+            }
+        }
+        goft_vars_array.add(goft_vars_tmp);
+        goft_time_array.add(goft_time_tmp);
+    }
+    jComboBox17.setModel(new javax.swing.DefaultComboBoxModel(elements));
+    jComboBox19.setModel(new javax.swing.DefaultComboBoxModel(elements));
+    if(goft_elem1_selected_index<0)
+    {
+        goft_elem1_selected_index=0;
+    }
+    else
+    {
+        jComboBox18.setSelectedIndex(goft_elem1_selected_index);
+    }
+    if(goft_elem2_selected_index<0)
+    {
+        goft_elem2_selected_index=0;
+    }
+    else
+    {
+        jComboBox20.setSelectedIndex(goft_elem2_selected_index);
+    }
+    String[] var_names=new String[n_var-2*start];
+    for(int i=0;i<n_var-2*start;i++)
+    {
+        var_names[i]="Var_"+Integer.toString(i);
+    }
+    if(kcyc)
+    {
+        jComboBox18.setModel(new javax.swing.DefaultComboBoxModel(GOFT_variables_str));
+        jComboBox20.setModel(new javax.swing.DefaultComboBoxModel(GOFT_variables_str));
+    }
+    else
+    {
+        jComboBox18.setModel(new javax.swing.DefaultComboBoxModel(var_names));
+        jComboBox20.setModel(new javax.swing.DefaultComboBoxModel(var_names));
+    }
+    if(goft_var1_selected_index<0)
+    {
+        goft_var1_selected_index=1;
+        jComboBox18.setSelectedIndex(goft_var1_selected_index);
+    }
+    else
+    {
+        jComboBox18.setSelectedIndex(goft_var1_selected_index);
+    }
+    if(goft_var2_selected_index<0)
+    {
+        goft_var2_selected_index=1;
+        jComboBox20.setSelectedIndex(goft_var2_selected_index);
+    }
+    else
+    {
+        jComboBox20.setSelectedIndex(goft_var2_selected_index);
+    }
+}
 private int UpdateDataFFLOW()
 {
     ArrayList wells=new ArrayList();
@@ -844,6 +986,7 @@ private void update_chart_LINEQ()
         Shape myNewShape = new Rectangle2D.Double(-Width, -Height, 2 * Width, 2 * Height);
         for (int i = 0; i < n_series ; i++) {
             renderer1.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            if(jCheckBox19.isSelected()&&i==0)renderer1.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
             renderer1.setSeriesShape(i, myNewShape);
             renderer1.setSeriesLinesVisible(i, true);
             renderer1.setSeriesShapesVisible(i, true);
@@ -1033,15 +1176,21 @@ private void update_chart_LINEQ()
         int n_series = n_folders_to_monitoring;
         XYSeries[] series_var1 = new XYSeries[n_series];
         XYSeries[] series_var2 = new XYSeries[n_series];
-        String VariableYName="Eleme n."+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
-        String VariableY1Name="Eleme n."+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
+        
          for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
         {
+            
+            String VariableYName=(String)simulationNames.get(i_fld)+"_"+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
+            String VariableY1Name=(String)simulationNames.get(i_fld)+"_"+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
             series_var1[i_fld] = new XYSeries(VariableYName);
             series_var2[i_fld] = new XYSeries(VariableY1Name);
         
         }
-        String VariableXName =VariableYName+", "+VariableY1Name+ " Vs Time";
+        String VariableXName =(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
+        if(jCheckBox15.isSelected()){
+            VariableXName=VariableXName+", "+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
+        }
+        VariableXName=VariableXName+ " Vs Time";
         String Title =  VariableXName;
         if(FOFT_array_file[0]==null)return;
         XYSeriesCollection dataset_var1 = new XYSeriesCollection();
@@ -1069,6 +1218,285 @@ private void update_chart_LINEQ()
 //            for (int i = 0; i < n_series; i++) {
 //                dataset.addSeries(series_var1[i]);
 //            }
+            dataset_var1.addSeries(series_var1[i_fld]);
+            dataset_var2.addSeries(series_var2[i_fld]);
+        }
+        chart_FOFT = ChartFactory.createXYLineChart(
+                Title,
+                VariableXName,
+                (String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem(),
+                dataset_var1,
+                org.jfree.chart.plot.PlotOrientation.VERTICAL,
+                true,
+                false,
+                false);
+
+        XYPlot plot = chart_FOFT.getXYPlot();
+        if(jCheckBox15.isSelected())plot.setDataset(1, dataset_var2);
+        XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer();
+        double Width = Tough2Viewer.dataobj.ShapeDimension;
+        double Height = Tough2Viewer.dataobj.ShapeDimension;
+        Shape myNewShape = new Rectangle2D.Double(-Width, -Height, 2 * Width, 2 * Height);
+        for (int i = 0; i < n_series ; i++) {
+            renderer1.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            if(jCheckBox20.isSelected()&&i==0)renderer1.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            renderer1.setSeriesShape(i, myNewShape);
+            renderer1.setSeriesLinesVisible(i, true);
+            renderer1.setSeriesShapesVisible(i, true);
+        }
+        XYLineAndShapeRenderer renderer2 = new XYLineAndShapeRenderer();
+        for (int i = 0; i < n_series ; i++) {
+            renderer2.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            if(jCheckBox20.isSelected()&&i==0)renderer2.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            renderer2.setSeriesShape(i, myNewShape);
+            renderer2.setSeriesLinesVisible(i, true);
+            renderer2.setSeriesShapesVisible(i, true);
+        }
+        
+        plot.setRenderer(0,renderer1);
+        plot.setRenderer(1,renderer2);
+        plot.getRendererForDataset(plot.getDataset(0)).setSeriesPaint(0, Color.red); 
+        if(jCheckBox15.isSelected())plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
+        
+        
+        
+        //renderer.setSeries
+        plot.setDomainGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
+        plot.setRangeGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
+        BasicStroke theGridLineStroke = (BasicStroke) plot.getDomainGridlineStroke();
+        float linewidth = theGridLineStroke.getLineWidth();
+        linewidth = linewidth * Tough2Viewer.dataobj.GridAxisThickness;
+        float[] theDashArray = theGridLineStroke.getDashArray();
+
+        for (int i = 0; i < theDashArray.length; i++) {
+            theDashArray[i] = theDashArray[i] * Tough2Viewer.dataobj.StretchDashlines;
+        }
+
+        int cap = theGridLineStroke.getEndCap();
+        int join = theGridLineStroke.getLineJoin();
+        float miterlimit = theGridLineStroke.getMiterLimit();
+        float dashphase = theGridLineStroke.getDashPhase();
+        BasicStroke myGridLineStroke = new BasicStroke(linewidth, cap, join, miterlimit, theDashArray, dashphase);
+        float offset = Tough2Viewer.dataobj.GridOffSet;
+        plot.setAxisOffset(new RectangleInsets(offset, offset, offset, offset));
+        plot.setDomainGridlineStroke(myGridLineStroke);
+        plot.setRangeGridlineStroke(myGridLineStroke);
+        plot.setBackgroundPaint(Tough2Viewer.dataobj.PlotAreaColor);
+        //
+        //
+        final NumberAxis yAxis2 = new NumberAxis((String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem());
+        plot.setRangeAxis(1, yAxis2);
+        plot.mapDatasetToRangeAxis(0, 0);
+        
+        plot.mapDatasetToRangeAxis(1, 1);
+        
+        
+        if(jCheckBox13.isSelected())
+        {
+            LogarithmicAxis xAxis = new LogarithmicAxis(VariableXName);
+//            xAxis.setRange(1, n_points);
+            plot.setDomainAxis(xAxis);
+        }
+        if(jCheckBox14.isSelected())
+        {
+            LogarithmicAxis yAxis = new LogarithmicAxis((String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem());
+            //yAxis.setRange(ymin, ymax);
+            plot.setRangeAxis(yAxis);
+        }
+        if(!jCheckBox17.isSelected())chart_FOFT.removeLegend();
+        
+        
+        Tough2Viewer.dataobj.ScientificNotationAxis(plot);
+        ChartPanel panelchart1 = new ChartPanel(chart_FOFT);
+
+        panelchart1.setSize(jPanel_FOFT.getSize());
+        panelchart1.setVisible(true);
+
+        jPanel_FOFT.removeAll();
+        jPanel_FOFT.repaint();
+        jPanel_FOFT.add(panelchart1, BorderLayout.CENTER);
+        jPanel_FOFT.setVisible(true);
+        jPanel_FOFT.getParent().validate();
+        jPanel_FOFT.repaint();
+    }
+  private void update_chart_GOFT()
+    {
+        
+        int n_series = n_folders_to_monitoring;
+        XYSeries[] series_var1 = new XYSeries[n_series];
+        XYSeries[] series_var2 = new XYSeries[n_series];
+        String VariableYName="Eleme n."+(String)jComboBox17.getSelectedItem()+"_"+(String)jComboBox18.getSelectedItem();
+        String VariableY1Name="Eleme n."+(String)jComboBox19.getSelectedItem()+"_"+(String)jComboBox20.getSelectedItem();
+         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            series_var1[i_fld] = new XYSeries(VariableYName);
+            series_var2[i_fld] = new XYSeries(VariableY1Name);
+        
+        }
+        String VariableXName =VariableYName+", "+VariableY1Name+ " Vs Time";
+        String Title =  VariableXName;
+        if(GOFT_array_file[0]==null)return;
+        XYSeriesCollection dataset_var1 = new XYSeriesCollection();
+        XYSeriesCollection dataset_var2 = new XYSeriesCollection();
+        //XYSeriesCollection dataset = new XYSeriesCollection();
+        for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            if(goft_time_array.isEmpty())return;
+            if(i_fld>=goft_time_array.size())continue;
+            double[] goft_time_tmp=(double[])goft_time_array.get(i_fld);
+            double[][][] goft_vars_tmp=(double[][][])goft_vars_array.get(i_fld);
+            int n_points=GOFT_array_file[i_fld].size()-1;
+            int conne1=jComboBox17.getSelectedIndex();
+            int conne2=jComboBox19.getSelectedIndex();
+            int var1=jComboBox18.getSelectedIndex();
+            int var2=jComboBox20.getSelectedIndex();
+
+            for(int i=0;i<n_points;i++)
+            {
+                series_var1[i_fld].add(goft_time_tmp[i],goft_vars_tmp[i][conne1][var1]);
+                series_var2[i_fld].add(goft_time_tmp[i],goft_vars_tmp[i][conne2][var2]);
+            }
+            
+//            for (int i = 0; i < n_series; i++) {
+//                dataset.addSeries(series_var1[i]);
+//            }
+            dataset_var1.addSeries(series_var1[i_fld]);
+            dataset_var2.addSeries(series_var2[i_fld]);
+        }
+        chart_GOFT = ChartFactory.createXYLineChart(
+                Title,
+                VariableXName,
+                VariableYName,
+                dataset_var1,
+                org.jfree.chart.plot.PlotOrientation.VERTICAL,
+                true,
+                false,
+                false);
+
+        XYPlot plot = chart_GOFT.getXYPlot();
+        if(jCheckBox23.isSelected())plot.setDataset(1, dataset_var2);
+        XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer();
+        double Width = Tough2Viewer.dataobj.ShapeDimension;
+        double Height = Tough2Viewer.dataobj.ShapeDimension;
+        Shape myNewShape = new Rectangle2D.Double(-Width, -Height, 2 * Width, 2 * Height);
+        for (int i = 0; i < n_series ; i++) {
+            renderer1.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            if(jCheckBox25.isSelected()&&i==0)renderer1.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            renderer1.setSeriesShape(i, myNewShape);
+            renderer1.setSeriesLinesVisible(i, true);
+            renderer1.setSeriesShapesVisible(i, true);
+        }
+        XYLineAndShapeRenderer renderer2 = new XYLineAndShapeRenderer();
+        for (int i = 0; i < n_series ; i++) {
+            renderer2.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            if(jCheckBox25.isSelected()&&i==0)renderer2.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
+            renderer2.setSeriesShape(i, myNewShape);
+            renderer2.setSeriesLinesVisible(i, true);
+            renderer2.setSeriesShapesVisible(i, true);
+        }
+        
+        plot.setRenderer(0,renderer1);
+        plot.setRenderer(1,renderer2);
+        plot.getRendererForDataset(plot.getDataset(0)).setSeriesPaint(0, Color.red); 
+        if(jCheckBox23.isSelected())plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
+        
+        
+        
+        //renderer.setSeries
+        plot.setDomainGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
+        plot.setRangeGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
+        BasicStroke theGridLineStroke = (BasicStroke) plot.getDomainGridlineStroke();
+        float linewidth = theGridLineStroke.getLineWidth();
+        linewidth = linewidth * Tough2Viewer.dataobj.GridAxisThickness;
+        float[] theDashArray = theGridLineStroke.getDashArray();
+
+        for (int i = 0; i < theDashArray.length; i++) {
+            theDashArray[i] = theDashArray[i] * Tough2Viewer.dataobj.StretchDashlines;
+        }
+
+        int cap = theGridLineStroke.getEndCap();
+        int join = theGridLineStroke.getLineJoin();
+        float miterlimit = theGridLineStroke.getMiterLimit();
+        float dashphase = theGridLineStroke.getDashPhase();
+        BasicStroke myGridLineStroke = new BasicStroke(linewidth, cap, join, miterlimit, theDashArray, dashphase);
+        float offset = Tough2Viewer.dataobj.GridOffSet;
+        plot.setAxisOffset(new RectangleInsets(offset, offset, offset, offset));
+        plot.setDomainGridlineStroke(myGridLineStroke);
+        plot.setRangeGridlineStroke(myGridLineStroke);
+        plot.setBackgroundPaint(Tough2Viewer.dataobj.PlotAreaColor);
+        //
+        //
+        final NumberAxis yAxis2 = new NumberAxis(VariableY1Name);
+        plot.setRangeAxis(1, yAxis2);
+        plot.mapDatasetToRangeAxis(0, 0);
+        
+        plot.mapDatasetToRangeAxis(1, 1);
+        
+        
+        if(jCheckBox21.isSelected())
+        {
+            LogarithmicAxis xAxis = new LogarithmicAxis(VariableXName);
+//            xAxis.setRange(1, n_points);
+            plot.setDomainAxis(xAxis);
+        }
+        if(jCheckBox22.isSelected())
+        {
+            LogarithmicAxis yAxis = new LogarithmicAxis(VariableYName);
+            //yAxis.setRange(ymin, ymax);
+            plot.setRangeAxis(yAxis);
+        }
+        if(!jCheckBox24.isSelected())chart_GOFT.removeLegend();
+        
+        
+        Tough2Viewer.dataobj.ScientificNotationAxis(plot);
+        ChartPanel panelchart1 = new ChartPanel(chart_GOFT);
+
+        panelchart1.setSize(jPanel_GOFT.getSize());
+        panelchart1.setVisible(true);
+
+        jPanel_GOFT.removeAll();
+        jPanel_GOFT.repaint();
+        jPanel_GOFT.add(panelchart1, BorderLayout.CENTER);
+        jPanel_GOFT.setVisible(true);
+        jPanel_GOFT.getParent().validate();
+        jPanel_GOFT.repaint();
+    }
+private void update_chart_FOFT1()
+    {
+        int n_series = n_folders_to_monitoring;
+        XYSeries[] series_var1 = new XYSeries[n_series];
+        XYSeries[] series_var2 = new XYSeries[n_series];
+        String VariableYName="Eleme n."+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
+        String VariableY1Name="Eleme n."+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
+         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            series_var1[i_fld] = new XYSeries(VariableYName);
+            series_var2[i_fld] = new XYSeries(VariableY1Name);
+        }
+        String VariableXName =VariableYName+", "+VariableY1Name+ " Vs Time";
+        String Title =  VariableXName;
+        if(FOFT_array_file[0]==null)return;
+        XYSeriesCollection dataset_var1 = new XYSeriesCollection();
+        XYSeriesCollection dataset_var2 = new XYSeriesCollection();
+        //XYSeriesCollection dataset = new XYSeriesCollection();
+        for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
+        {
+            if(foft_time_array.isEmpty())return;
+            if(i_fld>=foft_time_array.size())continue;
+            double[] foft_time_tmp=(double[])foft_time_array.get(i_fld);
+            double[][][] foft_vars_tmp=(double[][][])foft_vars_array.get(i_fld);
+            if(FOFT_array_file[i_fld]==null)continue;
+            int n_points=FOFT_array_file[i_fld].size()-1;
+            int conne1=jComboBox13.getSelectedIndex();
+            int conne2=jComboBox15.getSelectedIndex();
+            int var1=jComboBox14.getSelectedIndex();
+            int var2=jComboBox16.getSelectedIndex();
+
+            for(int i=0;i<n_points;i++)
+            {
+                series_var1[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne1][var1]);
+                series_var2[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne2][var2]);
+            }
             dataset_var1.addSeries(series_var1[i_fld]);
             dataset_var2.addSeries(series_var2[i_fld]);
         }
@@ -1107,9 +1535,6 @@ private void update_chart_LINEQ()
         plot.setRenderer(1,renderer2);
         plot.getRendererForDataset(plot.getDataset(0)).setSeriesPaint(0, Color.red); 
         if(jCheckBox15.isSelected())plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
-        
-        
-        
         //renderer.setSeries
         plot.setDomainGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
         plot.setRangeGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
@@ -1117,11 +1542,9 @@ private void update_chart_LINEQ()
         float linewidth = theGridLineStroke.getLineWidth();
         linewidth = linewidth * Tough2Viewer.dataobj.GridAxisThickness;
         float[] theDashArray = theGridLineStroke.getDashArray();
-
         for (int i = 0; i < theDashArray.length; i++) {
             theDashArray[i] = theDashArray[i] * Tough2Viewer.dataobj.StretchDashlines;
         }
-
         int cap = theGridLineStroke.getEndCap();
         int join = theGridLineStroke.getLineJoin();
         float miterlimit = theGridLineStroke.getMiterLimit();
@@ -1137,31 +1560,22 @@ private void update_chart_LINEQ()
         final NumberAxis yAxis2 = new NumberAxis(VariableY1Name);
         plot.setRangeAxis(1, yAxis2);
         plot.mapDatasetToRangeAxis(0, 0);
-        
         plot.mapDatasetToRangeAxis(1, 1);
-        
-        
         if(jCheckBox13.isSelected())
         {
             LogarithmicAxis xAxis = new LogarithmicAxis(VariableXName);
-//            xAxis.setRange(1, n_points);
             plot.setDomainAxis(xAxis);
         }
         if(jCheckBox14.isSelected())
         {
             LogarithmicAxis yAxis = new LogarithmicAxis(VariableYName);
-            //yAxis.setRange(ymin, ymax);
             plot.setRangeAxis(yAxis);
         }
         if(!jCheckBox17.isSelected())chart_FOFT.removeLegend();
-        
-        
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
         ChartPanel panelchart1 = new ChartPanel(chart_FOFT);
-
         panelchart1.setSize(jPanel_FOFT.getSize());
         panelchart1.setVisible(true);
-
         jPanel_FOFT.removeAll();
         jPanel_FOFT.repaint();
         jPanel_FOFT.add(panelchart1, BorderLayout.CENTER);
@@ -1506,6 +1920,7 @@ private void update_chart_FStatus()
         jTextField2 = new javax.swing.JTextField();
         jLabel19 = new javax.swing.JLabel();
         jCheckBox16 = new javax.swing.JCheckBox();
+        jCheckBox19 = new javax.swing.JCheckBox();
         jPanel3 = new javax.swing.JPanel();
         jPanel_FOFT = new javax.swing.JPanel();
         jComboBox13 = new javax.swing.JComboBox<>();
@@ -1520,6 +1935,7 @@ private void update_chart_FStatus()
         jCheckBox14 = new javax.swing.JCheckBox();
         jCheckBox15 = new javax.swing.JCheckBox();
         jCheckBox17 = new javax.swing.JCheckBox();
+        jCheckBox20 = new javax.swing.JCheckBox();
         jPanel4 = new javax.swing.JPanel();
         jPanelFFLOW = new javax.swing.JPanel();
         jComboBox5 = new javax.swing.JComboBox<>();
@@ -1563,6 +1979,21 @@ private void update_chart_FStatus()
         jCheckBox4 = new javax.swing.JCheckBox();
         jCheckBox5 = new javax.swing.JCheckBox();
         jCheckBox18 = new javax.swing.JCheckBox();
+        jPanel7 = new javax.swing.JPanel();
+        jPanel_GOFT = new javax.swing.JPanel();
+        jComboBox17 = new javax.swing.JComboBox<>();
+        jLabel20 = new javax.swing.JLabel();
+        jLabel21 = new javax.swing.JLabel();
+        jComboBox18 = new javax.swing.JComboBox<>();
+        jComboBox19 = new javax.swing.JComboBox<>();
+        jLabel22 = new javax.swing.JLabel();
+        jComboBox20 = new javax.swing.JComboBox<>();
+        jLabel23 = new javax.swing.JLabel();
+        jCheckBox21 = new javax.swing.JCheckBox();
+        jCheckBox22 = new javax.swing.JCheckBox();
+        jCheckBox23 = new javax.swing.JCheckBox();
+        jCheckBox24 = new javax.swing.JCheckBox();
+        jCheckBox25 = new javax.swing.JCheckBox();
         jButton3 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
@@ -1594,7 +2025,7 @@ private void update_chart_FStatus()
         jPanel6.setLayout(jPanel6Layout);
         jPanel6Layout.setHorizontalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 923, Short.MAX_VALUE)
+            .addGap(0, 895, Short.MAX_VALUE)
         );
         jPanel6Layout.setVerticalGroup(
             jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1634,6 +2065,8 @@ private void update_chart_FStatus()
 
         jCheckBox16.setText("Legend");
 
+        jCheckBox19.setText("FirstSerie Thick=5.0f");
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
@@ -1654,7 +2087,8 @@ private void update_chart_FStatus()
                                 .addComponent(jCheckBox12, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                 .addComponent(jTextField2))
                             .addComponent(jLabel19)
-                            .addComponent(jCheckBox16))
+                            .addComponent(jCheckBox16)
+                            .addComponent(jCheckBox19))
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addGap(18, 18, 18)
                 .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -1687,6 +2121,8 @@ private void update_chart_FStatus()
                         .addComponent(jLabel19)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jCheckBox16)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jCheckBox19)
                         .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -1701,7 +2137,7 @@ private void update_chart_FStatus()
         jPanel_FOFT.setLayout(jPanel_FOFTLayout);
         jPanel_FOFTLayout.setHorizontalGroup(
             jPanel_FOFTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 954, Short.MAX_VALUE)
+            .addGap(0, 910, Short.MAX_VALUE)
         );
         jPanel_FOFTLayout.setVerticalGroup(
             jPanel_FOFTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1760,8 +2196,25 @@ private void update_chart_FStatus()
 
         jCheckBox15.setSelected(true);
         jCheckBox15.setText("2nd var");
+        jCheckBox15.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox15ActionPerformed(evt);
+            }
+        });
 
         jCheckBox17.setText("Legend");
+        jCheckBox17.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox17ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox20.setText("FirstSerieThick=5.0f");
+        jCheckBox20.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox20ActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -1781,8 +2234,9 @@ private void update_chart_FStatus()
                     .addComponent(jLabel17)
                     .addComponent(jComboBox15, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jCheckBox15)
-                    .addComponent(jCheckBox17))
-                .addGap(17, 17, 17)
+                    .addComponent(jCheckBox17)
+                    .addComponent(jCheckBox20))
+                .addGap(10, 10, 10)
                 .addComponent(jPanel_FOFT, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGap(60, 60, 60))
         );
@@ -1818,6 +2272,8 @@ private void update_chart_FStatus()
                         .addComponent(jCheckBox14)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jCheckBox17)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jCheckBox20)
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addGap(114, 114, 114))
         );
@@ -2277,6 +2733,155 @@ private void update_chart_FStatus()
 
         jTabbedPane1.addTab("COFT", jPanel1);
 
+        jPanel_GOFT.setBorder(javax.swing.BorderFactory.createTitledBorder("GOFT"));
+
+        javax.swing.GroupLayout jPanel_GOFTLayout = new javax.swing.GroupLayout(jPanel_GOFT);
+        jPanel_GOFT.setLayout(jPanel_GOFTLayout);
+        jPanel_GOFTLayout.setHorizontalGroup(
+            jPanel_GOFTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 910, Short.MAX_VALUE)
+        );
+        jPanel_GOFTLayout.setVerticalGroup(
+            jPanel_GOFTLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 533, Short.MAX_VALUE)
+        );
+
+        jComboBox17.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBox17.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBox17ActionPerformed(evt);
+            }
+        });
+
+        jLabel20.setText("ELEME Y1:");
+
+        jLabel21.setText("Variable Y:");
+
+        jComboBox18.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBox18.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBox18ActionPerformed(evt);
+            }
+        });
+
+        jComboBox19.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBox19.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBox19ActionPerformed(evt);
+            }
+        });
+
+        jLabel22.setText("ELEME Y:");
+
+        jComboBox20.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBox20.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBox20ActionPerformed(evt);
+            }
+        });
+
+        jLabel23.setText("Variable Y1");
+
+        jCheckBox21.setText("X Log Scale");
+        jCheckBox21.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox21ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox22.setText("Y Log Scale");
+        jCheckBox22.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox22ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox23.setSelected(true);
+        jCheckBox23.setText("2nd var");
+        jCheckBox23.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox23ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox24.setText("Legend");
+        jCheckBox24.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox24ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox25.setText("FirstSerieThick=5.0f");
+        jCheckBox25.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox25ActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel7Layout = new javax.swing.GroupLayout(jPanel7);
+        jPanel7.setLayout(jPanel7Layout);
+        jPanel7Layout.setHorizontalGroup(
+            jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel7Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jCheckBox22)
+                    .addComponent(jCheckBox21)
+                    .addComponent(jComboBox20, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel23)
+                    .addComponent(jLabel20)
+                    .addComponent(jComboBox18, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel21)
+                    .addComponent(jComboBox17, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel22)
+                    .addComponent(jComboBox19, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jCheckBox23)
+                    .addComponent(jCheckBox24)
+                    .addComponent(jCheckBox25))
+                .addGap(10, 10, 10)
+                .addComponent(jPanel_GOFT, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(60, 60, 60))
+        );
+        jPanel7Layout.setVerticalGroup(
+            jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel7Layout.createSequentialGroup()
+                .addGroup(jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel7Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(jPanel_GOFT, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(jPanel7Layout.createSequentialGroup()
+                        .addGap(22, 22, 22)
+                        .addComponent(jLabel22)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jComboBox17, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabel21)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jComboBox18, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(19, 19, 19)
+                        .addComponent(jCheckBox23)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jLabel20)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jComboBox19, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jLabel23)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jComboBox20, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jCheckBox21)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jCheckBox22)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jCheckBox24)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jCheckBox25)
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addGap(114, 114, 114))
+        );
+
+        jTabbedPane1.addTab("GOFT", jPanel7);
+
         jButton3.setText("Choose FolderList.dat");
         jButton3.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2348,6 +2953,10 @@ private void update_chart_FStatus()
             FOFT_string_path=FOFT_string_path+"\\FOFT";
             FOFT_File[0]=new File(FOFT_string_path);
             FOFT_array_file[0]=read_file(FOFT_File[0]);
+            String GOFT_string_path=LINEQ_string_path.substring(0,n);
+            GOFT_string_path=FOFT_string_path+"\\GOFT";
+            GOFT_File[0]=new File(GOFT_string_path);
+            GOFT_array_file[0]=read_file(GOFT_File[0]);
             
             
             UpdateDataLINEQ();
@@ -2357,7 +2966,9 @@ private void update_chart_FStatus()
             UpdateDataCOFT();
             update_chart_COFT();
             UpdateDataFOFT();
+            UpdateDataGOFT();
             update_chart_FOFT();
+            update_chart_GOFT();
             String FFLOW_string_path=LINEQ_string_path.substring(0,n);
             FFLOW_string_path=FFLOW_string_path+"\\FFLOW";
             FFLOW_FILE[0]=new File(FFLOW_string_path);
@@ -2570,6 +3181,12 @@ private void update_chart_FStatus()
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
             FilePath = file.getAbsolutePath().replace(filename_paths,"");
             SimulationPaths=read_file(file);
+            simulationNames = new ArrayList<>();
+            for (Object o : SimulationPaths) {
+                String path = (String) o;
+                String nome = new File(path).getName();
+                simulationNames.add(nome);
+            }
             n_folders_to_monitoring=SimulationPaths.size();
             PrepareArrays();
 //            LINEQ_File=new File[n_folders_to_monitoring];
@@ -2582,6 +3199,8 @@ private void update_chart_FStatus()
                 COFT_array_file[i]=read_file(COFT_File[i]);
                 FOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\FOFT");//MODIFCAR EIN ARRAY!!!
                 FOFT_array_file[i]=read_file(FOFT_File[i]);
+                GOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\GOFT");//MODIFCAR EIN ARRAY!!!
+                GOFT_array_file[i]=read_file(GOFT_File[i]);
                 FFLOW_FILE[i]=new File((String)SimulationPaths.get(i)+"\\FFLOW");
                 FFLOW_array_file[i]=read_file(FFLOW_FILE[i]);
                 
@@ -2597,6 +3216,8 @@ private void update_chart_FStatus()
             update_chart_COFT();
             UpdateDataFOFT();
             update_chart_FOFT();
+            UpdateDataGOFT();
+            update_chart_GOFT();
             
             
             
@@ -2644,6 +3265,54 @@ private void update_chart_FStatus()
             update_chart_FStatus();
         }
     }//GEN-LAST:event_jButton5ActionPerformed
+
+    private void jComboBox17ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox17ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jComboBox17ActionPerformed
+
+    private void jComboBox18ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox18ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jComboBox18ActionPerformed
+
+    private void jComboBox19ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox19ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jComboBox19ActionPerformed
+
+    private void jComboBox20ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox20ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jComboBox20ActionPerformed
+
+    private void jCheckBox21ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox21ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jCheckBox21ActionPerformed
+
+    private void jCheckBox22ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox22ActionPerformed
+        update_chart_GOFT();
+    }//GEN-LAST:event_jCheckBox22ActionPerformed
+
+    private void jCheckBox15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox15ActionPerformed
+       update_chart_FOFT();
+    }//GEN-LAST:event_jCheckBox15ActionPerformed
+
+    private void jCheckBox17ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox17ActionPerformed
+      update_chart_FOFT();
+    }//GEN-LAST:event_jCheckBox17ActionPerformed
+
+    private void jCheckBox20ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox20ActionPerformed
+       update_chart_FOFT();
+    }//GEN-LAST:event_jCheckBox20ActionPerformed
+
+    private void jCheckBox23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox23ActionPerformed
+       update_chart_GOFT();
+    }//GEN-LAST:event_jCheckBox23ActionPerformed
+
+    private void jCheckBox24ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox24ActionPerformed
+       update_chart_GOFT();
+    }//GEN-LAST:event_jCheckBox24ActionPerformed
+
+    private void jCheckBox25ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox25ActionPerformed
+      update_chart_GOFT();
+    }//GEN-LAST:event_jCheckBox25ActionPerformed
 
     /**
      * @param args the command line arguments
@@ -2696,7 +3365,14 @@ private void update_chart_FStatus()
     private javax.swing.JCheckBox jCheckBox16;
     private javax.swing.JCheckBox jCheckBox17;
     private javax.swing.JCheckBox jCheckBox18;
+    private javax.swing.JCheckBox jCheckBox19;
     private javax.swing.JCheckBox jCheckBox2;
+    private javax.swing.JCheckBox jCheckBox20;
+    private javax.swing.JCheckBox jCheckBox21;
+    private javax.swing.JCheckBox jCheckBox22;
+    private javax.swing.JCheckBox jCheckBox23;
+    private javax.swing.JCheckBox jCheckBox24;
+    private javax.swing.JCheckBox jCheckBox25;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;
     private javax.swing.JCheckBox jCheckBox5;
@@ -2712,7 +3388,11 @@ private void update_chart_FStatus()
     private javax.swing.JComboBox<String> jComboBox14;
     private javax.swing.JComboBox<String> jComboBox15;
     private javax.swing.JComboBox<String> jComboBox16;
+    private javax.swing.JComboBox<String> jComboBox17;
+    private javax.swing.JComboBox<String> jComboBox18;
+    private javax.swing.JComboBox<String> jComboBox19;
     private javax.swing.JComboBox<String> jComboBox2;
+    private javax.swing.JComboBox<String> jComboBox20;
     private javax.swing.JComboBox<String> jComboBox3;
     private javax.swing.JComboBox<String> jComboBox4;
     private javax.swing.JComboBox<String> jComboBox5;
@@ -2732,6 +3412,10 @@ private void update_chart_FStatus()
     private javax.swing.JLabel jLabel18;
     private javax.swing.JLabel jLabel19;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel20;
+    private javax.swing.JLabel jLabel21;
+    private javax.swing.JLabel jLabel22;
+    private javax.swing.JLabel jLabel23;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
@@ -2745,10 +3429,12 @@ private void update_chart_FStatus()
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JPanel jPanel6;
+    private javax.swing.JPanel jPanel7;
     private javax.swing.JPanel jPanelFFLOW;
     private javax.swing.JPanel jPanelFStatus;
     private javax.swing.JPanel jPanel_COFT;
     private javax.swing.JPanel jPanel_FOFT;
+    private javax.swing.JPanel jPanel_GOFT;
     private javax.swing.JSlider jSlider1;
     private javax.swing.JSlider jSlider2;
     private javax.swing.JSpinner jSpinner1;

@@ -584,7 +584,7 @@ private void read2DVariabilityModelFromFile() {
         }
     
     }
-    private void update_VarioModelArray2D(){
+    private void update_VarModelArray2D_SpecSim(){
         int nx=Integer.parseInt(jTextField5.getText());
         int ny=Integer.parseInt(jTextField6.getText());
         double dx=Double.parseDouble(jTextField3.getText());
@@ -623,6 +623,48 @@ private void read2DVariabilityModelFromFile() {
                 double h=Math.sqrt(dist_x*dist_x+dist_y*dist_y);
                 h_array[i_h][k]=h;
                 varioModel_data[i_h][k]=1.0-Sim.computeCovariance2Points(dist_x, dist_y);
+                
+                
+            }
+        }
+    }
+     private void update_VarModelArray2D_TBSim(){
+        int nx=Integer.parseInt(jTextField5.getText());
+        int ny=Integer.parseInt(jTextField6.getText());
+        double dx=Double.parseDouble(jTextField3.getText());
+        double dy=Double.parseDouble(jTextField4.getText());
+        int nh=nx/2;
+        varioModel_data=new double[nh][4];
+        h_array=new double[nh][4];
+        //VarioExp_nc=new double[nh][4];
+        int[][] h_vect=new int[4][2];
+        h_vect[0][0]=1;
+        h_vect[0][1]=0;
+        h_vect[1][0]=0;
+        h_vect[1][1]=1;
+        h_vect[2][0]=1;
+        h_vect[2][1]=1;
+        h_vect[3][0]=-1;
+        h_vect[3][1]=1;
+        TBSIM myTBSIM=new TBSIM();
+        GetTBSIM_parametersFromGUI(myTBSIM);
+        
+        varModelSpectral=createVarModel();
+        double xmin=Double.parseDouble(jTextField1.getText());
+        double ymin=Double.parseDouble(jTextField2.getText());
+       
+        int seed=Integer.parseInt(jTextField7.getText());
+        
+        
+        for(int k=0;k<4;k++)
+        {
+            for(int i_h=0;i_h<nh;i_h++)
+            {
+                double dist_x=i_h*dx* h_vect[k][0];
+                double dist_y=i_h*dy* h_vect[k][1];
+                double h=Math.sqrt(dist_x*dist_x+dist_y*dist_y);
+                h_array[i_h][k]=h;
+                varioModel_data[i_h][k]=1.0-myTBSIM.computeCovariance2Points(dist_x, dist_y);
                 
                 
             }
@@ -1831,6 +1873,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel33 = new javax.swing.JPanel();
         jScrollPane11 = new javax.swing.JScrollPane();
         jTable3 = new javax.swing.JTable();
+        jButton37 = new javax.swing.JButton();
         jButton25 = new javax.swing.JButton();
         jButton26 = new javax.swing.JButton();
         jButton27 = new javax.swing.JButton();
@@ -3740,6 +3783,11 @@ private void read2DVariabilityModelFromFile() {
         );
 
         jButton24.setText("Update Graph");
+        jButton24.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton24ActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel24Layout = new javax.swing.GroupLayout(jPanel24);
         jPanel24.setLayout(jPanel24Layout);
@@ -3897,13 +3945,22 @@ private void read2DVariabilityModelFromFile() {
         ));
         jScrollPane11.setViewportView(jTable3);
 
+        jButton37.setText("Update");
+        jButton37.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton37ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel33Layout = new javax.swing.GroupLayout(jPanel33);
         jPanel33.setLayout(jPanel33Layout);
         jPanel33Layout.setHorizontalGroup(
             jPanel33Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel33Layout.createSequentialGroup()
                 .addGap(17, 17, 17)
-                .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 730, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(jPanel33Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jButton37)
+                    .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 730, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap(16, Short.MAX_VALUE))
         );
         jPanel33Layout.setVerticalGroup(
@@ -3911,7 +3968,9 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel33Layout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 498, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(92, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jButton37)
+                .addContainerGap(51, Short.MAX_VALUE))
         );
 
         jTabbedPane8.addTab("Statistics", jPanel33);
@@ -4445,7 +4504,7 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton7ActionPerformed
 
     private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
-        update_VarioModelArray2D();
+        update_VarModelArray2D_SpecSim();
         update_chart_Vario_2D(varioModel_data,h_array,jPanel6);
     }//GEN-LAST:event_jButton8ActionPerformed
 
@@ -5138,6 +5197,17 @@ private void read2DVariabilityModelFromFile() {
         
         TBSIM myTBSIM=new TBSIM();
         GetTBSIM_parametersFromGUI(myTBSIM);
+        for (int i = 0; i < myTBSIM.model.length; i++) {
+            if (myTBSIM.cc[i] < myTBSIM.eps) {
+                //invalid structure
+                String output = "Wrong cc for structure\nTBSIM Simulation aborted!";
+                Tough2Viewer.toLogFile(output);
+                JOptionPane.showMessageDialog(null, output);
+                output = "The wrong structure was:"+Integer.toString(i);
+                JOptionPane.showMessageDialog(null, output);
+                return;
+            }
+        }
         if(myTBSIM.conditioned&&myTBSIM.radius[0]<myTBSIM.eps)
         {
             
@@ -5171,21 +5241,29 @@ private void read2DVariabilityModelFromFile() {
         }
         scattered=myTBSIM.scattered;
         if(scattered)myTBSIM.set_simu_scattered_coord();
-        if(myTBSIM.conditioned)
-            if(myTBSIM.set_simu_conditioning_data()==-2)
+        if(myTBSIM.conditioned){
+            int i=myTBSIM.set_simu_conditioning_data();
+            if(i<0)
             {
                 String output = "Wrong column for conditioning data\nTBSIM Simulation aborted!";
                 Tough2Viewer.toLogFile(output);
                 JOptionPane.showMessageDialog(null, output);
+                output = "The selected column was:"+Integer.toString(i);
+                JOptionPane.showMessageDialog(null, output);
                 return;
             }
-        if(myTBSIM.ntok<myTBSIM.simucoord.length)myTBSIM.ntok=myTBSIM.simucoord.length;
+        }
+        if(scattered)
+        {
+            if(myTBSIM.ntok<myTBSIM.simucoord.length)myTBSIM.ntok=myTBSIM.simucoord.length;
+        }
         if(myTBSIM.nscore_transformData)myTBSIM.set_back_transform();
         myTBSIM.ParameterWriteToFile("TBSIM_LASt_run.par");
-        myTBSIM.runTurningBandsSimulation();
+
         String prefix_str=jTextField88.getText();
         if(!myTBSIM.scattered)
         {
+            myTBSIM.runTurningBandsSimulation();
             double[][][][] matrixresults=myTBSIM.SimuResults4DMtx;
             int nx=myTBSIM.nx;
             int ny=myTBSIM.ny;
@@ -5218,7 +5296,7 @@ private void read2DVariabilityModelFromFile() {
         else
         {
             //procedure for scattered location like voronoi grids...
-            double[][] results=myTBSIM.test();
+            double[][] results=myTBSIM.runTurningBandsSimulation();
             x_min=myTBSIM.x0;
             y_min=myTBSIM.y0;
             z_min=myTBSIM.z0;
@@ -6085,6 +6163,94 @@ private void read2DVariabilityModelFromFile() {
         jTextField16.setText(Double.toString(myTBSIM.dx));
     }//GEN-LAST:event_jButton36ActionPerformed
 
+    private void jButton37ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton37ActionPerformed
+    DefaultListModel<String> model_original = (DefaultListModel<String>) jList5.getModel();
+    DefaultListModel<String> model_converted = (DefaultListModel<String>) jList6.getModel();
+    DefaultTableModel model_jtable = (DefaultTableModel) jTable3.getModel();
+// Ferma eventuale editing
+    if (jTable3.isEditing()) jTable3.getCellEditor().stopCellEditing();
+// Imposta il numero di righe richiesto
+    int number_of_table_rows=Math.max(model_original.size(), model_converted.size());
+    model_jtable.setRowCount(number_of_table_rows);
+    for (int i_jlist = 0; i_jlist < model_original.size(); i_jlist++) {
+        String item = model_original.getElementAt(i_jlist);
+        double mean=0.0;
+        double min=0.0;
+        double max=0.0;
+        double dev_std=0.0;
+        if(scattered)
+        {
+            double[] original=(double[])simulations.get(i_jlist);
+            Statistics myStat=new Statistics();
+            myStat.compute(original);
+            mean=myStat.mean;
+            min=myStat.min;
+            max=myStat.max;
+            dev_std=myStat.dev_std;
+        }
+        else
+        {
+            double[][][] original=(double[][][])simulations.get(i_jlist);
+            int nx=original.length;
+            int ny=original[0].length;
+            int nz=original[0][0].length;
+            Statistics myStat=new Statistics();
+            myStat.compute(original);
+            mean=myStat.mean;
+            min=myStat.min;
+            max=myStat.max;
+            dev_std=myStat.dev_std;
+        }
+        model_jtable.setValueAt(item,i_jlist, 0);
+        model_jtable.setValueAt(min,i_jlist, 1);
+        model_jtable.setValueAt(max,i_jlist, 2);
+        model_jtable.setValueAt(mean,i_jlist, 3);
+        model_jtable.setValueAt(dev_std,i_jlist, 4);
+        
+    }
+    for (int i_jlist = 0; i_jlist < model_converted.size(); i_jlist++) {
+        String item = model_converted.getElementAt(i_jlist);
+        double mean=0.0;
+        double min=0.0;
+        double max=0.0;
+        double dev_std=0.0;
+        if(scattered)
+        {
+            double[] original=(double[])converted.get(i_jlist);
+            Statistics myStat=new Statistics();
+            myStat.compute(original);
+            mean=myStat.mean;
+            min=myStat.min;
+            max=myStat.max;
+            dev_std=myStat.dev_std;
+        }
+        else
+        {
+            double[][][] original=(double[][][])converted.get(i_jlist);
+            int nx=original.length;
+            int ny=original[0].length;
+            int nz=original[0][0].length;
+            Statistics myStat=new Statistics();
+            myStat.compute(original);
+            mean=myStat.mean;
+            min=myStat.min;
+            max=myStat.max;
+            dev_std=myStat.dev_std;
+        }
+        model_jtable.setValueAt(item,i_jlist, 5);
+        model_jtable.setValueAt(min,i_jlist, 6);
+        model_jtable.setValueAt(max,i_jlist, 7);
+        model_jtable.setValueAt(mean,i_jlist, 8);
+        model_jtable.setValueAt(dev_std,i_jlist, 9);
+        
+    }
+    }//GEN-LAST:event_jButton37ActionPerformed
+
+    private void jButton24ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton24ActionPerformed
+        update_VarModelArray2D_TBSim();
+        update_chart_Vario_2D(varioModel_data,h_array,jPanel28);
+    }//GEN-LAST:event_jButton24ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -6123,6 +6289,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton34;
     private javax.swing.JButton jButton35;
     private javax.swing.JButton jButton36;
+    private javax.swing.JButton jButton37;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;

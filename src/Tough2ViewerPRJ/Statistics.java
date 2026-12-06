@@ -11,9 +11,10 @@ package Tough2ViewerPRJ;
 
 public class Statistics {
     double mean=0.0;
-    double variance=0;
+    double variance=0.0;
     double min;
     double max;
+    double dev_std=0.0;
     void compute(double[] variable)
     {
         min=variable[0];
@@ -29,7 +30,8 @@ public class Statistics {
             
         }
         mean=mean/(double)variable.length;
-        variance=variance/(double)(variable.length)-mean*mean; 
+        variance=variance/(double)(variable.length)-mean*mean;
+        dev_std=Math.sqrt(variance);
     }
     void compute(double[][] variable)
     {
@@ -47,7 +49,8 @@ public class Statistics {
             }
         }
         mean=mean/(variable.length*variable[0].length);
-        variance=variance/((double)variable.length*(double)variable[0].length)-mean*mean; 
+        variance=variance/((double)variable.length*(double)variable[0].length)-mean*mean;
+        dev_std=Math.sqrt(variance);
     }
     void compute(double[][][] variable)
     {
@@ -64,7 +67,7 @@ public class Statistics {
                 for(int k=0;k<nz;k++)
                 {
                     min=Math.min(min, variable[i][j][k]);
-                    max=Math.max(min, variable[i][j][k]);
+                    max=Math.max(max, variable[i][j][k]);
                     mean+=variable[i][j][k];
                     variance+=variable[i][j][k]*variable[i][j][k];
                 }
@@ -72,6 +75,7 @@ public class Statistics {
         }
         mean=mean/(double)(nx*ny*nz);
         variance=variance/((double)(nx*ny*nz))-mean*mean; 
+        dev_std=Math.sqrt(variance);
     }
     
 }

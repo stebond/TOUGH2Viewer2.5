@@ -5,15 +5,21 @@
 package Tough2ViewerPRJ;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
+import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import javax.swing.DefaultListModel;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
@@ -95,6 +101,9 @@ DefaultListModel model_list4;
         jScrollPane5 = new javax.swing.JScrollPane();
         jList4 = new javax.swing.JList<>();
         jCheckBox2 = new javax.swing.JCheckBox();
+        jLabel7 = new javax.swing.JLabel();
+        jScrollPane6 = new javax.swing.JScrollPane();
+        jTextArea1 = new javax.swing.JTextArea();
         jPanel5 = new javax.swing.JPanel();
         jLabel4 = new javax.swing.JLabel();
         jTextField2 = new javax.swing.JTextField();
@@ -102,6 +111,7 @@ DefaultListModel model_list4;
         jLabel3 = new javax.swing.JLabel();
         jTextField1 = new javax.swing.JTextField();
         jButton4 = new javax.swing.JButton();
+        jCheckBox3 = new javax.swing.JCheckBox();
         jLabel5 = new javax.swing.JLabel();
         jScrollPane4 = new javax.swing.JScrollPane();
         jList3 = new javax.swing.JList<>();
@@ -264,27 +274,35 @@ DefaultListModel model_list4;
 
         jCheckBox2.setText("ELEMExCONNE");
 
+        jLabel7.setText("Notes:");
+
+        jTextArea1.setColumns(20);
+        jTextArea1.setRows(5);
+        jTextArea1.setText("Please Enter a brief description of you run.\nDescription of the base case:\nParameters used:\nResults to be analized:");
+        jScrollPane6.setViewportView(jTextArea1);
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
             .addGroup(jPanel2Layout.createSequentialGroup()
+                .addContainerGap()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel2Layout.createSequentialGroup()
-                        .addContainerGap()
                         .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED))
+                        .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
-                        .addGap(25, 25, 25)
-                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                        .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel7)
+                            .addComponent(jScrollPane6, javax.swing.GroupLayout.PREFERRED_SIZE, 451, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jCheckBox2)
-                    .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton2))
                 .addGap(51, 51, 51))
         );
         jPanel2Layout.setVerticalGroup(
@@ -297,11 +315,16 @@ DefaultListModel model_list4;
                     .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButton2)
-                    .addComponent(jCheckBox2))
-                .addGap(18, 18, 18)
-                .addComponent(jButton5)
-                .addContainerGap(79, Short.MAX_VALUE))
+                    .addComponent(jCheckBox2)
+                    .addComponent(jLabel7))
+                .addGap(8, 8, 8)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(jButton2)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton5))
+                    .addComponent(jScrollPane6, javax.swing.GroupLayout.PREFERRED_SIZE, 169, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Multiple file generation", jPanel2);
@@ -328,6 +351,8 @@ DefaultListModel model_list4;
                 }
             });
 
+            jCheckBox3.setText("Parallel");
+
             javax.swing.GroupLayout jPanel5Layout = new javax.swing.GroupLayout(jPanel5);
             jPanel5.setLayout(jPanel5Layout);
             jPanel5Layout.setHorizontalGroup(
@@ -346,7 +371,9 @@ DefaultListModel model_list4;
                                 .addComponent(jButton4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                 .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addComponent(jButton3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-                    .addContainerGap(493, Short.MAX_VALUE))
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jCheckBox3)
+                    .addContainerGap(408, Short.MAX_VALUE))
             );
             jPanel5Layout.setVerticalGroup(
                 jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -362,7 +389,9 @@ DefaultListModel model_list4;
                     .addGap(37, 37, 37)
                     .addComponent(jButton4)
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                    .addComponent(jButton3)
+                    .addGroup(jPanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jButton3)
+                        .addComponent(jCheckBox3))
                     .addContainerGap(314, Short.MAX_VALUE))
             );
 
@@ -547,7 +576,7 @@ DefaultListModel model_list4;
                     j++;
                 }
             }
-       }
+        }
 
         
         model_list3=new DefaultListModel();
@@ -558,7 +587,9 @@ DefaultListModel model_list4;
         }
          jList3.setModel(model_list3);  
          absolute_job=FilePath+job_folder_name+"\\FolderList.dat";
+         String absolute_notes_path=FilePath+job_folder_name+"\\notes.txt";
          write_new_input_file(absolute_job,SimulationPaths);
+         append_notes(absolute_notes_path,jTextArea1.getText());
         
     }//GEN-LAST:event_jButton2ActionPerformed
 
@@ -587,8 +618,8 @@ DefaultListModel model_list4;
          ex.printStackTrace();
       }
     }//GEN-LAST:event_jButton5ActionPerformed
-
-    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+    private void serial_implementation()
+    {
         String exe_file=jTextField2.getText();
         String path_bin=jTextField1.getText();
         String command=exe_file+"<"+filename+">"+filename+".out";
@@ -608,18 +639,68 @@ DefaultListModel model_list4;
             JOptionPane.showMessageDialog(null, e.getMessage());
         }
         try{
-            
-            
             for(int i=0;i<SimulationPaths.size();i++)
             {
                 String workingpath=(String)SimulationPaths.get(i);
                 runsimulation(workingpath,executable,null);
-
             }
-        } catch (Exception ex) {
-         ex.printStackTrace();
-      }
+        } catch (Exception ex)
+        {
+            ex.printStackTrace();
+        }
+    }
+    private void parallel_implementation()
+    {
         
+String exe_file = jTextField2.getText();
+    String path_bin = jTextField1.getText();
+    String command = exe_file + "<" + filename + ">" + filename + ".out";
+    String executable = "T2V_RUN.bat";
+
+    // --- Creazione batch ---
+    try (FileOutputStream fos = new FileOutputStream(path_bin + executable, false);
+         PrintStream ps = new PrintStream(fos)) {
+
+        ps.println(command);
+
+    } catch (IOException e) {
+        String error = "Generating T2V_run.bat file -> Unable to write file";
+        Tough2Viewer.toLogFile(error);
+        JOptionPane.showMessageDialog(null, error);
+        JOptionPane.showMessageDialog(null, e.getMessage());
+        return;
+    }
+
+    // --- MULTITHREADING ---
+    int cpuCount = Runtime.getRuntime().availableProcessors();
+    ExecutorService executor = Executors.newFixedThreadPool(cpuCount);
+
+    for(int i=0;i<SimulationPaths.size();i++)
+    {
+        String workingpath=(String)SimulationPaths.get(i);
+        executor.submit(() -> {
+            try {
+                runsimulation(workingpath, executable, null);
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        });
+    }
+
+    executor.shutdown();
+    try {
+        executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+
+    JOptionPane.showMessageDialog(null, "Simulazioni completate!");
+
+    }
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+        if(jCheckBox3.isSelected()){
+           parallel_implementation(); 
+        }else{serial_implementation();}
         
     }//GEN-LAST:event_jButton3ActionPerformed
 
@@ -643,22 +724,15 @@ DefaultListModel model_list4;
             SimulationPaths_str[i]=(String)SimulationPaths.get(i);
             model_list3.add(i, SimulationPaths_str[i]);
         }
-         jList3.setModel(model_list3); 
+        jList3.setModel(model_list3); 
     }//GEN-LAST:event_jButton4ActionPerformed
     private void runsimulation(String WorkingPath,String executable,String parameters)throws IOException, InterruptedException {
-            
-            
-           
         ProcessBuilder processBuilder = new ProcessBuilder(executable, "", "");
         File myPath=new File(WorkingPath);
         processBuilder.directory(myPath);
         Process process = processBuilder.start();
         int exitCode = process.waitFor();      
-//        String error = "T2V_run Exit code:"+Integer.toString(exitCode);
-//        JOptionPane.showMessageDialog(null, error);
-            
-        
-     }
+    }
 
     private void write_new_input_file(String currentFolder,ArrayList myMesh)
     {
@@ -682,6 +756,25 @@ DefaultListModel model_list4;
             JOptionPane.showMessageDialog(null, e.getMessage());
         }
     }
+    
+    
+private void append_notes(String currentFolder, String out) {
+    // Costruisce il percorso completo del file
+    
+    File file = new File(currentFolder);
+
+    // Usa FileWriter in modalità append (true)
+    try (FileWriter fw = new FileWriter(file, true);
+         BufferedWriter bw = new BufferedWriter(fw);
+         PrintWriter pw = new PrintWriter(bw)) {
+
+        pw.println(out); // scrive la stringa e va a capo
+
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+}
+
     private ArrayList prepare_output(ArrayList myMesh)
     {
         ArrayList output_file_array=new ArrayList();
@@ -792,7 +885,8 @@ DefaultListModel model_list4;
                 String lineaOUT;
                 lineaOUT = "ELEME - MESH generated with Tough2Viewer - recursive";
                 theMesh.add(lineaOUT);
-                String str_format_type="%10.4e"; 
+                String str_format_type="%10.4e";
+                String str_format_type_neg="%10.3e";
                 String str_format_type_coord="%10.3e";
                 String str_format_type_coord_numerical="%10.4f";
                 String empty_spaces="          ";
@@ -820,7 +914,9 @@ DefaultListModel model_list4;
                     }
                     lineaOUT = lineaOUT + "          " + rocktype;
                     double vol = Tough2Viewer.dataobj.get_BlockVolume(k);
-                    String strvol1 = String.format(str_format_type, vol);
+                    String strvol1= String.format(str_format_type, vol);
+                    if(vol<0.0)strvol1= String.format(str_format_type_neg, vol);
+                    
                     strvol1 = strvol1.replace(",", ".");
                     lineaOUT = lineaOUT + strvol1;
                     //String Surface = "                    ";
@@ -975,12 +1071,14 @@ DefaultListModel model_list4;
     private javax.swing.JButton jButton5;
     private javax.swing.JCheckBox jCheckBox1;
     private javax.swing.JCheckBox jCheckBox2;
+    private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
     private javax.swing.JList<String> jList1;
     private javax.swing.JList<String> jList2;
     private javax.swing.JList<String> jList3;
@@ -996,7 +1094,9 @@ DefaultListModel model_list4;
     private javax.swing.JScrollPane jScrollPane3;
     private javax.swing.JScrollPane jScrollPane4;
     private javax.swing.JScrollPane jScrollPane5;
+    private javax.swing.JScrollPane jScrollPane6;
     private javax.swing.JTabbedPane jTabbedPane1;
+    private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextField jTextField1;
     private javax.swing.JTextField jTextField2;
     private javax.swing.JTextPane jTextPane1;
