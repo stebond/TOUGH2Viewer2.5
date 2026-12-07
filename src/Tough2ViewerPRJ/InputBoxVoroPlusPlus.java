@@ -443,26 +443,10 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             File file = fc.getSelectedFile();
             String FilePath = file.getAbsolutePath();
 
-            //The file can be a MESH file or a whole TOUGH2/TOUGH4 input file: the ELEME and CONNE blocks are searched in it
-            ArrayList INPUT_array_file = Tough2Viewer.dataobj.ReadFile2ArrayList(file);
-            if (INPUT_array_file == null || INPUT_array_file.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "The file cannot be read or is empty:\n" + FilePath, "Input file error", JOptionPane.ERROR_MESSAGE);
+            //ELEME and CONNE: from this file or, if they are not in it, from a mesh file chosen by the user
+            ArrayList MESH_file = T4MeshLoader.load(this, file);
+            if (MESH_file == null) {
                 return;
-            }
-            int[] StartMesh = new int[1];
-            int[] EndMesh = new int[1];
-            Tough2Viewer.dataobj.find_MESH_intervals(INPUT_array_file, StartMesh, EndMesh);
-            if (StartMesh[0] < 0) {
-                JOptionPane.showMessageDialog(this, "The ELEME keyword was not found in the file:\n" + file.getName() + "\nThe grid cannot be read. Check that this is a MESH or a TOUGH input file with ELEME and CONNE blocks.", "Input file error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            if (EndMesh[0] < 0) {
-                JOptionPane.showMessageDialog(this, "The ELEME block (line " + (StartMesh[0] + 1) + ") was found, but the CONNE keyword was not found after it.\nThe grid cannot be read.", "Input file error", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            ArrayList MESH_file = new ArrayList();
-            for (int i = StartMesh[0]; i < EndMesh[0]; i++) {
-                MESH_file.add(INPUT_array_file.get(i));
             }
             Tough2Viewer.dataobj.set_WorkingPath(FilePath);
             Tough2Viewer.dataobj.set_InFileName(FilePath);
@@ -471,7 +455,6 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             
             if (Tough2Viewer.dataobj.read_MESH_file_T4(MESH_file, 2,format_type))//2:VORO++ mesh
             {
-                Tough2Viewer.dataobj.setT4InputFile(file);
 
                 jBtnMesh.setEnabled(false);
                 jButtonTough2file.setEnabled(true);
