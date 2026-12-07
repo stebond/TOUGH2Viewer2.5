@@ -6578,6 +6578,12 @@ public boolean read_TOUGHREACT_file(File file) {
         String linea;
         //scanning the file to see how many blocks it consists of....
         int mesh_size=MESH_Array.size();
+        int i_line=1;//current line of the mesh section (used also in the error messages)
+        String section="ELEME";//section that is being read (used in the error messages)
+        if (mesh_size < 3) {
+            JOptionPane.showMessageDialog(null, "The ELEME/CONNE section is empty or too short (" + mesh_size + " lines).\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
         ArrayList ElementsParsedArray = new ArrayList();
         try {
             //Skipping first line
@@ -6622,11 +6628,14 @@ public boolean read_TOUGHREACT_file(File file) {
             eleme_field[1][16] = 50;
             
             int selected_index = formatype;//get the option selected in the GUI
-            int i_line=1;
             while (i_line<mesh_size|| end_conne) {
                 while (end_elem) {
                     String sottostringa;
                     ArrayList OneElementParsed = new ArrayList();
+                    if (i_line >= mesh_size) {
+                        JOptionPane.showMessageDialog(null, "The CONNE keyword was not found after the ELEME block.\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                        return false;
+                    }
                     linea =(String) MESH_Array.get(i_line);
                     i_line++;
                     if (linea.length() < 10) {
@@ -6634,8 +6643,9 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
                     if(linea.contains(","))
                     {
-                        //USING THE TOUGH4 comma separated Fields!
-                        String[] fields;
+                        //TOUGH4 comma separated (free) format: not supported yet
+                        JOptionPane.showMessageDialog(null, "The ELEME block (line " + i_line + " of the mesh section) uses the comma-separated format,\nwhich is not supported yet. Use the fixed-format ELEME/CONNE.\n\n" + linea, "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                        return false;
                     }
                     else
                     {
@@ -6684,6 +6694,11 @@ public boolean read_TOUGHREACT_file(File file) {
                 }//end while on ELEME elements
                 //ELEME block data elaboration
                 nxyz_temp = ElementsParsedArray.size();
+                if (nxyz_temp == 0) {
+                    JOptionPane.showMessageDialog(null, "No block was found in the ELEME block.\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                    return false;
+                }
+                section = "CONNE";
                 set_nxyz(nxyz_temp);
                 XoYoZoArrayCreate(nxyz_temp);
                 dimXArrayCreate(nxyz_temp);
@@ -6783,18 +6798,21 @@ public boolean read_TOUGHREACT_file(File file) {
                 ////reading CONNE....
                 //conneArrayList.clear();
                 conneArrayList = new ArrayList();
+                if (i_line >= mesh_size) {
+                    JOptionPane.showMessageDialog(null, "The CONNE keyword was not found after the ELEME block.\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                    return false;
+                }
                 linea = (String)MESH_Array.get(i_line);
                 i_line++;
-                if (linea.contains("CONNE") || linea.contains("conne")) {
-                    int i = 0;
-                } else {
-                    String error = "Check MESH file. CONNE or conne keyword not found";
-                    JOptionPane.showMessageDialog(null, error);
+                if (!(linea.contains("CONNE") || linea.contains("conne"))) {
+                    JOptionPane.showMessageDialog(null, "CONNE keyword not found (line " + i_line + " of the mesh section).\nThe grid cannot be read.\n\n" + linea, "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                    return false;
                 }
                 //
 
                 while (i_line<mesh_size||end_conne)
                 {
+                    if (i_line >= mesh_size) break;
                     linea = (String)MESH_Array.get(i_line);
                     
                     //System.out.print(linea);
@@ -6821,6 +6839,10 @@ public boolean read_TOUGHREACT_file(File file) {
                 //here I have finished reading the conne!!!
                 //from here on I have to read many integers (n connections times two) to know the indices
                 int n_con = conneArrayList.size();
+                if (n_con == 0) {
+                    JOptionPane.showMessageDialog(null, "No connection was found in the CONNE block.\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                    return false;
+                }
                 ConnectionTable = new int[n_con][2];
                 ConnectionTableToBeCreate = false;
                 InterfaceArea = new float[n_con];
@@ -6889,7 +6911,8 @@ public boolean read_TOUGHREACT_file(File file) {
                         String block1 = temp.substring(0, eleme_lenght);
                         String block2 = temp.substring(eleme_lenght, 2 * eleme_lenght);
                         if (TwoBlockSearch(block1, block2, n) == false) {
-
+                            JOptionPane.showMessageDialog(null, "CONNE: connection " + (i + 1) + " refers to a block that is not in the ELEME block\n(\"" + block1 + "\" - \"" + block2 + "\").\nThe grid cannot be read.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+                            return false;
                         } else {
                             ConnectionTable[i][0] = n[0];
                             ConnectionTable[i][1] = n[1];
@@ -7139,8 +7162,10 @@ public boolean read_TOUGHREACT_file(File file) {
         } 
         catch (Exception e)
         {
-            //Something wrong!
+            //Something wrong: the grid is not complete, so the loading is stopped
             Tough2ViewerPRJ.ErrorReporter.report(e);
+            JOptionPane.showMessageDialog(null, "The " + section + " block could not be read (near line " + i_line + " of the mesh section).\nReason: " + e + "\nCheck that the input file uses the fixed-format ELEME/CONNE and that the format option is correct.\nThe grid has not been loaded.", "Mesh reading error", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
         initializeRockType();
         mesh_file_is_loaded = true;
@@ -7148,21 +7173,23 @@ public boolean read_TOUGHREACT_file(File file) {
     }
     public void find_MESH_intervals(ArrayList INPUT_array_file,int[] StartMesh1,int[]EndMesh1)
     {
-        int StartMesh=StartMesh1[0];
-        int EndMesh=EndMesh1[0];
-        for (int i=0;i<INPUT_array_file.size();i++)
+        //Returns StartMesh=-1 if ELEME is not found, EndMesh=-1 if the CONNE block is not found
+        int StartMesh=-1;
+        int EndMesh=-1;
+        int n=INPUT_array_file.size();
+        for (int i=0;i<n;i++)
         {
             String line=(String)INPUT_array_file.get(i);
-            if(line.startsWith("ELEME"))
+            if(line.toUpperCase().startsWith("ELEME"))
             {
                 StartMesh=i;
-                for(int j=i+1;j<INPUT_array_file.size();j++)
+                for(int j=i+1;j<n;j++)
                 {
-                    
                     String line2=(String)INPUT_array_file.get(j);
-                    if(line2.startsWith("CONNE"))
+                    if(line2.toUpperCase().startsWith("CONNE"))
                     {
-                        for(int k=j+1;k<INPUT_array_file.size();k++)
+                        EndMesh=n;//if there is no blank line after CONNE the block ends with the file
+                        for(int k=j+1;k<n;k++)
                         {
                             String line3=(String)INPUT_array_file.get(k);
                             if(line3.startsWith("     ")||line3.length()<5)

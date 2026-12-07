@@ -85,6 +85,12 @@ public class GeoStatTool extends javax.swing.JFrame {
     double x_min,y_min,z_min,x_max,y_max,z_max;
     public GeoStatTool() {
         initComponents();
+        jButton38.setToolTipText("Draw the variogram of the model defined in the table, along the x, y and z axes");
+        jButton38.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                updateVariogramModelSGSIM(jPanel34);
+            }
+        });
         jButton24.setToolTipText("Draw the variogram of the model defined in the table, in the directions 0, 90, 45 and 135 degrees");
         addComboBoxToTheTable();
         Tough2Viewer.dataobj.read_tough2viewer_settings();
@@ -1331,15 +1337,79 @@ private void read2DVariabilityModelFromFile() {
         myPanel.repaint();
     }
     
+    /** Reads the nugget and the nested structures of the SGSIM variogram table (jTable1) from the GUI. */
+    private SgsimPar readSgsimVariogramFromGUI() {
+        SgsimPar sp = new SgsimPar();
+        int n_rows = jTable1.getRowCount();
+        sp.nst = n_rows;
+        sp.c0[0] = Double.parseDouble(jTextField55.getText().trim());
+        sp.it = new int[n_rows];
+        sp.cc = new double[n_rows];
+        sp.ang1 = new double[n_rows];
+        sp.ang2 = new double[n_rows];
+        sp.ang3 = new double[n_rows];
+        sp.aa = new double[n_rows];
+        sp.aa1 = new double[n_rows];
+        sp.aa2 = new double[n_rows];
+        for (int i = 0; i < n_rows; i++) {
+            sp.it[i] = (int) Math.round(Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 0)).trim()));
+            sp.cc[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 1)).trim());
+            sp.ang1[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 2)).trim());
+            sp.ang2[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 3)).trim());
+            sp.ang3[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 4)).trim());
+            sp.aa[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 5)).trim());
+            sp.aa1[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 6)).trim());
+            sp.aa2[i] = Double.parseDouble(String.valueOf(jTable1.getValueAt(i, 7)).trim());
+            if (sp.aa[i] <= 0.0 || sp.aa1[i] <= 0.0 || sp.aa2[i] <= 0.0) {
+                throw new IllegalArgumentException("The ranges of structure " + (i + 1) + " must be greater than zero.");
+            }
+        }
+        return sp;
+    }
+
+    /**
+     * Draws in the given panel the variogram model defined by the table jTable1 (3D Gaussian
+     * simulation, SGSIM) along the x, y and z axes. To be called by the "Update graph" button.
+     */
+    public void updateVariogramModelSGSIM(javax.swing.JPanel targetPanel) {
+        try {
+            SgsimPar sp = readSgsimVariogramFromGUI();
+            double dx = Double.parseDouble(jTextField3.getText().trim());
+            double dy = Double.parseDouble(jTextField4.getText().trim());
+            double dz = Double.parseDouble(jTextField16.getText().trim());
+            int nx = Integer.parseInt(jTextField5.getText().trim());
+            int ny = Integer.parseInt(jTextField6.getText().trim());
+            int nz = Integer.parseInt(jTextField17.getText().trim());
+            // enough lags to reach the largest range of the model along every axis
+            double maxRange = 0.0;
+            for (int i = 0; i < sp.nst; i++) {
+                maxRange = Math.max(maxRange, Math.max(sp.aa[i], Math.max(sp.aa1[i], sp.aa2[i])));
+            }
+            int nh = Math.max(10, Math.max(nx, Math.max(ny, nz)) / 2);
+            double minCell = Math.max(1.0e-9, Math.min(dx, Math.min(dy, dz)));
+            nh = (int) Math.min(500, Math.max(nh, Math.ceil(1.2 * maxRange / minCell) + 1));
+            double[][][] curves = sp.getVariogramCurves3D(nh, dx, dy, dz);
+            update_chart_Vario(curves[1], curves[0], new String[]{"Gamma_x", "Gamma_y", "Gamma_z"}, targetPanel);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "The variogram model cannot be drawn.\nCheck the nugget, the cell sizes and the variogram table.\n" + ex.getMessage(),
+                    "Variogram model", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private void update_chart_Vario_2D(double[][] variogram,double[][] h,javax.swing.JPanel myPanel)
     {
+        update_chart_Vario(variogram, h, new String[]{"Gamma_0", "Gamma_90", "Gamma_45", "Gamma_135"}, myPanel);
+    }
+
+    /** Draws one variogram curve per column of the arrays h and variogram in the panel. */
+    private void update_chart_Vario(double[][] variogram,double[][] h,String[] names,javax.swing.JPanel myPanel)
+    {
         JFreeChart chart_Vario;
-        int n_series = 4;
+        int n_series = names.length;
         XYSeries[] series = new XYSeries[n_series];
-        series[0] = new XYSeries("Gamma_0");
-        series[1] = new XYSeries("Gamma_90");
-        series[2] = new XYSeries("Gamma_45");
-        series[3] = new XYSeries("Gamma_135");
+        for (int i = 0; i < n_series; i++) {
+            series[i] = new XYSeries(names[i]);
+        }
         
         String VariableXName = "h";
         String VariableYName = "Gamma";
@@ -1746,6 +1816,8 @@ private void read2DVariabilityModelFromFile() {
         jLabel54 = new javax.swing.JLabel();
         jTextField55 = new javax.swing.JTextField();
         jLabel55 = new javax.swing.JLabel();
+        jPanel34 = new javax.swing.JPanel();
+        jButton38 = new javax.swing.JButton();
         jPanel16 = new javax.swing.JPanel();
         jButton12 = new javax.swing.JButton();
         jLabel22 = new javax.swing.JLabel();
@@ -2055,7 +2127,7 @@ private void read2DVariabilityModelFromFile() {
                 .addComponent(jButton5)
                 .addGap(18, 18, 18)
                 .addComponent(jButton6)
-                .addContainerGap(234, Short.MAX_VALUE))
+                .addContainerGap(270, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Grid Parameters", jPanel1);
@@ -2162,7 +2234,7 @@ private void read2DVariabilityModelFromFile() {
                         .addComponent(jPanel6, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton8)
-                        .addGap(0, 249, Short.MAX_VALUE))
+                        .addGap(0, 285, Short.MAX_VALUE))
                     .addGroup(jPanel4Layout.createSequentialGroup()
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 282, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -2211,7 +2283,7 @@ private void read2DVariabilityModelFromFile() {
         );
         jPanel7Layout.setVerticalGroup(
             jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 563, Short.MAX_VALUE)
+            .addGap(0, 599, Short.MAX_VALUE)
         );
 
         jTabbedPane2.addTab("Variogram", jPanel7);
@@ -2226,7 +2298,7 @@ private void read2DVariabilityModelFromFile() {
         );
         jPanel9Layout.setVerticalGroup(
             jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 551, Short.MAX_VALUE)
+            .addGap(0, 587, Short.MAX_VALUE)
         );
 
         javax.swing.GroupLayout jPanel8Layout = new javax.swing.GroupLayout(jPanel8);
@@ -2543,7 +2615,7 @@ private void read2DVariabilityModelFromFile() {
 
         jTextField24.setText("sgsim.trn");
 
-        jTextField25.setText(Tough2ViewerPRJ.AppFiles.work("histsmth.out"));
+        jTextField25.setText("histsmth.out");
 
         jTextField26.setText("1  2");
 
@@ -2585,7 +2657,7 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel41.setText("file for simulation output");
 
-        jTextField35.setText(Tough2ViewerPRJ.AppFiles.work("sgsim.out"));
+        jTextField35.setText("sgsim.out");
 
         jLabel42.setText("number of realizations to generate");
 
@@ -2645,13 +2717,13 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel51.setText("file with LVM, EXDR, or COLC variable");
 
-        jTextField53.setText(Tough2ViewerPRJ.AppFiles.work("ydata.dat"));
+        jTextField53.setText("ydata.dat");
 
         jTextField54.setText("4");
 
         jLabel52.setText("column for secondary variable");
 
-        jTextField56.setText(Tough2ViewerPRJ.AppFiles.work("cluster.dat"));
+        jTextField56.setText("cluster.dat");
 
         jLabel56.setText("(space separated values)");
 
@@ -2946,6 +3018,21 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel55.setText("nugget effect");
 
+        jPanel34.setBorder(javax.swing.BorderFactory.createTitledBorder("Variogram model"));
+
+        javax.swing.GroupLayout jPanel34Layout = new javax.swing.GroupLayout(jPanel34);
+        jPanel34.setLayout(jPanel34Layout);
+        jPanel34Layout.setHorizontalGroup(
+            jPanel34Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 657, Short.MAX_VALUE)
+        );
+        jPanel34Layout.setVerticalGroup(
+            jPanel34Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 392, Short.MAX_VALUE)
+        );
+
+        jButton38.setText("Update graph");
+
         javax.swing.GroupLayout jPanel15Layout = new javax.swing.GroupLayout(jPanel15);
         jPanel15.setLayout(jPanel15Layout);
         jPanel15Layout.setHorizontalGroup(
@@ -2953,7 +3040,6 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel15Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 487, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(jPanel15Layout.createSequentialGroup()
                         .addComponent(jLabel53)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -2963,8 +3049,16 @@ private void read2DVariabilityModelFromFile() {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jLabel54)
                         .addGap(46, 46, 46)
-                        .addComponent(jTextField55, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(685, Short.MAX_VALUE))
+                        .addComponent(jTextField55, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel15Layout.createSequentialGroup()
+                        .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 487, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jPanel34, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addGroup(jPanel15Layout.createSequentialGroup()
+                                .addComponent(jButton38, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(0, 0, Short.MAX_VALUE)))))
+                .addContainerGap())
         );
         jPanel15Layout.setVerticalGroup(
             jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -2977,8 +3071,12 @@ private void read2DVariabilityModelFromFile() {
                     .addComponent(jTextField55, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabel55))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 227, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(354, Short.MAX_VALUE))
+                .addGroup(jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 227, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jPanel34, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton38)
+                .addContainerGap(126, Short.MAX_VALUE))
         );
 
         jTabbedPane4.addTab("3D Spatial Variability", jPanel15);
@@ -3332,7 +3430,7 @@ private void read2DVariabilityModelFromFile() {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jTabbedPane4, javax.swing.GroupLayout.PREFERRED_SIZE, 693, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(20, Short.MAX_VALUE))
+                .addContainerGap(56, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Sequential Gaussian 3D", jPanel2);
@@ -3449,7 +3547,7 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel77.setText("name of output file");
 
-        jTextField84.setText(Tough2ViewerPRJ.AppFiles.work("tbsim.out"));
+        jTextField84.setText("tbsim.out");
 
         jTextField85.setText("4");
 
@@ -6294,6 +6392,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton35;
     private javax.swing.JButton jButton36;
     private javax.swing.JButton jButton37;
+    private javax.swing.JButton jButton38;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
@@ -6441,6 +6540,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JPanel jPanel32;
     private javax.swing.JPanel jPanel33;
     private javax.swing.JPanel jPanel33_hist_tbsim;
+    private javax.swing.JPanel jPanel34;
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JPanel jPanel6;

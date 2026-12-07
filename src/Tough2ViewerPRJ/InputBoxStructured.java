@@ -1072,10 +1072,21 @@ public class InputBoxStructured extends javax.swing.JDialog {
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath().replace(filename,"");
             ArrayList INPUT_array_file=Tough2Viewer.dataobj.ReadFile2ArrayList(file);
-            String all_file="";
+            if (INPUT_array_file == null || INPUT_array_file.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "The file cannot be read or is empty:\n" + file.getAbsolutePath(), "Input file error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             int[] StartMesh=new int[1];
             int[] EndMesh=new int[1];
             Tough2Viewer.dataobj.find_MESH_intervals(INPUT_array_file,StartMesh,EndMesh);
+            if (StartMesh[0] < 0) {
+                JOptionPane.showMessageDialog(this, "The ELEME keyword was not found in the file:\n" + file.getName() + "\nThe grid cannot be read. Check that this is a TOUGH input file with ELEME and CONNE blocks.", "Input file error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (EndMesh[0] < 0) {
+                JOptionPane.showMessageDialog(this, "The ELEME block (line " + (StartMesh[0] + 1) + ") was found, but the CONNE keyword was not found after it.\nThe grid cannot be read.", "Input file error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             ArrayList MESH_file=new ArrayList();
             for(int i=StartMesh[0];i<EndMesh[0];i++)
             {

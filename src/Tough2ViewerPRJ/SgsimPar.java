@@ -49,6 +49,106 @@ int isvr;
 int iswt;
 
 
+    /**
+     * Rotation and scaling matrix of one nested structure (same as SETROT of GSLIB):
+     * applied to a separation vector it gives the reduced vector whose length is the
+     * distance in units of the range aa of the structure.
+     */
+    private double[][] structureRotation(int is) {
+        final double DEG2RAD = Math.PI / 180.0;
+        double a1 = ang1[is];
+        double alpha = (a1 >= 0.0 && a1 < 270.0) ? (90.0 - a1) * DEG2RAD : (450.0 - a1) * DEG2RAD;
+        double beta = -ang2[is] * DEG2RAD;
+        double theta = ang3[is] * DEG2RAD;
+        double sina = Math.sin(alpha), cosa = Math.cos(alpha);
+        double sinb = Math.sin(beta), cosb = Math.cos(beta);
+        double sint = Math.sin(theta), cost = Math.cos(theta);
+        double an1 = aa1[is] / aa[is];
+        double an2 = aa2[is] / aa[is];
+        double afac1 = 1.0 / Math.max(an1, 1.0e-20);
+        double afac2 = 1.0 / Math.max(an2, 1.0e-20);
+        double[][] r = new double[3][3];
+        r[0][0] = cosb * cosa;
+        r[0][1] = cosb * sina;
+        r[0][2] = -sinb;
+        r[1][0] = afac1 * (-cost * sina + sint * sinb * cosa);
+        r[1][1] = afac1 * (cost * cosa + sint * sinb * sina);
+        r[1][2] = afac1 * sint * cosb;
+        r[2][0] = afac2 * (sint * sina + cost * sinb * cosa);
+        r[2][1] = afac2 * (-sint * cosa + cost * sinb * sina);
+        r[2][2] = afac2 * cost * cosb;
+        return r;
+    }
+
+    /**
+     * Variogram gamma(h) = cmax - C(h) of the nested model (nugget c0 and the structures it, cc,
+     * ang1-3, aa, aa1, aa2) for the separation vector (hx, hy, hz). Same model types and
+     * conventions as SGSIM (GSLIB): 1 spherical, 2 exponential, 3 Gaussian (practical range),
+     * 4 power, 5 hole effect. gamma(0) = 0.
+     */
+    public double computeVariogram3D(double hx, double hy, double hz) {
+        final double PMX = 999.0;
+        double cmax = c0[0];
+        for (int is = 0; is < nst; is++) {
+            cmax += (it[is] == 4) ? PMX : cc[is];
+        }
+        if (hx * hx + hy * hy + hz * hz < 1.0e-20) {
+            return 0.0;
+        }
+        double cova = 0.0;
+        for (int is = 0; is < nst; is++) {
+            double[][] r = structureRotation(is);
+            double sq = 0.0;
+            for (int i = 0; i < 3; i++) {
+                double c = r[i][0] * hx + r[i][1] * hy + r[i][2] * hz;
+                sq += c * c;
+            }
+            double h = Math.sqrt(sq);
+            switch (it[is]) {
+                case 1:
+                    double hr = h / aa[is];
+                    if (hr < 1.0) {
+                        cova += cc[is] * (1.0 - hr * (1.5 - 0.5 * hr * hr));
+                    }
+                    break;
+                case 2:
+                    cova += cc[is] * Math.exp(-3.0 * h / aa[is]);
+                    break;
+                case 3:
+                    cova += cc[is] * Math.exp(-(3.0 * h / aa[is]) * (3.0 * h / aa[is]));
+                    break;
+                case 4:
+                    cova += cmax - cc[is] * Math.pow(h, aa[is]);
+                    break;
+                case 5:
+                    cova += cc[is] * Math.cos(h / aa[is] * Math.PI);
+                    break;
+                default:
+                    break;
+            }
+        }
+        return cmax - cova;
+    }
+
+    /**
+     * Values to draw the variogram model along the three coordinate axes: column 0 = x (E-W),
+     * 1 = y (N-S), 2 = z (vertical), at nh lags 0, 1, ..., nh-1 of the cell size of each axis.
+     *
+     * @return array [2][nh][3]: [0] = distance h, [1] = variogram gamma(h)
+     */
+    public double[][][] getVariogramCurves3D(int nh, double dx, double dy, double dz) {
+        double[][][] out = new double[2][nh][3];
+        for (int i = 0; i < nh; i++) {
+            out[0][i][0] = i * dx;
+            out[1][i][0] = computeVariogram3D(i * dx, 0.0, 0.0);
+            out[0][i][1] = i * dy;
+            out[1][i][1] = computeVariogram3D(0.0, i * dy, 0.0);
+            out[0][i][2] = i * dz;
+            out[1][i][2] = computeVariogram3D(0.0, 0.0, i * dz);
+        }
+        return out;
+    }
+
 public void WriteParametersFile()
     {
         try
