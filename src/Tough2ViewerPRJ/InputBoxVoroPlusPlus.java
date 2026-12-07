@@ -1451,7 +1451,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             Quicksort.quicksort(block_names, block_index);
             GenerateMESH();
         } catch (Exception ex) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
     }
 

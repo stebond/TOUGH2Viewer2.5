@@ -951,7 +951,7 @@ public void showInputBoxBOAST() {
         try {
             showIsoSurface3D();
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }//GEN-LAST:event_jMenuItem3DIsoSurfaceActionPerformed
 

@@ -598,7 +598,7 @@ DefaultListModel model_list4;
         try {
             Tough2ViewerPRJ.OsUtil.openInTextEditor(new File(thePath+filename));
         } catch (Exception ex) {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
     }//GEN-LAST:event_jButton5ActionPerformed
     private void serial_implementation()
@@ -623,7 +623,7 @@ DefaultListModel model_list4;
             }
         } catch (Exception ex)
         {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
     }
     private void parallel_implementation()
@@ -656,7 +656,7 @@ String exe_file = jTextField2.getText();
             try {
                 runsimulation(workingpath, executable, null);
             } catch (Exception ex) {
-                ex.printStackTrace();
+                Tough2ViewerPRJ.ErrorReporter.report(ex);
             }
         });
     }
@@ -745,7 +745,7 @@ private void append_notes(String currentFolder, String out) {
         pw.println(out); // writes the string and goes to a new line
 
     } catch (IOException e) {
-        e.printStackTrace();
+        Tough2ViewerPRJ.ErrorReporter.report(e);
     }
 }
 

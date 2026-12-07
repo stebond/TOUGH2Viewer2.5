@@ -403,7 +403,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
          
       } catch(Exception e) {
          // if any error occurs
-         e.printStackTrace();
+         Tough2ViewerPRJ.ErrorReporter.report(e);
       } finally {
          // releases all system resources from the streams
          if(is!=null)
@@ -3026,6 +3026,7 @@ public int readInt(boolean[] end_of_file) {
         
         } catch (IOException e) {
             //throw new RuntimeIOException(constructErrorMessage("Read error"), e);
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         return -1;
     }

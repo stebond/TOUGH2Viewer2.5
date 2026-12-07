@@ -181,6 +181,7 @@ public void WriteParametersFile()
         catch (IOException e)
         {
             System.err.println("Error writing to output file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
 }

@@ -1754,7 +1754,9 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
             bis.close();
             dis.close();
         } catch (FileNotFoundException e) {
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         } catch (IOException e) {
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
 
         return true;

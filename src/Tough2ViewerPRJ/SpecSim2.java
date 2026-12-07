@@ -178,6 +178,7 @@ public class SpecSim2 {
             sim.writeOutput(args[1]);
         } catch (IOException e) {
             System.out.println("Error reading or writing file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
     public double random(int ix) {

@@ -1006,7 +1006,8 @@ public class PlotXYvari extends javax.swing.JFrame {
                 ChartUtilities.saveChartAsPNG(new File(SuggestedFileName), chart_advanced_C, width, h ); 
 		} catch (IOException e1) {
 		System.err.println("Problem occurred saving chart.");
-	}
+		    Tough2ViewerPRJ.ErrorReporter.report(e1);
+		}
     }//GEN-LAST:event_jButton4ActionPerformed
     
      public void read_diagram_phases_file() {

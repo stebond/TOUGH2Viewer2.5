@@ -751,7 +751,7 @@ public class SetVoi extends javax.swing.JFrame {
             repaintMyModels();
 
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
 

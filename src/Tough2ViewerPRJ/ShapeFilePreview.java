@@ -54,7 +54,7 @@ public class ShapeFilePreview extends javax.swing.JFrame {
         try {
             LoadFileSHP();
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         plotGraphXY();
 

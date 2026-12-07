@@ -665,7 +665,7 @@ private void runvoro2mesh()throws IOException, InterruptedException {
    try {
     runvoro2mesh();
 } catch (Exception e) {
-    e.printStackTrace();
+    Tough2ViewerPRJ.ErrorReporter.report(e);
 }
     }//GEN-LAST:event_jButtonOptionsActionPerformed
 

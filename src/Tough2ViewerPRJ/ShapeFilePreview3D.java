@@ -93,7 +93,7 @@ public class ShapeFilePreview3D extends javax.swing.JFrame {
         try {
             loadAndSaveShapeFileSHP();
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         this.setTitle("Shape file preview 3D");
         // Create Canvas3D and SimpleUniverse; add canvas to drawing panel

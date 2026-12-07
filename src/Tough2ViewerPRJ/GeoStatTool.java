@@ -154,7 +154,7 @@ private void read2DVariabilityModelFromFile() {
 
         reader.close();
     } catch (Exception e) {
-        e.printStackTrace(); // For debugging
+        Tough2ViewerPRJ.ErrorReporter.report(e); // For debugging
     }
 }
     private void write2DVariabilityModelToFile()
@@ -197,7 +197,7 @@ private void read2DVariabilityModelFromFile() {
         } 
         catch (Exception e)
         {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         
     }
@@ -224,7 +224,7 @@ private void read2DVariabilityModelFromFile() {
         } 
         catch (Exception e)
         {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         
     }
@@ -264,7 +264,7 @@ private void read2DVariabilityModelFromFile() {
         jTextField17.setText(String.valueOf(nz));
 
     } catch (Exception e) {
-        e.printStackTrace(); // useful for debugging
+        Tough2ViewerPRJ.ErrorReporter.report(e); // useful for debugging
     }
 }
     private void Update_and_WriteParameterDataToFIle()
@@ -1585,7 +1585,7 @@ private void read2DVariabilityModelFromFile() {
         try {
             ImageIO.write(img, "PNG", outputFile);
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
 
         return img;
@@ -4488,6 +4488,7 @@ private void read2DVariabilityModelFromFile() {
             catch (Exception e)
             {
                 System.out.println("Error in the simulation... " + e.getMessage());
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             }
             update_VarioExperimentalArray2D();
             update_chart_Vario_2D(varioExp_data,h_array,jPanel7);
@@ -4623,7 +4624,7 @@ private void read2DVariabilityModelFromFile() {
             } 
             catch (Exception e)
             {
-
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             }
         }   
        
@@ -5103,7 +5104,7 @@ private void read2DVariabilityModelFromFile() {
             } 
             catch (Exception e)
             {
-
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             }
         }   
     }//GEN-LAST:event_jButton18ActionPerformed
@@ -5972,7 +5973,7 @@ private void read2DVariabilityModelFromFile() {
             } 
             catch (Exception e)
             {
-
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             }
         }   
     }//GEN-LAST:event_jButton34ActionPerformed

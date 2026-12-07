@@ -22,7 +22,7 @@ public class Tough2Viewer extends javax.swing.JFrame {
      * @return the instance of Tough2Viewer
      */
     public static void toLogFile(String outputString) {
-        String strFilePath = "LogFile.txt";
+        String strFilePath = AppFiles.path("LogFile.txt");
         try {
             // Open an output stream
             FileOutputStream fos = new FileOutputStream(strFilePath, true);
@@ -43,6 +43,7 @@ public class Tough2Viewer extends javax.swing.JFrame {
      * Main method launching the application.
      */
     public static void main(String[] args) {
+        ErrorReporter.install();
         try {
             
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {

@@ -285,7 +285,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
         try {
             ImageIO.write(img, "PNG", outputFile);
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
 
         return img;

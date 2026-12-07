@@ -670,7 +670,7 @@ private void runvoro2mesh()throws IOException, InterruptedException {
    try {
     runvoro2mesh();
 } catch (Exception e) {
-    e.printStackTrace();
+    Tough2ViewerPRJ.ErrorReporter.report(e);
 }
     }//GEN-LAST:event_jButtonOptionsActionPerformed
 
@@ -826,7 +826,7 @@ private void runvoro2mesh()throws IOException, InterruptedException {
             
             Process process = runTime.exec(executablePath);
         } catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }//GEN-LAST:event_jButton5ActionPerformed
     public boolean add_points_to_virtual_scene(Double[][] array,int n,int type,float size,int rocktypes)

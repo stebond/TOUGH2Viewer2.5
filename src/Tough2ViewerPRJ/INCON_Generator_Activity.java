@@ -50,6 +50,14 @@ class INCON_Generator_Activity extends SwingWorker<Void, Integer> {
     }
 
     protected void done() {
+        try {
+            get(); // re-throws any exception that happened in doInBackground
+        } catch (java.util.concurrent.ExecutionException ex) {
+            Tough2ViewerPRJ.ErrorReporter.report(ex.getCause(), "The operation could not be completed.");
+        } catch (InterruptedException | java.util.concurrent.CancellationException ex) {
+            // cancelled: nothing to report
+        }
+
 
         myprogressBar.setValue(100);
     }

@@ -288,7 +288,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
             }
 
         } catch (IOException ex) {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
 
     }//GEN-LAST:event_jButtonShapeFileActionPerformed
@@ -350,7 +350,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                 Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
             }
         } catch (IOException ex) {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
     }//GEN-LAST:event_jButtonImportShapeActionPerformed
     private void toINIfile(String filename) {
@@ -381,7 +381,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
             showpreview();
 
         } catch (IOException ex) {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
 
     }//GEN-LAST:event_jButtonShowPreviewShapeActionPerformed
@@ -667,7 +667,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                 }
             }
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         return readOk;
     }
@@ -797,7 +797,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                 }
             }
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         return null;
     }
@@ -816,7 +816,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
         try {
             cwd = new File(pippi);
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         final JFileChooser fc = new JFileChooser(cwd);
         fc.setDialogTitle("Open Raster");
@@ -964,7 +964,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
             }
 
         } catch (IOException ex) {
-            ex.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(ex);
         }
 
     }//GEN-LAST:event_jButtonImportRasterActionPerformed
@@ -1083,7 +1083,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
         try {
             cwd = new File(pippi);
         } catch (Exception e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         file = JFileDataStoreChooser.showOpenFile("shp", cwd, null);
         if (file != null) {

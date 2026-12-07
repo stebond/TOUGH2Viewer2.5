@@ -163,7 +163,7 @@ double[][] nscore=new double[1][1];
         nscore = (double[][])matrices.get("matrix");
 //        datacoord = matrices.get("datacoord");
     }catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
     }
     datacoord=new double[nscore.length][3];
     for(int i=0;i<nscore.length;i++)
@@ -187,7 +187,7 @@ try
         tableZY =(double[][]) matrices.get("matrix");
         
     }catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
     }
 
 zmin = 0;
@@ -264,7 +264,7 @@ header = 0;
             locations = (double[][])matrices.get("matrix");
             header_str=(String[])matrices.get("header");
         }catch (IOException e) {
-                e.printStackTrace();
+                Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         simucoord=new double[locations.length][3];
         for(int i=0;i<locations.length;i++)
@@ -285,7 +285,7 @@ header = 0;
                 nscore = (double[][])matrices.get("matrix");
         //        datacoord = matrices.get("datacoord");
             }catch (IOException e) {
-                    e.printStackTrace();
+                    Tough2ViewerPRJ.ErrorReporter.report(e);
             }
             datacoord=new double[nscore.length][3];
             for(int i=0;i<nscore.length;i++)
@@ -315,7 +315,7 @@ header = 0;
                 tableZY = (double[][])matrices.get("matrix");
         //        datacoord = matrices.get("datacoord");
             }catch (IOException e) {
-                    e.printStackTrace();
+                    Tough2ViewerPRJ.ErrorReporter.report(e);
             }
         if(tableZY.length<1||tableZY==null)return 1;
         if(tableZY[0].length!=2)return 2;
@@ -349,7 +349,7 @@ header = 0;
         locations = (double[][])matrices.get("matrix");
         header_str=(String[])matrices.get("header");
     }catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
     }
     simucoord=new double[locations.length][3];
     for(int i=0;i<locations.length;i++)
@@ -445,7 +445,7 @@ header = 0;
         locations = (double[][])matrices.get("matrix");
         header_str=(String[])matrices.get("header");
     }catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
     }
     simucoord=new double[locations.length][3];
     for(int i=0;i<locations.length;i++)
@@ -519,7 +519,7 @@ header = 0;
         nscore = (double[][])matrices.get("matrix");
 //        datacoord = matrices.get("datacoord");
     }catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
     }
     datacoord=new double[nscore.length][3];
     for(int i=0;i<nscore.length;i++)
@@ -2001,7 +2001,7 @@ public double[][] test()
             writer.write("\n");
             System.out.println("Header created. Header written to " + output_filename);
         } catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         
         int progress=0; //3333       
@@ -2365,7 +2365,7 @@ public double[][] test()
             }
             System.out.println("Header created. Header written to " + output_filename);
         } catch (IOException e) {
-            e.printStackTrace();
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     System.out.println("TBMAIN COMPLETED!\n");
     return  SimuResults;   
@@ -3140,7 +3140,8 @@ public double kv(double v, double x) {
             writer.write("       15: spline (exponent b = even integer)\n");
 
         } catch (IOException e) {
-            System.err.println("Errore nella scrittura del file: " + e.getMessage());
+            System.err.println("Error writing file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
    
@@ -4710,7 +4711,8 @@ public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
                 writer.newLine(); // New line after each row
             }
         } catch (IOException e) {
-            System.err.println("Errore durante la scrittura del file: " + e.getMessage());
+            System.err.println("Error while writing file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
 
@@ -5081,6 +5083,7 @@ public void ParameterWriteToFile(String filename) {
             System.out.println("File written successfully: " + filename);
         } catch (IOException e) {
             System.err.println("Error writing file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
     String formatLine(String value, String comment, int commentColumn) {
@@ -5218,6 +5221,7 @@ public void ParameterWriteToFile(String filename) {
         System.out.println("Parameters read successfully from: " + filename);
     } catch (IOException e) {
         System.err.println("Error reading file: " + e.getMessage());
+        Tough2ViewerPRJ.ErrorReporter.report(e);
     }
 }
     

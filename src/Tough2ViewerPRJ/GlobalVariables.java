@@ -5987,9 +5987,9 @@ public boolean read_TOUGHREACT_file(File file) {
             bis.close();
             dis.close();
         } catch (FileNotFoundException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         } catch (IOException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         initializeRockType();
         mesh_file_is_loaded = true;
@@ -6558,9 +6558,9 @@ public boolean read_TOUGHREACT_file(File file) {
             bis.close();
             dis.close();
         } catch (FileNotFoundException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         } catch (IOException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         initializeRockType();
         mesh_file_is_loaded = true;
@@ -7140,7 +7140,7 @@ public boolean read_TOUGHREACT_file(File file) {
         catch (Exception e)
         {
             //Something wrong!
-            
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         initializeRockType();
         mesh_file_is_loaded = true;
@@ -7342,9 +7342,9 @@ public boolean read_TOUGHREACT_file(File file) {
             bis.close();
             dis.close();
         } catch (FileNotFoundException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         } catch (IOException e) {
-
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
         double[] xo_tmp = new double[nx];
         double[] yo_tmp = new double[ny];

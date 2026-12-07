@@ -693,9 +693,9 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
                 }//end finally
             }//end try
             catch (FileNotFoundException e) {
-                e.printStackTrace();
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             } catch (IOException e) {
-                e.printStackTrace();
+                Tough2ViewerPRJ.ErrorReporter.report(e);
             }
 
         }//end loop

@@ -2806,7 +2806,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             bis.close();
             dis.close();
         } catch (FileNotFoundException e) {
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         } catch (IOException e) {
+            Tough2ViewerPRJ.ErrorReporter.report(e);
         }
 
         return true;

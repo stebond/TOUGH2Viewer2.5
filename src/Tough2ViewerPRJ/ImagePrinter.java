@@ -89,7 +89,7 @@ class ImagePrinter implements Printable, ImageObserver {
             try {
                 printJob.print();
             } catch (PrinterException ex) {
-                ex.printStackTrace();
+                Tough2ViewerPRJ.ErrorReporter.report(ex);
             }
         }
     }

@@ -950,7 +950,8 @@ public class PlotXYvari1 extends javax.swing.JFrame {
             ChartUtilities.saveChartAsPNG(new File(SuggestedFileName), chart_advanced_C, width, h ); 
             } catch (IOException e1) {
             System.err.println("Problem occurred saving chart.");
-	}
+                Tough2ViewerPRJ.ErrorReporter.report(e1);
+            }
     }//GEN-LAST:event_jButton4ActionPerformed
 
     private void jPanel5MouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jPanel5MouseReleased
