@@ -407,7 +407,7 @@ public class INCON_Generator extends javax.swing.JFrame {
 
     void format_plot() {
         XYPlot myPlot = chart.getXYPlot();
-        //aggiungere qui per ymin,ymax...
+        //add here for ymin,ymax...
         NumberAxis YAxis = (NumberAxis) myPlot.getRangeAxis();
         double[] variableMinMax = new double[4];
         Tough2Viewer.dataobj.minmaxDataArray(VariableY, variableMinMax);
@@ -459,7 +459,7 @@ public class INCON_Generator extends javax.swing.JFrame {
 
     void format_plot2() {
         XYPlot myPlot = chart.getXYPlot();
-        //aggiungere qui per ymin,ymax...
+        //add here for ymin,ymax...
         NumberAxis YAxis = (NumberAxis) myPlot.getRangeAxis();
         double[] variableMinMax = new double[4];
         Tough2Viewer.dataobj.minmaxDataArray(VariableY, variableMinMax);

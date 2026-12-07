@@ -6,7 +6,7 @@
  /*
  * SetRoi.java
  *
- * Created on 13-gen-2010, 8.34.35
+ * Created on 13-Jan-2010, 8.34.35
  */
 package Tough2ViewerPRJ;
 

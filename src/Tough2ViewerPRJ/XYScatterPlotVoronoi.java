@@ -1,7 +1,7 @@
 /*
  * XYScatterPlotRegular.java
  *
- * Created on 13 luglio 2009, 12.45
+ * Created on 13 July 2009, 12.45
  */
 package Tough2ViewerPRJ;
 
@@ -234,7 +234,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
             double z_bottom=0;
             if (VariableX <= 2) {
                 for (int iz = 0; iz < myindex[VariableX].size(); iz++) {
-                    //prendo gli indici della colonna..
+                    //I take the indices of the column..
                     int i_b = (Integer) myindex[VariableX].get(iz);
                     double h1=0;
                     if (VariableX == 0) {
@@ -394,9 +394,9 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
                         false);
 
             }
-            //unita' di misura formato scientifico...
+            //unit of measure in scientific format...
             XYPlot myPlot = chart.getXYPlot();
-            //aggiungere qui per ymin,ymax...
+            //add here for ymin,ymax...
             NumberAxis YAxis = (NumberAxis) myPlot.getRangeAxis();
 
             YAxis.setRange(variableMinMax[0], variableMinMax[1]);
@@ -456,7 +456,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
             } else {
                 renderer.setUseFillPaint(false);
             }
-//(cmbia colore alla serie
+//(changes the color of the series
 //        renderer.setSeriesPaint(1, Color.blue);  
 //        renderer.setSeriesPaint(2, Color.blue); 
 
@@ -1102,7 +1102,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             double x = 0;
             int VariableX = jComboBox_X.getSelectedIndex();
             int VariableY = jComboBox_Y.getSelectedIndex();
-            //aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+            //add a loop to catch the column or the rowX or the rowY
             if (VariableY < 0) {
                 VariableY = 0;
             }
@@ -1162,9 +1162,9 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 }
                 //write out lineaOUT
 
-            } else if (VariableX == 3)//tempo
+            } else if (VariableX == 3)//time
             {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(actualposition);
                 ps.println(lineaOUT);
 
@@ -1223,7 +1223,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             String Title = "XY Scatter Plot";
             int VariableX = jComboBox_X.getSelectedIndex();
             int VariableY = jComboBox_Y.getSelectedIndex();
-//aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+//add a loop to catch the column or the rowX or the rowY
 
             if (VariableY < 0) {
                 VariableY = 0;
@@ -1254,7 +1254,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                     lineaOUT = "";
                 }
             } else if (VariableX == 3) {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(actualposition);
                 ps.println(lineaOUT);
                 lineaOUT = "time;";
@@ -1314,7 +1314,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             double x = 0;
             int VariableX = jComboBox_X.getSelectedIndex();
             int VariableY = jComboBox_Y.getSelectedIndex();
-            //aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+            //add a loop to catch the column or the rowX or the rowY
             if (VariableY < 0) {
                 VariableY = 0;
             }
@@ -1374,9 +1374,9 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 }
                 //write out lineaOUT
 
-            } else if (VariableX == 3)//tempo
+            } else if (VariableX == 3)//time
             {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(actualposition);
                 ps.println(lineaOUT);
 

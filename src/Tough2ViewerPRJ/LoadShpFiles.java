@@ -6,7 +6,7 @@
  /*
  * LoadShpFiles.java
  *
- * Created on 17-dic-2010, 16.32.30
+ * Created on 17-Dec-2010, 16.32.30
  */
 package Tough2ViewerPRJ;
 
@@ -413,7 +413,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                     distance[k][0] = ptG.distance(shape[k]);
                 }
                 sort(distance, totalshape);
-                //numero vicini=4
+                //number of neighbors=4
                 int vicini = Math.min(4, totalshape);
                 double z_temp = 0;
                 double z_weight = 0;
@@ -466,7 +466,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                     distance[k][0] = ptG.distance(shape[k]);
                 }
                 sort(distance, totalshape);
-                //numero vicini=4
+                //number of neighbors=4
                 int vicini = Math.min(4, totalshape);
                 double z_temp = 0;
                 double z_weight = 0;
@@ -518,7 +518,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                     distance[k][0] = ptG.distance(shape[k]);
                 }
                 sort(distance, totalshape);
-                //numero vicini=4
+                //number of neighbors=4
                 int vicini = Math.min(4, totalshape);
                 double z_temp = 0;
                 double z_weight = 0;
@@ -600,7 +600,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                             }
                         }
                     } else {
-                        //Errore: il numero di colonne non coincide!!!
+                        //Error: the number of columns does not match!!!
                         String error = "Number of column in header don't match column in the file";
                         JOptionPane.showMessageDialog(null, error);
                         readOk = false;
@@ -623,7 +623,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                 linea = disRast.readLine();
                 ymin = Float.parseFloat(linea.substring(9, linea.length()));
                 linea = disRast.readLine();
-                double cellsize = Double.parseDouble(linea.substring(8, linea.length()).replace(" ", ""));//WARNING:un solo valore????
+                double cellsize = Double.parseDouble(linea.substring(8, linea.length()).replace(" ", ""));//WARNING:only one value????
                 linea = disRast.readLine();
                 double NODATA_value = Double.parseDouble(linea.substring(12, linea.length()).replace(" ", ""));
                 xmax = xmin + (float) cellsize * (float) cols;
@@ -647,7 +647,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                             }
                         }
                     } else {
-                        //Errore: il numero di colonne non coincide!!!
+                        //Error: the number of columns does not match!!!
                         String error = "Number of column in header don't match column in the file";
                         JOptionPane.showMessageDialog(null, error);
                         readOk = false;
@@ -728,7 +728,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                             }
                         }
                     } else {
-                        //Errore: il numero di colonne non coincide!!!
+                        //Error: the number of columns does not match!!!
                         String error = "Number of column in header don't match column in the file";
                         JOptionPane.showMessageDialog(null, error);
                         readOk = false;
@@ -751,7 +751,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                 linea = disRast.readLine();
                 ymin = Float.parseFloat(linea.substring(9, linea.length()));
                 linea = disRast.readLine();
-                double cellsize = Double.parseDouble(linea.substring(8, linea.length()).replace(" ", ""));//WARNING:un solo valore????
+                double cellsize = Double.parseDouble(linea.substring(8, linea.length()).replace(" ", ""));//WARNING:only one value????
                 linea = disRast.readLine();
                 double NODATA_value = Double.parseDouble(linea.substring(12, linea.length()).replace(" ", ""));
                 xmax = xmin + (float) cellsize * (float) cols;
@@ -775,7 +775,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
                             }
                         }
                     } else {
-                        //Errore: il numero di colonne non coincide!!!
+                        //Error: the number of columns does not match!!!
                         String error = "Number of column in header don't match column in the file";
                         JOptionPane.showMessageDialog(null, error);
                         readOk = false;
@@ -1067,7 +1067,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
 //
 //        // Now display the map
 //        
-//        //JMapFrame.showMap(map);questo funzia ma chiude tutto on close
+//        JMapFrame.showMap(map);this works but closes everything on close
 //        
 //        JMapFrame test=new JMapFrame();
 //        test.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);

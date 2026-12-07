@@ -1,7 +1,7 @@
 /*
  * XYScatterPlotRegular.java
  *
- * Created on 13 luglio 2009, 12.45
+ * Created on 13 July 2009, 12.45
  */
 package Tough2ViewerPRJ;
 
@@ -59,7 +59,7 @@ public class XYScatterPlotVoronoiFlux extends javax.swing.JFrame {
         jComboBox_Y.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getFLOWName()));
         int nxyz = Tough2Viewer.dataobj.get_nxyz();
         UpdateMyIndex();
-        //caricare la tendina dei flussi...
+        //load the dropdown of the flows...
         String[] blockname = new String[nxyz];
         for (int i_b = 0; i_b < nxyz; i_b = i_b + 1) {
             blockname[i_b] = Tough2Viewer.dataobj.get_BlockName(i_b);
@@ -105,7 +105,7 @@ public class XYScatterPlotVoronoiFlux extends javax.swing.JFrame {
             int VariableX = jComboBox_X.getSelectedIndex();
             int time = jSlider1.getValue();
             int VariableY = jComboBox_Y.getSelectedIndex();
-//aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+//add a loop to catch the column or the rowX or the rowY
             if (VariableY < 0) {
                 VariableY = 0;
             }
@@ -558,7 +558,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             int VariableX = jComboBox_X.getSelectedIndex();
             int time = jSlider1.getValue();
             int VariableY = jComboBox_Y.getSelectedIndex();
-            //aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+            //add a loop to catch the column or the rowX or the rowY
 
             if (VariableY < 0) {
                 VariableY = 0;
@@ -617,7 +617,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 //write out lineaOUT
 
             } else if (VariableX == 1) {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(actualposition);
                 ps.println(lineaOUT);
 
@@ -691,7 +691,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             int VariableX = jComboBox_X.getSelectedIndex();
             int time = jSlider1.getValue();
             int VariableY = jComboBox_Y.getSelectedIndex();
-            //aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+            //add a loop to catch the column or the rowX or the rowY
 
             if (VariableY < 0) {
                 VariableY = 0;
@@ -737,7 +737,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 //write out lineaOUT
 
             } else if (VariableX == 1) {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(actualposition);
                 ps.println(lineaOUT);
                 lineaOUT = "time;";

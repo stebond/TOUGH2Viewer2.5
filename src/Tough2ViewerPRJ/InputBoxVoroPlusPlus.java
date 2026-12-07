@@ -520,7 +520,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 dis = new DataInputStream(bis);
                 while (dis.available() != 0) {
                     FilePathString = (String) dis.readLine();
-                    //era linea=...
+                    //was line=...
                 }
                 fis.close();
                 bis.close();
@@ -644,9 +644,9 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 int num_vertex = (Integer) singleBox.get(2);
                 int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                 for (int i = 0; i < number_of_faces; i++) {
-                    //COMPLETARE QUI
+                    //COMPLETE HERE
                     int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-                    //ora so quanti vertici ha questa faccia:
+                    //now I know how many vertices this face has:
                     int n_vertex_of_face = indexs.length;
                     lineaOUT = Integer.toString(n_vertex_of_face) + " ";
                     for (int j1 = 0; j1 < n_vertex_of_face; j1++) {
@@ -689,7 +689,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 int num_vertex = (Integer) singleBox.get(2);
                 int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                 for (int i1 = 0; i1 < number_of_faces; i1++) {
-                    //COMPLETARE QUI
+                    //COMPLETE HERE
                     int[] indexs = (int[]) singleBox.get(4 + num_vertex + i1);
                     total_indexes = total_indexes + indexs.length;
                 }
@@ -739,9 +739,9 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                     int num_vertex = (Integer) singleBox.get(2);
                     int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                     for (int i = 0; i < number_of_faces; i++) {
-                        //COMPLETARE QUI
+                        //COMPLETE HERE
                         int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-                        //ora so quanti vertici ha questa faccia:
+                        //now I know how many vertices this face has:
                         int n_vertex_of_face = indexs.length;
                         lineaOUT = Integer.toString(n_vertex_of_face) + " ";
                         for (int j1 = 0; j1 < n_vertex_of_face; j1++) {
@@ -845,7 +845,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                 face_offset++;
                 for (int i1 = 0; i1 < number_of_faces; i1++) {
-                    //COMPLETARE QUI
+                    //COMPLETE HERE
                     face_offset++;
                     int[] indexs = (int[]) singleBox.get(4 + num_vertex + i1);
                     total_indexes = total_indexes + indexs.length;
@@ -1092,9 +1092,9 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                     int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                     lineaOUT = "      " + Integer.toString(number_of_faces);
                     for (int i = 0; i < number_of_faces; i++) {
-                        //COMPLETARE QUI
+                        //COMPLETE HERE
                         int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-                        //ora so quanti vertici ha questa faccia:
+                        //now I know how many vertices this face has:
                         int n_vertex_of_face = indexs.length;
                         lineaOUT = lineaOUT + " " + Integer.toString(n_vertex_of_face) + " ";
                         for (int j1 = 0; j1 < n_vertex_of_face; j1++) {
@@ -1554,7 +1554,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 {
                     if (connection[j] == -2 || connection[j] == -7) {
 
-                        if (index1 > -1)//superfluo
+                        if (index1 > -1)//superfluous
                         {
                             Surphaces[index1] = AreaInterface[j];
                         }
@@ -1742,7 +1742,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
 
         ///////////////////////////////////////
         ArrayList BoxData = new ArrayList();
-        BoxData.add(parsedLine[0]);//ID//POS=0===COME STRINGA!!!
+        BoxData.add(parsedLine[0]);//ID//POS=0===AS A STRING!!!
         double[] x = new double[3];
         x[0] = Double.parseDouble(parsedLine[1]);//x
         x[1] = Double.parseDouble(parsedLine[2]);//y

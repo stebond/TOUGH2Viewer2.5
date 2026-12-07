@@ -158,7 +158,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
             int column = e.getColumn();
             TableModel model = (TableModel) e.getSource();
 
-            if (column == 2)//la colonna delle poly lines
+            if (column == 2)//the polylines column
             {
                 Object data = model.getValueAt(row, column);
                 String temp = data.toString();
@@ -170,7 +170,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
                     Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_shapes2();
                 }
             }
-            if (column == 3) {//colonna surfaces
+            if (column == 3) {//surfaces column
                 Object data = model.getValueAt(row, column);
                 String temp = data.toString();
                 boolean newvalue = Boolean.parseBoolean(temp);
@@ -243,7 +243,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         for (int vColIndex = 0; vColIndex < titoli.length; vColIndex++) {
             jTableMaterialType.getColumnModel().getColumn(vColIndex).setHeaderValue(titoli[vColIndex]);
         }
-        ///////////////////Riempire prima colonna
+        ///////////////////Fill first column
         ArrayList rocksnames = Tough2Viewer.dataobj.get_rocknames();
         int tipirocce = rocksnames.size();
         if (n_righe < tipirocce + 1) {
@@ -268,9 +268,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             jTableMaterialType.setValueAt(tiporoccia, vRowIndex, 0);
             jTableMaterialType.setValueAt(rock_visible[vRowIndex], vRowIndex, 2);
         }
-        /////////Riempire seconda colonna
+        /////////Fill second column
         coloracolonna1();
-        //////////Aggiungere terza colonna
+        //////////Add third column
     }
 
     public void AggiornaTabella2() {
@@ -291,7 +291,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         for (int vColIndex = 0; vColIndex < titoli.length; vColIndex++) {
             jTable1.getColumnModel().getColumn(vColIndex).setHeaderValue(titoli[vColIndex]);
         }
-        ///////////////////Riempire prima colonna
+        ///////////////////Fill first column
 
         int numerofile = ShapeFileName.length;
         if (n_righe < numerofile) {
@@ -1793,7 +1793,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         Tough2Viewer.dataobj.GetColorArray3f();
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
-            Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//questa e' nuova nuova21/12/11
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//this one is brand new 21/12/11
         }
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
@@ -2025,7 +2025,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         }
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
-            Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//questa e' nuova nuova21/12/11
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//this one is brand new 21/12/11
         }
     }//GEN-LAST:event_jCheckBox17ActionPerformed
 

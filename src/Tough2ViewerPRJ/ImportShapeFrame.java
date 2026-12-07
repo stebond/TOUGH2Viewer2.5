@@ -6,7 +6,7 @@
  /*
  * ImportShapeFrame.java
  *
- * Created on 28-lug-2011, 12.15.55
+ * Created on 28-Jul-2011, 12.15.55
  */
 package Tough2ViewerPRJ;
 
@@ -176,7 +176,7 @@ public class ImportShapeFrame extends javax.swing.JFrame {
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         // TODO add your handling code here:
-        //caricamento ultimi shape files...
+        //loading of the latest shape files...
         File file = new File(Tough2ViewerPRJ.AppFiles.path("shape.ini"));
         FileInputStream fis = null;
         BufferedInputStream bis = null;
@@ -189,7 +189,7 @@ public class ImportShapeFrame extends javax.swing.JFrame {
             dis = new DataInputStream(bis);
             while (dis.available() != 0) {
                 linea = (String) dis.readLine();
-                //fare qualcosa,
+                //do something,
             }
             fis.close();
             bis.close();
@@ -203,7 +203,7 @@ public class ImportShapeFrame extends javax.swing.JFrame {
             return;
 
         }
-        //da qui fare un ciclo per il caricamento e importazione in automatico degli shape files...
+        //from here make a loop for automatic loading and importing of the shape files...
 
     }//GEN-LAST:event_jButton1ActionPerformed
 
@@ -228,7 +228,7 @@ public class ImportShapeFrame extends javax.swing.JFrame {
         for (int vColIndex = 0; vColIndex < titoli.length; vColIndex++) {
             jTable3.getColumnModel().getColumn(vColIndex).setHeaderValue(titoli[vColIndex]);
         }
-        ///////////////////Riempire prima colonna
+        ///////////////////Fill first column
 
         int numerofile = ShapeFileName.length;
         if (n_righe < numerofile + 1) {

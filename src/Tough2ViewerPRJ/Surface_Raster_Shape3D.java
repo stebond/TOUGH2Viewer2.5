@@ -120,7 +120,7 @@ public class Surface_Raster_Shape3D extends Shape3D {
         mioGI.recomputeIndices();
         setGeometry(mioGI.getGeometryArray());
 
-//da qui c'e' la roba vecchia buona
+//from here on it is the good old stuff
 //        quad.setCoordinates(0, verts);
 //        Point3f [] pts = new Point3f[4];
 //	Vector3f normal = new Vector3f();

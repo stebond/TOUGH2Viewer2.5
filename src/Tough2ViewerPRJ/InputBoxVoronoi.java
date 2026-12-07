@@ -1,7 +1,7 @@
 /*
  * InputBoxRegular.java
  *
- * Created on 28 maggio 2009, 15.37
+ * Created on 28 May 2009, 15.37
  */
 package Tough2ViewerPRJ;
 
@@ -112,7 +112,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
 
     public void readINIFile() {
         ///////////////////////////////////////
-        ////lettura URL-primo giro guardo quante sono..///////////////////////
+        ////reading URL - first pass I look at how many there are..///////////////////////
         ///////////////////////////////////////
         File file = new File(Tough2ViewerPRJ.AppFiles.path("iTough2Viewer.ini"));
         boolean exists = (file).exists();
@@ -122,7 +122,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
             DataInputStream dis = null;
             String linea;
             int num_url = 0;
-            //mettere
+            //to be added
             try {
                 fis = new FileInputStream(file);
                 bis = new BufferedInputStream(fis);
@@ -189,7 +189,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
 
     public void readnxynzINIFile() {
         ///////////////////////////////////////
-        ////lettura URL-primo giro guardo quante sono..///////////////////////
+        ////reading URL - first pass I look at how many there are..///////////////////////
         ///////////////////////////////////////
         boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("nxynz.ini"))).exists();
         if (exists) {
@@ -239,7 +239,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
                 dis = new DataInputStream(bis);
                 while (dis.available() != 0) {
                     FilePathString = (String) dis.readLine();
-                    //era linea=...
+                    //was line=...
                 }
                 fis.close();
                 bis.close();
@@ -577,7 +577,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
             String FilePath = file.getAbsolutePath();
             jTextField2.setText(FilePath);
             Tough2Viewer.dataobj.set_SegmtFileName(FilePath);
-            //inizio to read file
+            //start to read file
             if (Tough2Viewer.dataobj.read_SEGMT_file()) {
                 jButton1.setEnabled(true);
                 jButtonCreateEmptyModel.setEnabled(true);
@@ -690,15 +690,15 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
                         Tough2Viewer.dataobj.set_InFileName(outfile[i].getAbsolutePath());
                     }
                     out.close();
-                }//fine fynally
-            }//fine try
+                }//end finally
+            }//end try
             catch (FileNotFoundException e) {
                 e.printStackTrace();
             } catch (IOException e) {
                 e.printStackTrace();
             }
 
-        }//fine ciclo
+        }//end loop
         File data_file = new File(jTextField1.getText());
 //iTough2Viewer.dataobj.readDataFile(data_file,true,this);
     }

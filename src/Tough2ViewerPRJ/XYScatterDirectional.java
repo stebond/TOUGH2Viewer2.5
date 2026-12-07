@@ -1,7 +1,7 @@
 /*
  * XYScatterPlotRegular.java
  *
- * Created on 13 luglio 2009, 12.45
+ * Created on 13 July 2009, 12.45
  */
 package Tough2ViewerPRJ;
 
@@ -129,7 +129,7 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
         } else {
             return false;
         }
-        //ordiniamo myindex in base alla distanza...(altrimenti l'esportazione segue un ordine random)
+        //let's sort myindex by distance...(otherwise the export follows a random order)
         int n_points = myindex[0].size();
         float temp_d_index[][] = new float[n_points][2];
 
@@ -180,7 +180,7 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
             String VariableName[] = Tough2Viewer.dataobj.getVariableName();
             String VariableNameUM[] = Tough2Viewer.dataobj.getVariablesUM();
             VariableYName = VariableName[VariableY] + " (" + VariableNameUM[VariableY] + ")";
-            int VariableX = 0;//poi vedremo
+            int VariableX = 0;//we will see later
             if (VariableX < 3) {
                 Title = "Time= " + Float.toString(Tough2Viewer.dataobj.get_Times(jSlider1.getValue())) + Tough2Viewer.dataobj.time_UM;
                 VariableXName = "distance (m)";
@@ -197,7 +197,7 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
 
                     xy[i][0] = x;
                     xy[i][1] = y_of_x;
-                    series.add(x, y_of_x);//attenzione potrebbe non essere ordinata per la distanza....
+                    series.add(x, y_of_x);//attention it might not be sorted by distance....
                 }
             }
 
@@ -226,9 +226,9 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
                         false);
 
             }
-            //unita' di misura formato scientifico...
+            //unit of measure in scientific format...
             XYPlot myPlot = chart.getXYPlot();
-            //aggiungere qui per ymin,ymax...
+            //add here for ymin,ymax...
             NumberAxis YAxis = (NumberAxis) myPlot.getRangeAxis();
             YAxis.setRange(variableMinMax[0], variableMinMax[1]);
             Tough2Viewer.dataobj.ScientificNotationAxis(myPlot);
@@ -816,7 +816,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             double x = 0;
             int VariableX = 0;//jComboBox_X.getSelectedIndex();
             int VariableY = jComboBox_Y.getSelectedIndex();
-            //aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+            //add a loop to catch the column or the rowX or the rowY
             if (VariableY < 0) {
                 VariableY = 0;
             }
@@ -897,7 +897,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             String Title = "XY Scatter Plot";
             int VariableX = 0;
             int VariableY = jComboBox_Y.getSelectedIndex();
-//aggingere ciclo per beccare la colonna o la rigaX o la rigaY
+//add a loop to catch the column or the rowX or the rowY
 
             if (VariableY < 0) {
                 VariableY = 0;
@@ -924,7 +924,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 ps.println(lineaOUT);
                 lineaOUT = "";
                 int n = xy.length;
-                //ordinare xy prima dell'output...
+                //sort xy before the output...
                 //
                 Tough2Viewer.dataobj.sort(xy, n);
                 for (int i = 0; i < n; i++) {
@@ -933,7 +933,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                     lineaOUT = "";
                 }
             } else if (VariableX == 3) {
-                //mancaintestazione sul file(spiegazionevariabili)
+                //header missing in the file (explanation of the variables)
                 lineaOUT = "Values for Block=" + Tough2Viewer.dataobj.get_BlockName(startposition);
                 ps.println(lineaOUT);
                 lineaOUT = "time;";

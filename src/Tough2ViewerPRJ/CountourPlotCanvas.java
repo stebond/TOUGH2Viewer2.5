@@ -69,7 +69,7 @@ class CountourPlotCanvas extends Canvas {
             for (int ii = 0; ii < nx - 1; ii = ii + 1) {
                 for (int ij = 0; ij < ny - 1; ij = ij + 1) {
 
-                    //cerca in orizzontale
+                    //search horizontally
                     if ((iso_value < data[ii][ij] & iso_value > data[ii][ij + 1]) || (iso_value < data[ii][ij + 1] & iso_value > data[ii][ij])) {
                         isopoints[il].add(getXYPoint(ii, ij, ii, ij + 1, iso_value));
                         points[il].add(ii);
@@ -77,7 +77,7 @@ class CountourPlotCanvas extends Canvas {
                         points[il].add(ii);
                         points[il].add(ij + 1);
                     }
-                    //cerca in verticale
+                    //search vertically
                     if ((iso_value < data[ii][ij] & iso_value > data[ii + 1][ij]) || (iso_value < data[ii + 1][ij] & iso_value > data[ii][ij])) {
                         isopoints[il].add(getXYPoint(ii + 1, ij, ii, ij, iso_value));
                         points[il].add(ii);
@@ -86,11 +86,11 @@ class CountourPlotCanvas extends Canvas {
                         points[il].add(ij);
                     }
 
-                }//ciclo ij
+                }//loop ij
 
-            }//ciclo ii
-        }//ciclo isopoints
-        //ora inizio a suddividere le diverse isopoints.....
+            }//loop ii
+        }//loop isopoints
+        //now I start splitting the different isopoints.....
 
     }
 

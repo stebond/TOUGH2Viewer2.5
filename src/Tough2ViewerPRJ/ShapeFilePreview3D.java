@@ -121,7 +121,7 @@ public class ShapeFilePreview3D extends javax.swing.JFrame {
 
         // Create a simple shape leaf node, add it to the scene graph.
         //objTrans.addChild(new ColorCube(0.1));
-        //qui aggiungo la mia shape.........
+        //here I add my shape.........
         float x_min =(float) Tough2Viewer.dataobj.get_xmin();
         float y_min =(float) Tough2Viewer.dataobj.get_ymin();
         float z_min =(float) Tough2Viewer.dataobj.get_zmin();

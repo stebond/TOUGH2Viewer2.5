@@ -117,7 +117,7 @@ public class HistTestData extends HistData {
     }
 
     private double makeinterpolation3D(float xo, float yo, float zo, int n_neighbord) {
-        //per ora questa semplice interpolazione prende i primi n punti vicini e poi ...stima
+        //for now this simple interpolation takes the first n neighboring points and then ...estimates
 
         double zstimato = 0;
 

@@ -1245,7 +1245,7 @@ public class ImportWellPath extends javax.swing.JDialog {
                 dis = new DataInputStream(bis);
                 while (dis.available() != 0) {
                     FilePathString = (String) dis.readLine();
-                    //era linea=...
+                    //was line=...
                 }
                 fis.close();
                 bis.close();
@@ -1646,11 +1646,11 @@ public class ImportWellPath extends javax.swing.JDialog {
                     double c1 = r * Math.cos((double)j / (double)nsector * Math.PI * 2.0);
                     double c2 = r * Math.sin((double)j / (double)nsector *  Math.PI * 2.0);
                     double c3 = 0.0;
-                    //'coordinate rispetto sistema rif. xyz con origine in centro circonferena (rotazione)
+                    //'coordinates with respect to the xyz reference system with origin at the center of the circle (rotation)
                     double e1 = (Math.cos(fi) * Math.cos(csi) - Math.cos(tetha) * Math.sin(fi) * Math.sin(csi)) * c1 + (Math.cos(fi) * Math.sin(csi) + Math.cos(tetha) * Math.sin(fi) * Math.cos(csi)) * c2 + (Math.sin(tetha) * Math.sin(fi)) * c3;
                     double e2 = -(Math.sin(fi) * Math.cos(csi) + Math.cos(tetha) * Math.cos(fi) * Math.sin(csi)) * c1 - (Math.sin(fi) * Math.sin(csi) - Math.cos(tetha) * Math.cos(fi) * Math.cos(csi)) * c2 + (Math.sin(tetha) * Math.cos(fi)) * c3;
                     double e3 = (Math.sin(tetha) * Math.sin(csi)) * c1 - (Math.sin(tetha) * Math.cos(csi)) * c2 + Math.cos(tetha) * c3;
-                    //'traslazione
+                    //'translation
                     double x = ArrayPointsEstimated[i][0] + e1;
                     double y = ArrayPointsEstimated[i][1] + e2;
                     double z = ArrayPointsEstimated[i][2] + e3;
@@ -1740,7 +1740,7 @@ public class ImportWellPath extends javax.swing.JDialog {
                         double dist=dist(xp,yp,zp,xi,yi,zi);
                         if(dist<rmin)
                         {
-                            ///point skipù;
+                            ///point skipped;
                             to_add=false;
                             break;
                         }

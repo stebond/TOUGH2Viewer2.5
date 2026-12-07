@@ -129,7 +129,7 @@ public class IsoSurface3D {
         domain_set = new Linear3DSet(domain_tuple, xmin, xmax, NROWS,
                 ymin, ymax, NCOLS,
                 zmin, zmax, NLEVS);
-        float[][] set_samples = domain_set.getSamples(true);//QUESTA SERviva nell?
+        float[][] set_samples = domain_set.getSamples(true);//THIS WAS USED IN THE ?
         int index = 0;
         for (int l = 0; l < NLEVS; l++) {
             for (int c = 0; c < NCOLS; c++) {
@@ -198,7 +198,7 @@ public class IsoSurface3D {
         myrange[0] = min;
         myrange[1] = max;
         rgbIsoMap.setRange(min, max);
-        //qui forzo o min e i max..chissa' se funzia
+        //here I force either the min or the max..who knows if it works
 
         contWid = new ContourWidget(rgbIsoMap);
 

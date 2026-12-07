@@ -184,7 +184,7 @@ public class MeshGenerator3D_1 extends javax.swing.JFrame {
         BoundingBoxBranchGroup.addChild(BoxTrans);
         objTrans.addChild(BoundingBoxBranchGroup);
         //objTrans.addChild(new ColorCube(0.1));
-        //qui aggiungo la mia shape.........
+        //here I add my shape.........
         posSwitchBox = new Switch(Switch.CHILD_MASK);  //
         posSwitchBox.setCapability(Switch.ALLOW_SWITCH_READ);
         posSwitchBox.setCapability(Switch.ALLOW_SWITCH_WRITE);
@@ -246,7 +246,7 @@ public class MeshGenerator3D_1 extends javax.swing.JFrame {
         Color3f lColor1 = new Color3f(0.9f, 0.9f, 0.9f);
         Color3f lColor2 = new Color3f(0.7f, 0.7f, 0.7f);
         
-        Vector3f lDir1  = new Vector3f(-2.0f, -1.0f, -1.0f);//era -1,-1,-1
+        Vector3f lDir1  = new Vector3f(-2.0f, -1.0f, -1.0f);//was -1,-1,-1
         Vector3f lDir2  = new Vector3f(0.0f, 0.0f, -1.0f);
         
         

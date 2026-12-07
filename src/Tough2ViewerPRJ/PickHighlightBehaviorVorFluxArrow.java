@@ -90,7 +90,7 @@ public class PickHighlightBehaviorVorFluxArrow extends PickMouseBehavior {
         pickCanvas.setShapeLocation(xpos, ypos);
         pickResult = pickCanvas.pickClosest();
 
-        //forse ci siamo?????
+        //maybe we got it?????
         sceneGraphPath = mybranchgroup.pickAllSorted(mypickshape);
         if (sceneGraphPath != null) {
             for (int j = 0; j < sceneGraphPath.length; j++) {
@@ -113,7 +113,7 @@ public class PickHighlightBehaviorVorFluxArrow extends PickMouseBehavior {
 
 //                                    positions.set(pos, Positions.HUMAN);
 //                                    canvas2D.repaint();
-//qui faccio il caso di rendere trasparenti i cubi con la z superiore al cubo cliccato...
+//here I handle the case of making transparent the cubes with z above the clicked cube...
                                 break;
                             }
                         } catch (CapabilityNotSetException e) {
@@ -145,7 +145,7 @@ public class PickHighlightBehaviorVorFluxArrow extends PickMouseBehavior {
                         }
 //                                    positions.set(pos, Positions.HUMAN);
 //                                    canvas2D.repaint();
-//qui faccio il caso di rendere trasparenti i cubi con la z superiore al cubo cliccato...
+//here I handle the case of making transparent the cubes with z above the clicked cube...
 
                     }
                 } catch (CapabilityNotSetException e) {

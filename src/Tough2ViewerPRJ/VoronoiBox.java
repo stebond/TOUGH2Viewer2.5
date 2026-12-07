@@ -78,7 +78,7 @@ public class VoronoiBox extends Shape3D {
             vertsLateral[1 + i * 4] = new Point3d(vertices[i][0], vertices[i][1], zmin);
             vertsLateral[2 + i * 4] = new Point3d(vertices[i + 1][0], vertices[i + 1][1], zmin);
             vertsLateral[3 + i * 4] = new Point3d(vertices[i + 1][0], vertices[i + 1][1], zmax);
-            //ora calcolo le normali
+            //now I compute the normals
             Vector3f v1 = new Vector3f();
             v1.setX((float) (vertices[i + 1][0] - vertices[i][0]));
             v1.setY((float) (vertices[i + 1][1] - vertices[i][1]));
@@ -96,12 +96,12 @@ public class VoronoiBox extends Shape3D {
             }
 
         }
-        //ultima faccia
+        //last face
         vertsLateral[4 * numvertex - 4] = new Point3d(vertices[numvertex - 1][0], vertices[numvertex - 1][1], zmax);
         vertsLateral[4 * numvertex - 3] = new Point3d(vertices[numvertex - 1][0], vertices[numvertex - 1][1], zmin);
         vertsLateral[4 * numvertex - 2] = new Point3d(vertices[0][0], vertices[0][1], zmin);
         vertsLateral[4 * numvertex - 1] = new Point3d(vertices[0][0], vertices[0][1], zmax);
-        ///Ultima normale
+        ///Last normal
         Vector3f v1 = new Vector3f();
         v1.setX((float) (vertices[numvertex - 1][0] - vertices[0][0]));
         v1.setY((float) (vertices[numvertex - 1][1] - vertices[0][1]));
@@ -118,14 +118,14 @@ public class VoronoiBox extends Shape3D {
             normLateral[4 * numvertex - i1 - 1] = new Vector3f(normal.x, normal.y, normal.z);
         }
 
-        //box.setCoordinates(0, vertsLateral);questo era l'originale
-        //ora ritrasformo tutto in un unico vettore fi coordinate xyz da cacciar dentro
+        //box.setCoordinates(0, vertsLateral);this was the original
+        //now I transform everything back into a single vector of xyz coordinates to be put in
         box.setCoordinates(0, vertsLateral);
         box.setNormals(0, normLateral);
         box.setCapability(QuadArray.ALLOW_COORDINATE_READ);
         box.setCapability(QuadArray.ALLOW_COORDINATE_WRITE);
         setGeometry(box);
-        // da qui con i triangoli...
+        // from here on with the triangles...
 //        upperface
         for (int i = 0; i < numvertex; i++) {
             vertsTriangleUP[i] = new Point3d(vertices[i][0], vertices[i][1], zmax);
@@ -158,7 +158,7 @@ public class VoronoiBox extends Shape3D {
      */
     public void ExpandZ(double Zfactor) {
 
-        //vecchio
+        //old
 //        Point3d[] vertsLateral=new Point3d[num_vertex*4];
 //        Point3d[] mypoint=new Point3d[4];
 //
@@ -169,7 +169,7 @@ public class VoronoiBox extends Shape3D {
 //              vertsLateral[i]=mypoint2;
 //
 //        }
-        ///nuovo
+        ///new
         for (int i = 0; i < vertsLateral.length; i++) {
             vertsLateral[i].z = vertsLateral[i].z * Zfactor;
         }
@@ -182,7 +182,7 @@ public class VoronoiBox extends Shape3D {
         box.setCoordinates(0, vertsLateral);
         myboxUP.setCoordinates(0, vertsTriangleUP);
         myboxDOWN.setCoordinates(0, vertsTriangleDOWN);
-        /* questo non va
+        /* this does not work
         box.getCoordinates(0, vertsLateral);
         for(int i=0;i<num_vertex*4;i++){
             vertsLateral[i].z=vertsLateral[i].z*Zfactor;

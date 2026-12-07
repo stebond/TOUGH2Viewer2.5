@@ -40,7 +40,7 @@ public class SGSIM {
 //
 //
 //-----------------------------------------------------------------------
-    // Costanti che controllano il dimensionamento statico per SGSIM
+    // Constants controlling the static sizing for SGSIM
     int MAXX = 150;
     int MAXY = 150;
     int MAXZ = 150;
@@ -55,7 +55,7 @@ public class SGSIM {
     int MAXSAM = 48;
     int MAXNST = 4;
 
-    // Parametri fissi
+    // Fixed parameters
     int MAXKR1 = MAXNOD + MAXSAM + 1;
     int MAXKR2 = MAXKR1 * MAXKR1;
     int MAXROT = MAXNST + 1;
@@ -67,12 +67,12 @@ public class SGSIM {
     double EPSLON = 1.0e-20;
     double VERSION = 2.000;
 
-    // Parametri ACORN
+    // ACORN parameters
     int KORDEI = 12;
     int MAXOP1 = KORDEI + 1;
     int MAXINT = (int) Math.pow(2, 30);
 
-    // Variabili globali (equivalenti ai COMMON blocks in Fortran)
+    // Global variables (equivalent to the COMMON blocks in Fortran)
     int[] ixv = new int[MAXOP1]; // /iaco/
     int nx, ny, nz, itrans, ntr, idbg, llvm, icollvm, nvaril, ktype;
     double colocorr;
@@ -131,7 +131,7 @@ public class SGSIM {
     double[] vra = new double[MAXKR1];
     double cbb;
 
-    // Variabili dichiarate nel main
+    // Variables declared in main
     double[] tmp = new double[MXYZ];
     double[] order = new double[MXYZ];
     int[] nisb = new int[MAXSB];
@@ -989,10 +989,10 @@ public class SGSIM {
         }
     }
     
-   // ... (Dichiarazioni di variabili come nella risposta precedente) ...
+   // ... (Variable declarations as in the previous answer) ...
 
     public void SGSIM_RUN() {
-        // ... (Costruttore come nella risposta precedente) ...
+        // ... (Constructor as in the previous answer) ...
     int ix,iy,iz;
     double xx,yy,zz,xp,yp,zp;
     
@@ -1192,7 +1192,7 @@ public class SGSIM {
                 }
                 
                 srchnd(ix, iy, iz); 
-                //SISTEMARE QUA:
+                //FIX HERE:
                 if(ktype==2) {
                         gmean = lvm[index];
                 }
@@ -2353,7 +2353,7 @@ private double gcum(double x) {
     }
     
     
-   // ... (altre variabili e costanti come nella risposta precedente)
+   // ... (other variables and constants as in the previous answer)
 
     public void ksol(int nright, int neq, int nsb, double[] a, double[] r, double[] s, int[] ising) {
         //-----------------------------------------------------------------------

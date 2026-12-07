@@ -6,7 +6,7 @@
  /*
  * IsoSurfaceControlFrame.java
  *
- * Created on 27-dic-2011, 14.23.38
+ * Created on 27-Dec-2011, 14.23.38
  */
 package Tough2ViewerPRJ;
 

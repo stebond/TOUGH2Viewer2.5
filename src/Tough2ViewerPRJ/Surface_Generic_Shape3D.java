@@ -114,13 +114,13 @@ public class Surface_Generic_Shape3D extends Shape3D {
 
             //triangle3D.setNormal(0,normal);
             triangle3D.setNormals(0, normTriangle);
-            //tentativeù
+            //attempt
 
             addGeometry(triangle3D);
 
         }
 
-        //Inizializazzione normali
+        //Initialization of normals
 //        for(int i=0;i<n_vertex_of_ply;i++)
 //        {
 //            //norm_faces[i]=new Vector3f((float)v[0],(float)v[1],(float)v[2]);
@@ -254,7 +254,7 @@ public class Surface_Generic_Shape3D extends Shape3D {
         mioGI.recomputeIndices();
         setGeometry(mioGI.getGeometryArray());
 
-//da qui c'e' la roba vecchia buona
+//from here on it is the good old stuff
 //        quad.setCoordinates(0, verts);
 //        Point3f [] pts = new Point3f[4];
 //	Vector3f normal = new Vector3f();

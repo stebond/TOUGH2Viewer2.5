@@ -126,14 +126,14 @@ private void read2DVariabilityModelFromFile() {
         double nugget = Double.parseDouble(headerParts[0]);
         int n_nested = Integer.parseInt(headerParts[1]);
 
-        // Modello della tabella
+        // Table model
         DefaultTableModel model = (DefaultTableModel) jTableVariogramModel.getModel();
-        model.setRowCount(0); // Pulisce la tabella
+        model.setRowCount(0); // Clears the table
 
-        // Aggiunge la riga del Nugget
+        // Adds the Nugget row
         model.addRow(new Object[] { "Nugget", nugget, null, null, null });
 
-        // Legge le righe dei modelli nested
+        // Reads the rows of the nested models
         for (int i = 0; i < n_nested; i++) {
             line = reader.readLine();
             if (line == null) break;
@@ -154,7 +154,7 @@ private void read2DVariabilityModelFromFile() {
 
         reader.close();
     } catch (Exception e) {
-        e.printStackTrace(); // Per debug
+        e.printStackTrace(); // For debugging
     }
 }
     private void write2DVariabilityModelToFile()
@@ -232,19 +232,19 @@ private void read2DVariabilityModelFromFile() {
     try {
         BufferedReader reader = new BufferedReader(new FileReader(filename));
 
-        // Riga 1: xmin ymin zmin
+        // Row 1: xmin ymin zmin
         String[] line1 = reader.readLine().trim().split("\\s+");
         double xmin = Double.parseDouble(line1[0]);
         double ymin = Double.parseDouble(line1[1]);
         double zmin = Double.parseDouble(line1[2]);
 
-        // Riga 2: dx dy dz
+        // Row 2: dx dy dz
         String[] line2 = reader.readLine().trim().split("\\s+");
         double dx = Double.parseDouble(line2[0]);
         double dy = Double.parseDouble(line2[1]);
         double dz = Double.parseDouble(line2[2]);
 
-        // Riga 3: nx ny nz
+        // Row 3: nx ny nz
         String[] line3 = reader.readLine().trim().split("\\s+");
         int nx = Integer.parseInt(line3[0]);
         int ny = Integer.parseInt(line3[1]);
@@ -252,7 +252,7 @@ private void read2DVariabilityModelFromFile() {
 
         reader.close();
 
-        // Assegna i valori ai campi di testo
+        // Assigns the values to the text fields
         jTextField1.setText(String.valueOf(xmin));
         jTextField2.setText(String.valueOf(ymin));
         jTextField15.setText(String.valueOf(zmin));
@@ -264,7 +264,7 @@ private void read2DVariabilityModelFromFile() {
         jTextField17.setText(String.valueOf(nz));
 
     } catch (Exception e) {
-        e.printStackTrace(); // utile per il debug
+        e.printStackTrace(); // useful for debugging
     }
 }
     private void Update_and_WriteParameterDataToFIle()
@@ -5227,7 +5227,7 @@ private void read2DVariabilityModelFromFile() {
             );
             if (choice == 0) {
                 // User clicked "Continue"
-                System.out.println("Continuing execution…");
+                System.out.println("Continuing execution\u2026");
                 // TODO: proceed with your logic
             } else if (choice == 1) {
                 // User clicked "Stop"
@@ -5344,10 +5344,10 @@ private void read2DVariabilityModelFromFile() {
         
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
-        // Imposta il filtro per i file .par, .txt e tutti i file
+        // Sets the filter for .par and .txt files and all files
         FileNameExtensionFilter filter = new FileNameExtensionFilter("Parameter files (*.par, *.txt)", "par", "txt");
         fileChooser.setFileFilter(filter);
-        fileChooser.setAcceptAllFileFilterUsed(true); // permette anche *.*
+        fileChooser.setAcceptAllFileFilterUsed(true); // also allows *.*
 
         fileChooser.setDialogTitle("Select a parameter file");
 
@@ -5371,10 +5371,10 @@ private void read2DVariabilityModelFromFile() {
     private void jButton26ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton26ActionPerformed
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setCurrentDirectory(new java.io.File(TBSiMWorkingFolder));
-        // Imposta il filtro per i file .par, .txt e tutti i file
+        // Sets the filter for .par and .txt files and all files
         FileNameExtensionFilter filter = new FileNameExtensionFilter("Parameter files (*.par, *.txt)", "par", "txt");
         fileChooser.setFileFilter(filter);
-        fileChooser.setAcceptAllFileFilterUsed(true); // permette anche *.*
+        fileChooser.setAcceptAllFileFilterUsed(true); // also allows *.*
 
         fileChooser.setDialogTitle("Select a parameter file");
 
@@ -5687,10 +5687,10 @@ private void read2DVariabilityModelFromFile() {
         return converted_array;
     }
     private double erf(double x) {
-        // salva il segno
+        // save the sign
         double sign = Math.signum(x);
         x = Math.abs(x);
-        // coefficienti
+        // coefficients
         double a1 = 0.254829592;
         double a2 = -0.284496736;
         double a3 = 1.421413741;
@@ -6167,9 +6167,9 @@ private void read2DVariabilityModelFromFile() {
     DefaultListModel<String> model_original = (DefaultListModel<String>) jList5.getModel();
     DefaultListModel<String> model_converted = (DefaultListModel<String>) jList6.getModel();
     DefaultTableModel model_jtable = (DefaultTableModel) jTable3.getModel();
-// Ferma eventuale editing
+// Stop any ongoing editing
     if (jTable3.isEditing()) jTable3.getCellEditor().stopCellEditing();
-// Imposta il numero di righe richiesto
+// Set the required number of rows
     int number_of_table_rows=Math.max(model_original.size(), model_converted.size());
     model_jtable.setRowCount(number_of_table_rows);
     for (int i_jlist = 0; i_jlist < model_original.size(); i_jlist++) {

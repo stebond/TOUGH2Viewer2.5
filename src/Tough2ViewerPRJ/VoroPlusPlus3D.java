@@ -131,7 +131,7 @@ public class VoroPlusPlus3D extends javax.swing.JFrame {
         BoxTrans.addChild(new ColorCube(0.1));
         objTrans.addChild(BoxTrans);
         //objTrans.addChild(new ColorCube(0.1));
-        //qui aggiungo la mia shape.........
+        //here I add my shape.........
         posSwitchBox = new Switch(Switch.CHILD_MASK);  //
         posSwitchBox.setCapability(Switch.ALLOW_SWITCH_READ);
         posSwitchBox.setCapability(Switch.ALLOW_SWITCH_WRITE);
@@ -183,7 +183,7 @@ public class VoroPlusPlus3D extends javax.swing.JFrame {
             myVorPlusPlusBox.setAppearance(appMyBox);
             ID id = new ID(i);
             myVorPlusPlusBox.setUserData(id);
-            posMaskBox.set(i);//per ora tutti visibili
+            posMaskBox.set(i);//all visible for now
             posSwitchBox.addChild(myVorPlusPlusBox);//13-05-03
             //objTrans.addChild(myVorPlusPlusBox);
         }
@@ -215,7 +215,7 @@ public class VoroPlusPlus3D extends javax.swing.JFrame {
         Color3f lColor1 = new Color3f(0.9f, 0.9f, 0.9f);
         Color3f lColor2 = new Color3f(0.7f, 0.7f, 0.7f);
 
-        Vector3f lDir1 = new Vector3f(-2.0f, -1.0f, -1.0f);//era -1,-1,-1
+        Vector3f lDir1 = new Vector3f(-2.0f, -1.0f, -1.0f);//was -1,-1,-1
         Vector3f lDir2 = new Vector3f(0.0f, 0.0f, -1.0f);
 
         lgt1 = new DirectionalLight(lColor1, lDir1);
@@ -285,7 +285,7 @@ public class VoroPlusPlus3D extends javax.swing.JFrame {
         int number_of_box = Tough2Viewer.dataobj.VoroPPData.size();
         for (int i_b = 0; i_b < number_of_box; i_b++) {
 
-            //per ora lo prendo di qui, anche se potre prenderlo da dataobj...
+            //for now I take it from here, although it could be taken from dataobj...
             ArrayList singleBox = (ArrayList) Tough2Viewer.dataobj.VoroPPData.get(i_b);
             double[] centerD = (double[]) singleBox.get(1);//POS=1
             double Xo = centerD[0];
@@ -604,7 +604,7 @@ public class VoroPlusPlus3D extends javax.swing.JFrame {
         FinalPointView[4] = new Vector3f(0.0f, 2.47f + (float) ymax, 0.0f);//back
         FinalPointView[5] = new Vector3f(0.0f, 0.0f, -2.47f + (float) zmin);//Bottom
         FinalPointView[6] = new Vector3f(2.47f + (float) xmax, -2.47f + (float) ymin, 2.47f + (float) zmax);//Bottom
-        t3dInitial.get(InitialPointView);//iniziale
+        t3dInitial.get(InitialPointView);//initial
         Matrix3f m3d = new Matrix3f();
         t3dInitial.get(m3d);
         Matrix3f m3dtest[] = new Matrix3f[7];

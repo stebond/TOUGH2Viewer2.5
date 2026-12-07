@@ -68,8 +68,8 @@ public class VoronoiPlusPlusBox extends Shape3D {
         Vector3f[] norm_faces = new Vector3f[number_of_faces];
         for (int i = 0; i < number_of_faces; i++) {
             double[] v = (double[]) BoxData.get(4 + num_vertex + number_of_faces + i);
-            //Gli cambio di segno perche' altrimenti vedo il dentro della scatola..
-            //2. ma non e' questo mannaggia. Soluzione:era l'ordinamento dei vertici.
+            //I change their sign because otherwise I see the inside of the box..
+            //2. but it is not this one, damn. Solution: it was the ordering of the vertices.
 //            for(int k=0;k<3;k++)
 //            {
 //                v[k]=-v[k];
@@ -79,13 +79,13 @@ public class VoronoiPlusPlusBox extends Shape3D {
 
         for (int i = 0; i < number_of_faces; i++) {
             int[] indexs = (int[]) BoxData.get(4 + num_vertex + i);
-            //ora so quanti vertici ha questa faccia:
+            //now I know how many vertices this face has:
             int n_vertex_of_face = indexs.length;
             Point3d[] vertex3d = new Point3d[n_vertex_of_face];
             for (int j = 0; j < n_vertex_of_face; j++) {
                 vertex3d[j] = new Point3d(vertex[indexs[j]].x * riduzione * contrazione, vertex[indexs[j]].y * riduzione * contrazione, vertex[indexs[j]].z * riduzione * contrazione);
             }
-            //ora devo ordinarli. Faccio così: creo un vettore fra il primo e il secondo, fra il primo e il terzo etc
+            //now I have to sort them. I do it like this: I create a vector between the first and the second, between the first and the third etc
             Vector3d[] V_ij = new Vector3d[n_vertex_of_face - 1];
             for (int j = 0; j < n_vertex_of_face - 1; j++) {
                 V_ij[j] = new Vector3d(vertex3d[j + 1].x - vertex3d[0].x, vertex3d[j + 1].y - vertex3d[0].y, vertex3d[j + 1].z - vertex3d[0].z);
@@ -119,7 +119,7 @@ public class VoronoiPlusPlusBox extends Shape3D {
                     vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x + center.x + xminV, vertex3d[ind_ver_ord[j]].y + center.y + yminV, vertex3d[ind_ver_ord[j]].z + center.z + zminV);
                 } else {
                     //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+center.x,vertex3d[ind_ver_ord[j]].y+center.y,vertex3d[ind_ver_ord[j]].z+center.z);
-                    //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+xminV,vertex3d[ind_ver_ord[j]].y+yminV,vertex3d[ind_ver_ord[j]].z+zminV);//buono ma shiftato
+                    //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+xminV,vertex3d[ind_ver_ord[j]].y+yminV,vertex3d[ind_ver_ord[j]].z+zminV);//good but it shiftsto
                     vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x, vertex3d[ind_ver_ord[j]].y, vertex3d[ind_ver_ord[j]].z);
                 }
                 normTriangle[j] = norm_faces[i];

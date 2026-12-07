@@ -278,7 +278,7 @@ public class Tough2DataSGT {
     public Tough2DataSGT(int dir, Range2D range1, Range2D range2,
             int type, float amp, float off, float per, int nxx, int nyy, int nzz, float xyz, int n_neighbors) {
 
-        //passa di qui//
+        //goes through here//
         SimpleGrid sg;
         SGTMetaData xMeta;
         SGTMetaData yMeta;
@@ -543,7 +543,7 @@ public class Tough2DataSGT {
     private double[] getValues(double[] axis1, int num1, double[] axis2, int num2,
             int type, int dir, float amp, float off, float per, float xyz) {
 
-        //poi passa di qua//
+        //then goes through here//
         if (dir == XY_GRID) {
             createDataXY(num1, num2, xyz);
         }

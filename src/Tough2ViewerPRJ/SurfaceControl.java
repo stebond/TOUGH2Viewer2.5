@@ -6,7 +6,7 @@
  /*
  * SurfaceControl.java
  *
- * Created on 2-gen-2011, 20.52.48
+ * Created on 2-Jan-2011, 20.52.48
  */
 package Tough2ViewerPRJ;
 
@@ -481,7 +481,7 @@ public class SurfaceControl extends javax.swing.JFrame {
     }
 
     private void update_color(int index) {
-        //qui ci vuole qualcosa che repaint i bottoni del  colore in base all'elemento selezioanto..'
+        //something is needed here that repaints the buttons with the color of the selected element..'
         Appearance myApp = Tough2Viewer.tough2viewerGUI.VoronoiModel3D.get_color_surface(index);
         Material c1 = myApp.getMaterial();
         //Color3f test=new Color3f();

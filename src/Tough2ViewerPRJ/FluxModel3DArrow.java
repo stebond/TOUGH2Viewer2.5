@@ -236,7 +236,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
             float xi = (float)Tough2Viewer.dataobj.get_Xo(i_b);
             float yi = (float)Tough2Viewer.dataobj.get_Yo(i_b);
             float zi =(float) Tough2Viewer.dataobj.get_Zo(i_b);
-            //ricerca punti con ugual x,y
+            //search for points with the same x,y
             if (xi == xo1) {
                 if (yi == yo1) {
                     myindexZ.add(i_b);
@@ -334,7 +334,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
             BoxTransGrp[i_b].addChild(ArrowShape[i_b]);
             posSwitch.addChild(BoxTransGrp[i_b]);
             posMask.set(i_b);
-            //////////////////modifiche 21/07/10
+            //////////////////changes 21/07/10
             if (module > 0) {
                 posMask.set(i_b);
             } else {
@@ -344,7 +344,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         }
 
         /////////////////////////////////////////////////
-        // FINE CICLO INSERIMENTO Vettori ///////////////
+        // END OF VECTORS INSERTION LOOP ///////////////
         /////////////////////////////////////////////////
         // Set the positions mask
         posSwitch.setChildMask(posMask);
@@ -352,7 +352,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         group = new Group();
         group.addChild(posSwitch);
         objTrans.addChild(group);
-//        aggiungo griglia
+//        adding grid
 //        grids3dbox = new Grids3DBox( xmin, xmax, ymin,ymax, zmin, zmax,2,2,nz+2);
 //
 //        objTrans.addChild(grids3dbox);
@@ -524,7 +524,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
             x = 0;
             y = 0;
             z = 0;
-            //correggere qui i_b
+            //fix i_b here
             x = (float)(Tough2Viewer.dataobj.get_Xo(i_b) - Tough2Viewer.dataobj.get_xmin()) * riduzione + xmin;
             y = (float)(Tough2Viewer.dataobj.get_Yo(i_b) - Tough2Viewer.dataobj.get_ymin()) * riduzione + ymin;
             z = (float)(Tough2Viewer.dataobj.get_Zo(i_b) - Tough2Viewer.dataobj.get_zmin()) * riduzione + zmin;
@@ -870,7 +870,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         FinalPointView[3] = new Vector3f(2.47f, 0.0f, 0.0f);//rigt
         FinalPointView[4] = new Vector3f(0.0f, 2.47f, 0.0f);//back
         FinalPointView[5] = new Vector3f(0.0f, 0.0f, -2.47f);//Bottom
-        t3dInitial.get(InitialPointView);//iniziale
+        t3dInitial.get(InitialPointView);//initial
         Matrix3f m3d = new Matrix3f();
         t3dInitial.get(m3d);
 

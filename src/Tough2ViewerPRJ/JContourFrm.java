@@ -6,7 +6,7 @@
  /*
  * JGridFrm.java
  *
- * Created on 27-mag-2010, 9.41.01
+ * Created on 27-May-2010, 9.41.01
  */
 package Tough2ViewerPRJ;
 
@@ -50,7 +50,7 @@ import javax.swing.RepaintManager;
  */
 public class JContourFrm extends javax.swing.JFrame {
 
-    JPlotLayout rpl_;//qui c'era 'static' davanti e c'era JplotLayout2
+    JPlotLayout rpl_;//here there was 'static' in front and there was JplotLayout2
     private GridAttribute gridAttr_;
     PageFormat pageFormat = PrinterJob.getPrinterJob().defaultPage();
     private boolean initcompleted = false;
@@ -566,7 +566,7 @@ public class JContourFrm extends javax.swing.JFrame {
          */
         SGTData newData;
         Tough2DataSGT td = null;
-        JPlotLayout rpl;//qui era JPlotLayout2...che era modificato da me
+        JPlotLayout rpl;//here it was JPlotLayout2...which was modified by me
         ContourLevels clevels;
         /*
     * Take the data from tough2-data

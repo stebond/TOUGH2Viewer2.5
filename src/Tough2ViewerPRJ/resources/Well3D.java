@@ -19,7 +19,7 @@ public class Well3D extends Shape3D {
         
         app.setColoringAttributes(ca[0]);
         setAppearance(app);
-        //CORPO;ci vogliono 6 punti per ogni linea
+        //BODY;6 points are needed for each line
         int dimension=6*(myPoint.length-1);
         line1 = new LineArray(dimension,LineArray.COORDINATES);
         line1.setCapability(GeometryArray.ALLOW_VERTEX_ATTR_READ);

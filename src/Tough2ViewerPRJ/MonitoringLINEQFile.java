@@ -3195,17 +3195,17 @@ private void update_chart_FStatus()
             {
                 LINEQ_File[i]=new File((String)SimulationPaths.get(i)+"\\LINEQ");
                 LINEQ_array_file[i]=read_file(LINEQ_File[i]);
-                COFT_File[i]=new File((String)SimulationPaths.get(i)+"\\COFT");//MODIFCAR EIN ARRAY!!!
+                COFT_File[i]=new File((String)SimulationPaths.get(i)+"\\COFT");//MODIFY IN ARRAY!!!
                 COFT_array_file[i]=read_file(COFT_File[i]);
-                FOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\FOFT");//MODIFCAR EIN ARRAY!!!
+                FOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\FOFT");//MODIFY IN ARRAY!!!
                 FOFT_array_file[i]=read_file(FOFT_File[i]);
-                GOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\GOFT");//MODIFCAR EIN ARRAY!!!
+                GOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\GOFT");//MODIFY IN ARRAY!!!
                 GOFT_array_file[i]=read_file(GOFT_File[i]);
                 FFLOW_FILE[i]=new File((String)SimulationPaths.get(i)+"\\FFLOW");
                 FFLOW_array_file[i]=read_file(FFLOW_FILE[i]);
                 
             }
-            //questo va fuori dal ciclo...
+            //this goes outside the loop...
             String MESH_Sting_path=(String)SimulationPaths.get(0)+"\\MESH";
             MESH_File=new File(MESH_Sting_path);
             MESH_array_file=read_file(MESH_File);

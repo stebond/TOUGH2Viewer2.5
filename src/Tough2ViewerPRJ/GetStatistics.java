@@ -1,7 +1,7 @@
 /*
  * GetStatistics.java
  *
- * Created on 10 novembre 2009, 10.14
+ * Created on 10 November 2009, 10.14
  */
 package Tough2ViewerPRJ;
 
@@ -62,7 +62,7 @@ public class GetStatistics extends javax.swing.JDialog {
     }
 
     private void riempiTabella() {
-        //massimieminimi
+        //maxima and minima
         for (int i = 0; i < Tough2Viewer.dataobj.get_number_of_variables(); i++) {
             double variableMinMax[];
             variableMinMax = new double[4];
@@ -208,7 +208,7 @@ public class GetStatistics extends javax.swing.JDialog {
                 null,
                 dataset,
                 PlotOrientation.VERTICAL,
-                false,//la legend? 
+                false,//the legend? 
                 false,
                 false
         );
@@ -312,7 +312,7 @@ public class GetStatistics extends javax.swing.JDialog {
         for (int vColIndex = 0; vColIndex < titoli.length; vColIndex++) {
             jTable1.getColumnModel().getColumn(vColIndex).setHeaderValue(titoli[vColIndex]);
         }
-        ///////////////////Riempire prima colonna
+        ///////////////////Fill first column
 
         if (n_righe < Tough2Viewer.dataobj.get_number_of_variables() + 1) {
 

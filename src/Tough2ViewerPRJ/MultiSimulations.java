@@ -657,7 +657,7 @@ String exe_file = jTextField2.getText();
     String command = exe_file + "<" + filename + ">" + filename + ".out";
     String executable = "T2V_RUN.bat";
 
-    // --- Creazione batch ---
+    // --- Batch creation ---
     try (FileOutputStream fos = new FileOutputStream(path_bin + executable, false);
          PrintStream ps = new PrintStream(fos)) {
 
@@ -759,16 +759,16 @@ String exe_file = jTextField2.getText();
     
     
 private void append_notes(String currentFolder, String out) {
-    // Costruisce il percorso completo del file
+    // Builds the full path of the file
     
     File file = new File(currentFolder);
 
-    // Usa FileWriter in modalità append (true)
+    // Uses FileWriter in append mode (true)
     try (FileWriter fw = new FileWriter(file, true);
          BufferedWriter bw = new BufferedWriter(fw);
          PrintWriter pw = new PrintWriter(bw)) {
 
-        pw.println(out); // scrive la stringa e va a capo
+        pw.println(out); // writes the string and goes to a new line
 
     } catch (IOException e) {
         e.printStackTrace();

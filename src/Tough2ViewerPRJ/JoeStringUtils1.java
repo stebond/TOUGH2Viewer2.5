@@ -238,7 +238,7 @@ public class JoeStringUtils1 {
         }
         n[n_eleme] = n[n_eleme - 1] + elementi[n_eleme - 1].length();
         String[] returnString = new String[n_eleme];
-        //cerco a sinistra per 5 caratteri
+        //search to the left for 5 characters
         for (int i = 0; i < n_eleme; i++) {
             boolean foundSinistra = false;
             boolean foundDestra = false;

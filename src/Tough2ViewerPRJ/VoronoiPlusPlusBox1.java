@@ -68,8 +68,8 @@ public class VoronoiPlusPlusBox1 extends Shape3D {
         Vector3f[] norm_faces = new Vector3f[number_of_faces];
         for (int i = 0; i < number_of_faces; i++) {
             double[] v = (double[]) BoxData.get(4 + num_vertex + number_of_faces + i);
-            //Gli cambio di segno perche' altrimenti vedo il dentro della scatola..
-            //2. ma non e' questo mannaggia. Soluzione:era l'ordinamento dei vertici.
+            //I change their sign because otherwise I see the inside of the box..
+            //2. but it is not this one, damn. Solution: it was the ordering of the vertices.
 //            for(int k=0;k<3;k++)
 //            {
 //                v[k]=-v[k];
@@ -79,7 +79,7 @@ public class VoronoiPlusPlusBox1 extends Shape3D {
 
         for (int i = 0; i < number_of_faces; i++) {
             int[] indexs = (int[]) BoxData.get(4 + num_vertex + i);
-            //ora so quanti vertici ha questa faccia:
+            //now I know how many vertices this face has:
             int n_vertex_of_face = indexs.length;
             Point3d[] vertex3d = new Point3d[n_vertex_of_face];
             Point3d face_barycenter=new Point3d(0.0f,0.0f,0.0f);
@@ -94,8 +94,8 @@ public class VoronoiPlusPlusBox1 extends Shape3D {
             face_barycenter.x/=n_vertex_of_face;
             face_barycenter.y/=n_vertex_of_face;
             face_barycenter.z/=n_vertex_of_face;
-            //ora devo ordinarli. Faccio cos�: creo un vettore fra il primo e il secondo, fra il primo e il terzo etc
-            //[2020-12-22]SB: Lo faccio dal baricentro
+            //now I have to sort them. I do it like this: I create a vector between the first and the second, between the first and the third etc
+            //[2020-12-22]SB: I do it from the barycenter
             Vector3d[] V_ij = new Vector3d[n_vertex_of_face];
             for (int j = 0; j < n_vertex_of_face; j++) {
                 V_ij[j] = new Vector3d(vertex3d[j].x - face_barycenter.x, vertex3d[j].y - face_barycenter.y, vertex3d[j].z - face_barycenter.z);
@@ -134,7 +134,7 @@ public class VoronoiPlusPlusBox1 extends Shape3D {
                     vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x + center.x + xminV, vertex3d[ind_ver_ord[j]].y + center.y + yminV, vertex3d[ind_ver_ord[j]].z + center.z + zminV);
                 } else {
                     //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+center.x,vertex3d[ind_ver_ord[j]].y+center.y,vertex3d[ind_ver_ord[j]].z+center.z);
-                    //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+xminV,vertex3d[ind_ver_ord[j]].y+yminV,vertex3d[ind_ver_ord[j]].z+zminV);//buono ma shiftato
+                    //vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x+xminV,vertex3d[ind_ver_ord[j]].y+yminV,vertex3d[ind_ver_ord[j]].z+zminV);//good but it shiftsto
                     vertsTriangle[j] = new Point3d(vertex3d[ind_ver_ord[j]].x, vertex3d[ind_ver_ord[j]].y, vertex3d[ind_ver_ord[j]].z);
                 }
                 normTriangle[j] = norm_faces[i];

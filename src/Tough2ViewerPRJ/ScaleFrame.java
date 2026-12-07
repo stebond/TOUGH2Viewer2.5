@@ -6,7 +6,7 @@
  /*
  * ScaleFrame.java
  *
- * Created on 20-gen-2010, 9.13.13
+ * Created on 20-Jan-2010, 9.13.13
  */
 package Tough2ViewerPRJ;
 

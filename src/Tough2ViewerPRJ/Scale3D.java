@@ -53,7 +53,7 @@ public class Scale3D extends Group {
             BoxTrans[i] = new TransformGroup(BoxMat);
             BoxMat.set(new Vector3d(center.x, center.y, center.z + lenght / 2 - i * lenght / nbox));
             BoxTrans[i].setTransform(BoxMat);
-            BoxTrans[i].setCapability(TransformGroup.ALLOW_TRANSFORM_READ);// qui da errore
+            BoxTrans[i].setCapability(TransformGroup.ALLOW_TRANSFORM_READ);// this raises an error
             BoxTrans[i].setCapability(TransformGroup.ALLOW_TRANSFORM_WRITE);
             shapeBox[i] = new VoronoiBox(numvertex, vertices, dimz/2.0,dimz/2.0);
             shapeBox[i].setCapability(shapeBox[i].ALLOW_APPEARANCE_READ);

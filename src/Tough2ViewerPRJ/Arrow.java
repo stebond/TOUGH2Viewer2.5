@@ -19,7 +19,7 @@ public class Arrow extends Shape3D {
         ColoringAttributes ca = new ColoringAttributes(ArrowColor, ColoringAttributes.FASTEST);
         app.setColoringAttributes(ca);
         setAppearance(app);
-        //CORPO;ci vogliono 6 punti per ogni linea
+        //BODY;6 points are needed for each line
         line1 = new LineArray(6 * 5, LineArray.COORDINATES);
         line1.setCapability(GeometryArray.ALLOW_VERTEX_ATTR_READ);
         line1.setCapability(GeometryArray.ALLOW_VERTEX_ATTR_WRITE);

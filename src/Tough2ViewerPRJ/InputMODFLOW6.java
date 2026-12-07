@@ -2150,8 +2150,8 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
             my_head.totim=readDouble();
             my_head.desccription=readString(16);
             my_head.NODES=readInt(end_of_file);
-            my_head.dummy_1=readInt(end_of_file);//questo dovrebbe essere sempre 1
-            my_head.ILAY=readInt(end_of_file);//questo dovrebbe essere il layer
+            my_head.dummy_1=readInt(end_of_file);//this should always be 1
+            my_head.ILAY=readInt(end_of_file);//this should be the layer
 
             my_head.head_values=new double[my_head.NODES];
             for(int i=0;i<my_head.NODES;i++)
@@ -2218,7 +2218,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
             my_head.desccription=readString(16);
             my_head.NCOL=readInt(end_of_file);
             my_head.NROW=readInt(end_of_file);//
-            my_head.NLAY=readInt(end_of_file);//questo è il layer
+            my_head.NLAY=readInt(end_of_file);//this is the layer
 
             my_head.head_values=new double[ my_head.NCOL*my_head.NROW];
             for(int i=0;i<my_head.NCOL*my_head.NROW;i++)
@@ -2681,8 +2681,8 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
                     i_vertex++;
                     T2Vdat_str_line+="("+Double.toString(xvr)+","+Double.toString(yvr)+","+Double.toString(zvr)+") ";
                 }
-                //da qui inserimento indici delle facce...
-                //le facce sono numero vertici+2
+                //from here insertion of the face indices...
+                //the faces are number of vertices+2
                 int nfaces=NVCELL+2;
                 T2Vdat_str_line+=Integer.toString(nfaces)+" ";
                 //TOP face: the first nvertexs
@@ -2719,7 +2719,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
                     int debug=0;
                 }
                 
-                //da qui inserimento delle normali....
+                //from here insertion of the normals....
                 String normals_str="(0,0,1) (0,0,-1) ";
                 for(int i=0;i<NVCELL;i++)
                 {

@@ -105,7 +105,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
     private String textString = " ";//OrientedShape3D by stebond
     private String textString1 = " ";
     float sl = textString.length();
-//Roba del 3D//
+//3D stuff//
     private Canvas3D ModelCanvas3D;
     private Canvas3D ScaleCanvas3D;
     private SimpleUniverse ModelUniverse;
@@ -199,7 +199,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         ModelUniverse.getLocale().removeBranchGraph(ModelScene);
         ModelScene = null;
         ModelScene = createSceneGraphModel(ModelCanvas3D);
-        ModelUniverse.addBranchGraph(ModelScene);//12-06-04 (rimossa linea)
+        ModelUniverse.addBranchGraph(ModelScene);//12-06-04 (line removed)
         VoronoiBlockModel3D.this.repaint_model();
 
     }
@@ -226,7 +226,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         //old
         ScaleCanvas3D = new Canvas3D(SimpleUniverse.getPreferredConfiguration());
         //NEW
-        // ScaleCanvas3D = new Canvas3D(config); NON FUNZIONA
+        // ScaleCanvas3D = new Canvas3D(config); DOES NOT WORK
         Dimension p = new Dimension(300, 300);
 
         ScaleCanvas3D.setPreferredSize(p);
@@ -257,7 +257,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         CommandPanel.addKeyListener(keyboard);
         contentPane.add(CommandPanel, BorderLayout.SOUTH);
 
-        ////////////////Roba del 3D
+        ////////////////3D stuff
         // Create a simple ModelScene and attach it to the virtual universe
         ModelScene = createSceneGraphModel(ModelCanvas3D);
         ModelUniverse = new SimpleUniverse(ModelCanvas3D);
@@ -453,16 +453,16 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             BoxTrans[num_block] = new TransformGroup(BoxMat);
             BoxMat.set(new Vector3d(xo, yo, zo));
             BoxTrans[num_block].setTransform(BoxMat);
-            BoxTrans[num_block].setCapability(TransformGroup.ALLOW_TRANSFORM_READ);// qui da errore
+            BoxTrans[num_block].setCapability(TransformGroup.ALLOW_TRANSFORM_READ);// this raises an error
             BoxTrans[num_block].setCapability(TransformGroup.ALLOW_TRANSFORM_WRITE);
 
             //
-            // Questo codice evita il problema di creare un shape Box tradizionale che � fortemente limitativo
+            // This code avoids the problem of creating a traditional Box shape, which is very limiting
             //
             //
-            //numero vertici=numvertex
-            // coordinate vertici vertices[]
-            //Da qui leggo la geometria.....
+            //number of vertices=numvertex
+            // vertex coordinates vertices[]
+            //From here I read the geometry.....
             if (Tough2Viewer.dataobj.ID_grid_type < 2) 
             {
                 int numvertex = voronoiGeometryBox[i_b].size() - 1;
@@ -484,7 +484,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                     vertices[i][1] = r * Math.sin(theta[i]) * contrazione;
                 }
                 //////////////////////////////////////////////////////////////////
-                //effettuare controllo e ordinamento antiorario vertici........
+                //check and sort the vertices counterclockwise........
                 ////////////////////////////////////////////////////
                 for (int jj = 0; jj < numvertex; jj++) {
                     for (int ii = jj; ii < numvertex; ii++) {
@@ -498,12 +498,12 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                             double tempY = vertices[jj][1];
                             vertices[jj][1] = vertices[ii][1];
                             vertices[ii][1] = tempY;
-                        }//fine if
-                    }//fine for
-                }//fine for
+                        }//end if
+                    }//end for
+                }//end for
                 float dimz_bottom = Tough2Viewer.dataobj.get_DimBlockZ_Bottom(i_b) * riduzione * (float) contrazione * (float) Zfactor;
                 float dimz_top = Tough2Viewer.dataobj.get_DimBlockZ_Top(i_b) * riduzione * (float) contrazione * (float) Zfactor;
-                if (dimz_bottom < 0.001) {//correzione per spessori troppo piccoli
+                if (dimz_bottom < 0.001) {//correction for thicknesses that are too small
                     dimz_bottom = 0.001f;
                 }
 
@@ -517,7 +517,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             } else if (Tough2Viewer.dataobj.ID_grid_type == 2) {
                 ArrayList singleBox = (ArrayList) Tough2Viewer.dataobj.VoroPPData.get(i_b);
                 Color3f objColor = colore[color_index];
-                myVorPlusPlusBox[num_block] = new VoronoiPlusPlusBox1(singleBox, contrazione, riduzione, xmin, ymin, zmin, xminR, yminR, zminR, objColor, 1, Zfactor);  //era 0      
+                myVorPlusPlusBox[num_block] = new VoronoiPlusPlusBox1(singleBox, contrazione, riduzione, xmin, ymin, zmin, xminR, yminR, zminR, objColor, 1, Zfactor);  //was 0      
                 myVorPlusPlusBox[num_block].setCapability(Shape3D.ALLOW_APPEARANCE_READ);
                 myVorPlusPlusBox[num_block].setCapability(Shape3D.ALLOW_APPEARANCE_WRITE);
                 myVorPlusPlusBox[num_block].setCapability(Shape3D.ALLOW_GEOMETRY_READ);
@@ -570,7 +570,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         }
 
         /////////////////////////////////////////////////
-        // FINE CICLO INSERIMENTO Vettori ///////////////
+        // END OF VECTORS INSERTION LOOP ///////////////
         /////////////////////////////////////////////////
         // Set the positions mask
         posSwitchBox.setChildMask(posMaskBox);
@@ -591,7 +591,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         group.addChild(posSwitchAxis);
 
         //objTrans.addChild(axis3d); //2013-11-25
-        //////////////////INSERIMENTO SHAPES
+        //////////////////SHAPES INSERTION
         //////////////////
         ArrayList myShapes = Tough2Viewer.dataobj.get_shapes();
         int numShapes = myShapes.size();
@@ -875,7 +875,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         pickBeh = new PickHighlightBehaviorVoronoi(c, ModelobjRoot, bounds);
 
-        //Ricerca array Z
+        //Search Z array
         double xo = Tough2Viewer.dataobj.get_Xo(0);
         double yo = Tough2Viewer.dataobj.get_Yo(0);
         ArrayList myindexZ = new ArrayList();
@@ -896,7 +896,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             myIndexArrayZ[i][1] = (float) ((Integer) myindexZ.get(i));
         }
         Tough2Viewer.dataobj.sort(myIndexArrayZ, myIndexArrayZ.length);
-        //Ricerca array X
+        //Search X array
         yo =(float) Tough2Viewer.dataobj.get_Yo(0);
         double zo = Tough2Viewer.dataobj.get_Zo(0);
         ArrayList myindexX = new ArrayList();
@@ -997,7 +997,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             Color3f lColor1 = new Color3f(0.9f, 0.9f, 0.9f);
             Color3f lColor2 = new Color3f(0.7f, 0.7f, 0.7f);
             Color3f lColor3 = new Color3f(0.7f, 0.7f, 0.7f);
-            Vector3f lDir1 = new Vector3f(-2.0f, -1.0f, -1.0f);//era -1,-1,-1
+            Vector3f lDir1 = new Vector3f(-2.0f, -1.0f, -1.0f);//was -1,-1,-1
             Vector3f lDir2 = new Vector3f(0.0f, 0.0f, -1.0f);
             Vector3f lDir3 = new Vector3f(1.0f, 1.0f, +1.0f);
             lgt1Scale = new DirectionalLight(lColor1, lDir1);
@@ -1081,7 +1081,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         keyboard.poll();
         boolean shiftDown = keyboard.keyDown(KeyEvent.VK_SHIFT);
         if (shiftDown) {
-            //fai niente
+            //do nothing
             int imhere = 1;
         } else {
             int old_selection = Tough2Viewer.dataobj.get_selectedIndex();
@@ -1903,7 +1903,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         FinalPointView[4] = new Vector3f(0.0f, 2.47f + ymax, 0.0f);//back
         FinalPointView[5] = new Vector3f(0.0f, 0.0f, -2.47f + zmin);//Bottom
         FinalPointView[6] = new Vector3f(2.47f + xmax, -2.47f + ymin, 2.47f + zmax);//Bottom
-        t3dInitial.get(InitialPointView);//iniziale
+        t3dInitial.get(InitialPointView);//initial
         Matrix3f m3d = new Matrix3f();
         t3dInitial.get(m3d);
 

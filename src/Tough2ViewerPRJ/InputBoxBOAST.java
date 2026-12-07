@@ -1,7 +1,7 @@
 /*
  * InputBoxStructured.java
  *
- * Created on 28 maggio 2009, 15.37
+ * Created on 28 May 2009, 15.37
  */
 package Tough2ViewerPRJ;
 
@@ -50,7 +50,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
                 dis = new DataInputStream(bis);
                 while (dis.available() != 0) {
                     FilePathString = (String) dis.readLine();
-                    //era linea=...
+                    //was line=...
                 }
                 fis.close();
                 bis.close();
@@ -365,7 +365,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
     }//GEN-LAST:event_jButtonInconActionPerformed
 
     private void jBtnExport_tough2viewerdatRActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnExport_tough2viewerdatRActionPerformed
-        //Qui dobbiamo spacchettare i dati e renderli fruibili alle funzioni già scritte...
+        //Here we have to unpack the data and make it usable by the functions already written...
         //
         //
         //
@@ -822,7 +822,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jBtnT2ViewerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnT2ViewerActionPerformed
-      //Qui dobbiamo spacchettare i dati e renderli fruibili alle funzioni giÃ  scritte...
+      //Here we have to unpack the data and make it usable by the functions already written...
         //
         //
         //

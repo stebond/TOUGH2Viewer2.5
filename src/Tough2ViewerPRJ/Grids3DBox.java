@@ -8,7 +8,7 @@ public class Grids3DBox extends Shape3D {
 
     private static Color3f axisColor = new Color3f(1f, 1f, 0f);
     private float verts[];
-    //improved da stebond
+    //improved by stebond
 //    private float verts[] = {    -.5f,1f,0f,    -.5f,0f,0f,
 //                                 -.5f,0f,1f,     .5f,0f,1f,
 //                                 -.55f,.5f,0f,   .5f,.5f,0f,

@@ -35,7 +35,7 @@ public class BoundingBox3D extends Shape3D {
         setAppearance(app);
 
         this.setCapability(Shape3D.ALLOW_APPEARANCE_WRITE);
-        //quadrato superiore
+        //top square
 
         Point3f[] myPoint3f = new Point3f[8];
         myPoint3f[0] = new Point3f(xmin_l, ymin_l, zmax_l);

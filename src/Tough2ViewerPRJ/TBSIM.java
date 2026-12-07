@@ -237,7 +237,7 @@ ntok = 500;
 radius[0]=Double.POSITIVE_INFINITY;
 radius[1]=100;
 radius[2]=150;
-//nuovo test
+//new test
 radius[0]=250;
 radius[1]=250;
 radius[2]=250;
@@ -664,7 +664,7 @@ public double[][] test()
 
         int flag;
         if (maxModelCol1 < 11.5) {
-            // Modello stazionario
+            // Stationary model
             flag = 0;
             double variance = Arrays.stream(cc).sum() + nugget;
 
@@ -674,24 +674,24 @@ public double[][] test()
                 System.out.println();
             }
         } else {
-            // Modello non limitato (unbounded)
+            // Unbounded model
             flag = 1;
         }
 
-        // Normalizza radius se non ha lunghezza 3
+        // Normalize radius if it does not have length 3
         if (radius.length != 3) {
             double[] newRadius = new double[3];
             Arrays.fill(newRadius, radius[0]);
             radius = newRadius;
         }
 
-        // Controlla se tableZY non è vuota
+        // Check whether tableZY is not empty
         if (tableZY != null && tableZY.length > 0) {
-            // Prendi solo le prime due colonne
+            // Take only the first two columns
             double[][] trimmedTable = new double[tableZY.length][2];
             for (int i = 0; i < tableZY.length; i++) {
                 trimmedTable[i][0] = tableZY[i][0];
-                trimmedTable[i][1] = tableZY[i][1] + 1e-10; // evita valori duplicati
+                trimmedTable[i][1] = tableZY[i][1] + 1e-10; // avoid duplicate values
             }
             tableZY = trimmedTable;
         }
@@ -767,7 +767,7 @@ public double[][] test()
             }
         }
 
-        // Calcola il massimo ordine
+        // Compute the maximum order
         int maxOrder = Arrays.stream(order).max().orElse(-1);
         if (simucoord != null && simucoord.length > 0)
         {
@@ -815,7 +815,7 @@ public double[][] test()
                 nz = 1;
                 dz = 1;
             }
-            // Stampa dei parametri
+            // Print the parameters
             System.out.println("x0 = " + x0 + ", dx = " + dx + ", nx = " + nx);
             System.out.println("y0 = " + y0 + ", dy = " + dy + ", ny = " + ny);
             System.out.println("z0 = " + z0 + ", dz = " + dz + ", nz = " + nz);
@@ -1924,7 +1924,7 @@ public double[][] test()
                 // Extract datacoord subset
                 double[][] datacoordSubset = new double[index.length][];
                 for (int j = 0; j < index.length; j++) {
-                    //datacoordSubset[j] = datacoord[index[j]]; era così 2026-02-05
+                    //datacoordSubset[j] = datacoord[index[j]]; was like this 2026-02-05
                     datacoordSubset[j] = datacoord_ntok[index[j]];
                 }
                 // Call tbmain
@@ -1991,7 +1991,7 @@ public double[][] test()
 ////    %-------------------------------------------------------------------------------------------
 // 2222
         try (FileWriter writer = new FileWriter(output_filename)) {
-        // Scrittura dell'intestazione se richiesta
+        // Write the header if requested
             if (true) {
                 writer.write("Simulated values\n");
                 for (int i = 1; i <= nrealiz; i++) {
@@ -2024,7 +2024,7 @@ public double[][] test()
             ntok = (int) Math.ceil((double) ntok / ng);
             int m2 = Math.max(1, Math.min(m1, ntok));
 
-            // Costruzione della sequenza [0, m2, 2*m2, ..., m1]
+            // Building the sequence [0, m2, 2*m2, ..., m1]
             List<Integer> sequence = new ArrayList<>();
             for (int i = 0; i < m1; i += m2) {
                 sequence.add(i);
@@ -2035,7 +2035,7 @@ public double[][] test()
 
             int lengthsequence = sequence.size() - 1;
 
-            // Generazione dei seed casuali
+            // Generation of the random seeds
             int[] seed_nugget = new int[lengthsequence];
             
             for (int i = 0; i < lengthsequence; i++) {
@@ -2144,7 +2144,7 @@ public double[][] test()
             //may be miss backtransform?
             for(int i=0;i<simu.length;i++)
                 {
-                    SimuResults[i+startline][0]=simucoord[i+startline][0];//correggere anche le coordinate!!!!!
+                    SimuResults[i+startline][0]=simucoord[i+startline][0];//also fix the coordinates!!!!!
                     SimuResults[i+startline][1]=simucoord[i+startline][1];
                     SimuResults[i+startline][2]=simucoord[i+startline][2];
                     
@@ -2181,7 +2181,7 @@ public double[][] test()
             for (double val = 0; val <= ny - 0.5; val += m1) {
                 rows_tmp.add(val);
             }
-            rows_tmp.add((double)ny); // aggiunge ny alla fine
+            rows_tmp.add((double)ny); // adds ny at the end
             double[] rows=new double[rows_tmp.size()];
             for(int i=0;i<rows_tmp.size();i++)rows[i]=rows_tmp.get(i);
             int m2=rows.length-1;
@@ -2322,10 +2322,10 @@ public double[][] test()
 //        try { Thread.sleep(1); } catch (InterruptedException e) {}
 //    }
 
-//    writeSimuToFile(fid, outputformat, simu); // <-- da implementare
+//    writeSimuToFile(fid, outputformat, simu); // <-- to be implemented
                 for(int i=0;i<simu.length;i++)
                 {
-                    SimuResults[i+startline][0]=blk_coord[i][0];//correggere anche le coordinate!!!!!
+                    SimuResults[i+startline][0]=blk_coord[i][0];//also fix the coordinates!!!!!
                     SimuResults[i+startline][1]=blk_coord[i][1];
                     SimuResults[i+startline][2]=blk_coord[i][2];
                     int ix=(int)((blk_coord[i][0]-x0)/dx);
@@ -2334,7 +2334,7 @@ public double[][] test()
                     for(int j=0;j<simu[0].length;j++)
                     {
                         SimuResults[i+startline][3+j]=simu[i][j];
-                        if(true)//correggere
+                        if(true)//fix
                         {
                             SimuResults4DMtx[ix][iy][iz][j]=simu[i][j];
                         }
@@ -2346,7 +2346,7 @@ public double[][] test()
           //////////////////////////////////////////
         }
     try (FileWriter writer = new FileWriter(output_filename)) {
-        // Scrittura dell'intestazione se richiesta
+        // Write the header if requested
             if (true) {
                 writer.write("x y z");
                 for (int i = 0; i < nrealiz; i++) {
@@ -2361,7 +2361,7 @@ public double[][] test()
                         writer.write(" ");
                     }
                 }
-                writer.write("\n"); // Vai a capo dopo ogni riga
+                writer.write("\n"); // New line after each row
             }
             System.out.println("Header created. Header written to " + output_filename);
         } catch (IOException e) {
@@ -2415,7 +2415,7 @@ public void updateSimuBlock(
     // Sanity check: product must match the block shape (ng × numCols).
     if (product.length != ngInt || product[0].length != numCols) {
         throw new IllegalArgumentException("Dimension mismatch: product is " +
-                product.length + "×" + product[0].length + ", expected " + ngInt + "×" + numCols);
+                product.length + "\u00d7" + product[0].length + ", expected " + ngInt + "\u00d7" + numCols);
     }
 
     // Add the product to the extracted block.
@@ -2432,7 +2432,7 @@ public double[][] elementWiseMultiply(double[][] A, double[][] B) {
     int rows = A.length;
     int cols = A[0].length;
 
-    // Verifica che le dimensioni siano compatibili
+    // Check that the dimensions are compatible
     if (B.length != rows || B[0].length != cols) {
         throw new IllegalArgumentException("Le matrici devono avere le stesse dimensioni.");
     }
@@ -2448,7 +2448,7 @@ public double[][] elementWiseDivision(double[][] A, double[][] B) {
     int rows = A.length;
     int cols = A[0].length;
 
-    // Verifica che le dimensioni siano compatibili
+    // Check that the dimensions are compatible
     if (B.length != rows || B[0].length != cols) {
         throw new IllegalArgumentException("Le matrici devono avere le stesse dimensioni.");
     }
@@ -2670,7 +2670,7 @@ public double[][] dual(
     int n = datacoord.length;                 // number of data
     if (n == 0) return new double[0][0];
     if (datacoord[0].length != 3) {
-        throw new IllegalArgumentException("datacoord must be of shape n×3 (3D coordinates).");
+        throw new IllegalArgumentException("datacoord must be of shape n\u00d73 (3D coordinates).");
     }
 
     int nst = model.length;                   // number of nested structures
@@ -2683,7 +2683,7 @@ public double[][] dual(
     if (model_rotationmatrix.length != 3 ||
         model_rotationmatrix[0].length != 3 ||
         model_rotationmatrix[0][0].length != nst) {
-        throw new IllegalArgumentException("model_rotationmatrix must be of shape 3×3×nst.");
+        throw new IllegalArgumentException("model_rotationmatrix must be of shape 3\u00d73\u00d7nst.");
     }
 
     // EN: ydata must have n rows and at least one column (multiple RHS are allowed)
@@ -2783,7 +2783,7 @@ public double[][] dual(
 }
 
 
-    // Funzione per costruire la base dei monomi
+    // Function to build the monomial basis
     private  double[][] buildDriftBasis(double[][] coords, int maxorder) {
         int n = coords.length;
         List<double[]> basis = new ArrayList<>();
@@ -2809,7 +2809,7 @@ public double[][] dual(
         return result;
     }
 
-    // Funzioni ausiliarie: moltiplicazione, trasposizione, risoluzione sistema
+    // Helper functions: multiplication, transposition, system solving
     private  double[][] multiply(double[][] A, double[][] B) {
         int m = A.length, n = B[0].length, p = B.length;
         double[][] result = new double[m][n];
@@ -2828,7 +2828,7 @@ public double[][] dual(
         
         return R;
     }
-    // Funzioni ausiliarie: moltiplicazione, trasposizione, risoluzione sistema
+    // Helper functions: multiplication, transposition, system solving
     private  double[][] multiply(double[] A, double[][] B) {
         int m = A.length, n = B[0].length, p = B.length;
         double[][] A_matrix=new double[m][1];
@@ -3010,7 +3010,7 @@ public double[][] dual(
         int m=y[0].length;
         double[][] z = new double[n][m];
 
-        // Se la tabella è vuota, restituisci y
+        // If the table is empty, return y
         
 
         // Lower tail extrapolation
@@ -3037,7 +3037,7 @@ public double[][] dual(
             }
         }
 
-        // Interpolazione per i valori intermedi
+        // Interpolation for the intermediate values
         for(int j=0;j<m;j++){
                 for (int i = 0; i < n; i++) {
                 if (y[i][j] >= y1 && y[i][j] <= yp) {
@@ -3048,7 +3048,7 @@ public double[][] dual(
         return z;
     }
 
-    // Interpolazione lineare simile a interp1 di MATLAB
+    // Linear interpolation similar to MATLAB's interp1
     private double linearInterp(double[][] table, double yVal) {
         for (int i = 0; i < table.length - 1; i++) {
             double y0 = table[i][1];
@@ -3060,7 +3060,7 @@ public double[][] dual(
                 return z0 + t * (z1 - z0);
             }
         }
-        // Se fuori dai limiti, restituisci valore più vicino
+        // If outside the limits, return the nearest value
         return (yVal < table[0][1]) ? table[0][0] : table[table.length - 1][0];
     }
 
@@ -3072,9 +3072,9 @@ public double[][] dual(
 public double kv(double v, double x) {
         if (x <= 0) throw new IllegalArgumentException("x must be positive");
 
-        int n = 1000; // numero di suddivisioni
+        int n = 1000; // number of subdivisions
         double t0 = 0.0;
-        double t1 = 20.0; // limite superiore dell'integrazione
+        double t1 = 20.0; // upper limit of the integration
         double h = (t1 - t0) / n;
         double sum = 0.0;
 
@@ -3594,7 +3594,7 @@ public double[][] setdual(
     int nst = model.length;                      // number of nested structures
     int n   = datacoord.length;                  // number of data
     if (datacoord[0].length != 3) {
-        throw new IllegalArgumentException("datacoord must be of shape n×3 (3D coordinates).");
+        throw new IllegalArgumentException("datacoord must be of shape n\u00d73 (3D coordinates).");
     }
     if (coord == null || coord.length != 3) {
         throw new IllegalArgumentException("coord must be a 3-element array (x, y, z).");
@@ -3608,7 +3608,7 @@ public double[][] setdual(
     if (model_rotationmatrix.length != 3 ||
         model_rotationmatrix[0].length != 3 ||
         model_rotationmatrix[0][0].length != nst) {
-        throw new IllegalArgumentException("model_rotationmatrix must be of shape 3×3×nst.");
+        throw new IllegalArgumentException("model_rotationmatrix must be of shape 3\u00d73\u00d7nst.");
     }
 
     // -----------------------------------------
@@ -4357,7 +4357,7 @@ public double[][] setdual(
                         int minnum=(int)minColumn(intervalNumber, lineIdx);
                         int maxnum = (int)maxColumn(intervalNumber, lineIdx);
                         
-                        double[] slope = generateSlope(sigma[i], maxnum,state[j]);//portare dentro slope seed!!
+                        double[] slope = generateSlope(sigma[i], maxnum,state[j]);//bring in the slope seed!!
                         
                         for (int row = 0; row < m; row++) {
                             int idx = (int)intervalNumber[row][lineIdx]-1;
@@ -4553,7 +4553,7 @@ public int[][] readMatrix2D_int(String filename) throws IOException {
     try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
         String line;
         while ((line = br.readLine()) != null) {
-            String[] tokens = line.trim().split("\t|,|\\s+"); // supporta tab, virgole o spazi
+            String[] tokens = line.trim().split("\t|,|\\s+"); // supports tabs, commas or spaces
             int[] row = new int[tokens.length];
             for (int i = 0; i < tokens.length; i++) {
                 row[i] = Integer.parseInt(tokens[i]);
@@ -4568,7 +4568,7 @@ public double[][] readMatrix2D_double(String filename) throws IOException {
     try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
         String line;
         while ((line = br.readLine()) != null) {
-            String[] tokens = line.trim().split("\t|,|\\s+"); // supporta tab, virgole o spazi
+            String[] tokens = line.trim().split("\t|,|\\s+"); // supports tabs, commas or spaces
             double[] row = new double[tokens.length];
             for (int i = 0; i < tokens.length; i++) {
                 row[i] = Double.parseDouble(tokens[i]);
@@ -4707,7 +4707,7 @@ public void scriviMatriceSuFile(double[][] matrice, String percorsoFile) {
                         writer.write(" ");
                     }
                 }
-                writer.newLine(); // Vai a capo dopo ogni riga
+                writer.newLine(); // New line after each row
             }
         } catch (IOException e) {
             System.err.println("Errore durante la scrittura del file: " + e.getMessage());
@@ -4813,12 +4813,12 @@ public void copyToSlice(double[][] B, double[][][] A, int sliceIndex)
     {
         int rows=simu.length;
         int cols=simu[0].length;
-        // Nuove dimensioni
+        // New dimensions
         int newRows = ng; // 25
         
         double[][] reshaped = new double[newRows][newCols];
 
-        // Riempimento colonna per colonna (come MATLAB)
+        // Fill column by column (as in MATLAB)
         int index = 0;
         for (int j = 0; j < cols; j++) {
             for (int i = 0; i < rows; i++) {
@@ -4835,7 +4835,7 @@ public void copyToSlice(double[][] B, double[][][] A, int sliceIndex)
        int rows=A.length;
        int cols=A[0].length;
        
-// Calcolo della media per colonna
+// Computation of the mean per column
         double[][] meanCols = new double[1][cols];
         for (int j = 0; j < cols; j++) {
             double sum = 0;
@@ -4909,12 +4909,12 @@ public  double[][] ceil(double[][] matrix, double offset) {
     int[] steps = new int[maxnum];
     double[] stairs = new double[maxnum];
 
-    // Genera passi ±1
+    // Generate ±1 steps
     for (int j = 0; j < maxnum; j++) {
         steps[j] = (randn[j][0] > 0) ? 1 : -1;
     }
 
-    // Calcola somma cumulativa
+    // Compute cumulative sum
     stairs[0] = 2.0*sigma_i * steps[0];
     for (int j = 1; j < maxnum; j++) {
         stairs[j] = stairs[j - 1] + 2.0*sigma_i * steps[j];
@@ -5453,7 +5453,7 @@ private double[][] besselKElementwise(double nu, double[][] x) {
         }
         // Expect rotation shape 3×3×nst
         if (model_rotationmatrix.length != 3 || model_rotationmatrix[0].length != 3 || model_rotationmatrix[0][0].length != nst) {
-            throw new IllegalArgumentException("model_rotationmatrix must be of shape 3×3×nst (first dims 3×3, third dim = nst).");
+            throw new IllegalArgumentException("model_rotationmatrix must be of shape 3\u00d73\u00d7nst (first dims 3\u00d73, third dim = nst).");
         }
 
         // j = floor(gamma(maxorder+4)/gamma(maxorder+1+eps)/6 + 0.1)

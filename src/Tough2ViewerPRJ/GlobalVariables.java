@@ -1035,8 +1035,8 @@ double max(double x, double y) {
             float dimx_r = DimBlockX_Right[i];
             float dimy_f = DimBlockY_Front[i];
             float dimy_b = DimBlockY_Back[i];
-            //Questa serie di istruzione abilita la creazione di una terza dimensione che non c'� per i modelli 2d e 1d
-            if (gridType.length() == 1)//solo caso 1D
+            //This series of instructions enables the creation of a third dimension that does not exist for 2D and 1D models
+            if (gridType.length() == 1)//1D case only
             {
                 if (dxmax == 0) {
                     dimx_l = dimension_max / 20.0f;
@@ -1051,7 +1051,7 @@ double max(double x, double y) {
                     DimBlockZ_Top[i] = dimension_max / 20.0f;
                 }
             }
-            if (gridType.length() == 2)// caso 2D
+            if (gridType.length() == 2)// 2D case
             {
                 if (dxmax == 0) {
                     dimx_l = dimension_max / 20.0f;
@@ -1601,7 +1601,7 @@ double max(double x, double y) {
                 colore[i] = new Color3f(rgb[0], rgb[1], rgb[2]);
 
             }
-        } // JET COLOR SCALE (copiato da ..mtlb hehe
+        } // JET COLOR SCALE (copied from ..mtlb hehe
         if (scalascelta == 1) {
             if (colore != null) {
                 colore = (Color3f[]) resizeArray(colore, 64);
@@ -1993,7 +1993,7 @@ double max(double x, double y) {
         ColorMapClass JET64=new ColorMapClass();
         JET64.ColorMap_name="JET64";
         JET64.ColorMap_space="RGB";
-        // JET COLOR SCALE (copiato da ..mtlb hehe
+        // JET COLOR SCALE (copied from ..mtlb hehe
         Color3f[] colore_tmp = new Color3f[64];
         colore_tmp[0] = new Color3f(0.0000000f, 0.0000000f, 0.5546875f);
         colore_tmp[1] = new Color3f(0.0000000f, 0.0000000f, 0.6210938f);
@@ -2066,7 +2066,7 @@ double max(double x, double y) {
         ColorMapClass JET24=new ColorMapClass();
         JET24.ColorMap_name="JET24";
         JET24.ColorMap_space="RGB";
-        // JET COLOR SCALE (copiato da ..mtlb hehe
+        // JET COLOR SCALE (copied from ..mtlb hehe
         colore_tmp = new Color3f[24];
         colore_tmp[0] = new Color3f(0.0000000f, 0.0000000f, 0.6484375f);
         colore_tmp[1] = new Color3f(0.0000000f, 0.0000000f, 0.8203125f);
@@ -2422,7 +2422,7 @@ public boolean read_INCON_file(File file, int incon_type) {
         String linea;
         String linea2 = "";
         String linea_tmp = "";
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         double[][] tmp_values = new double[1][1];
         int n_var = 0;
         boolean read2lines = true;
@@ -2702,7 +2702,7 @@ public boolean read_INCON_file(File file, int incon_type) {
             for (int i_t = 0; i_t < timesteps; i_t++) {
                 Times_tmp[i_t] = Times[i_t];
             }
-            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i = 0; i < number_of_variables - offset; i++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -2747,7 +2747,7 @@ public boolean read_INCON_file2(File file, int incon_type) {
         String linea;
         String linea2 = "";
         String linea_total = "";
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         double[][] tmp_values = new double[1][1];
         int n_var = 0;
         boolean read_multiple_lines = true;
@@ -3080,7 +3080,7 @@ public boolean read_INCON_file2(File file, int incon_type) {
             for (int i_t = 0; i_t < timesteps; i_t++) {
                 Times_tmp[i_t] = Times[i_t];
             }
-            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i = 0; i < number_of_variables - offset; i++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -3135,7 +3135,7 @@ public boolean read_CSV(File file, int n_lines_to_skip) {
         DataInputStream dis;
         String filename = file.getName();
         String linea;
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         double[][] tmp_values = new double[1][1];
         int n_var = 0;
         String[] INCON_name = new String[1];
@@ -3171,7 +3171,7 @@ public boolean read_CSV(File file, int n_lines_to_skip) {
             {
                 while (dis.available() != 0 && endfile && i_incon < nxyz)
                 {
-                    ///CONTINUARE QUA
+                    ///CONTINUE HERE
                     if (i_incon > nxyz)
                     {
                         String error = "Number of CSV lines is greather then number of MESH elements";
@@ -3248,7 +3248,7 @@ public boolean read_CSV(File file, int n_lines_to_skip) {
             {
                 Times_tmp[i_t] = Times[i_t];
             }
-            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i = 0; i < number_of_variables - offset; i++)
                 {
@@ -3299,7 +3299,7 @@ public boolean read_GENER_file(File file, int gener_type) {
         String linea2 = "";
         ArrayList GENER_file=new ArrayList();
         ArrayList GENER_COM=new ArrayList();
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         double[][] tmp_values = new double[1][1];
         int n_var_gener = 3; 
         
@@ -3584,7 +3584,7 @@ public boolean read_GENER_file(File file, int gener_type) {
             for (int i_t = 0; i_t < timesteps; i_t++) {
                 Times_tmp[i_t] = Times[i_t];
             }
-            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i = 0; i < number_of_variables - offset; i++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -3629,7 +3629,7 @@ public boolean read_TOUGHREACT_file(File file) {
         String linea="";
         String linea2 = "";
         String linea_tmp = "";
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         double[][] tmp_values = new double[1][1];
         int n_var = 0;
         
@@ -3732,7 +3732,7 @@ public boolean read_TOUGHREACT_file(File file) {
             for (int i_t = 0; i_t < timesteps; i_t++) {
                 Times_tmp[i_t] = Times[i_t];
             }
-            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i = 0; i < number_of_variables - offset; i++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -3859,7 +3859,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             Tough2Viewer.dataobj.addVariableName(var_name);
             Tough2Viewer.dataobj.addVariableNameUM(var_name);
-            dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i_var = 0; i_var < number_of_variables - 1; i_var++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -3910,7 +3910,7 @@ public boolean read_TOUGHREACT_file(File file) {
         }
         Tough2Viewer.dataobj.addVariableName(var_name);
         Tough2Viewer.dataobj.addVariableNameUM(um_array);
-        dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+        dataArrayCreate(nxyz, timesteps);//this can be done better
         for (int i_b = 0; i_b < nxyz; i_b++) {
             for (int i_var = 0; i_var < number_of_variables - 1; i_var++) {
                 for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -4015,7 +4015,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             Tough2Viewer.dataobj.addVariableName(var_name);
             Tough2Viewer.dataobj.addVariableNameUM(var_name);
-            dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i_var = 0; i_var < number_of_variables - 1; i_var++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -4118,7 +4118,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             Tough2Viewer.dataobj.addVariableName(var_name);
             Tough2Viewer.dataobj.addVariableNameUM(var_name);
-            dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i_var = 0; i_var < number_of_variables - 1; i_var++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -4259,7 +4259,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             Tough2Viewer.dataobj.addVariableName(var_names);
             Tough2Viewer.dataobj.addVariableNameUM(var_names);
-            dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i_var = 0; i_var < number_of_variables - var_names.length; i_var++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -4334,7 +4334,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 if (linea.startsWith("#") || linea.isEmpty()) {
                     continue;
                 }
-                //qui procedere alla lettura.....
+                //proceed with the reading here.....
                 String[] var_values_str = JoeStringUtils1.parseCSV(linea);
                 for (int j = 0; j < var_names.length; j++) {
                     values[j][i] = Double.parseDouble(var_values_str[j]);
@@ -4357,7 +4357,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             Tough2Viewer.dataobj.addVariableName(var_names);
             Tough2Viewer.dataobj.addVariableNameUM(var_names);
-            dataArrayCreate(nxyz, timesteps);//qui si può fare di meglio
+            dataArrayCreate(nxyz, timesteps);//this can be done better
             for (int i_b = 0; i_b < nxyz; i_b++) {
                 for (int i_var = 0; i_var < number_of_variables - var_names.length; i_var++) {
                     for (int i_t = 0; i_t < timesteps; i_t++) {
@@ -4595,7 +4595,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     dis = new DataInputStream(bis);
                     while (dis.available() != 0) {
                         FilePathString = (String) dis.readLine();
-                        //era linea=...
+                        //was line=...
                 }
                 fis.close();
                 bis.close();
@@ -4616,7 +4616,7 @@ public boolean read_TOUGHREACT_file(File file) {
             time_steps = get_TimeSteps();
         }
 
-        //[qui proviamo a sistemare]
+        //[let's try to fix it here]
         //File filename=new File(WorkingPath);
         String onlypath = WorkingPath;
 
@@ -4644,7 +4644,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                 face_offset++;
                 for (int i1 = 0; i1 < number_of_faces; i1++) {
-                    //COMPLETARE QUI
+                    //COMPLETE HERE
                     face_offset++;
                     int[] indexs = (int[]) singleBox.get(4 + num_vertex + i1);
                     total_indexes = total_indexes + indexs.length;
@@ -4892,9 +4892,9 @@ public boolean read_TOUGHREACT_file(File file) {
                     int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                     lineaOUT = "      " + Integer.toString(number_of_faces);
                     for (int i = 0; i < number_of_faces; i++) {
-                        //COMPLETARE QUI
+                        //COMPLETE HERE
                         int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-                        //ora so quanti vertici ha questa faccia:
+                        //now I know how many vertices this face has:
                         int n_vertex_of_face = indexs.length;
                         lineaOUT = lineaOUT + " " + Integer.toString(n_vertex_of_face) + " ";
                         for (int j1 = 0; j1 < n_vertex_of_face; j1++) {
@@ -4981,7 +4981,7 @@ public boolean read_TOUGHREACT_file(File file) {
 
     }
 
-    void Export2VTU_new(boolean[] to_print)//remove duplicate vertex and export the vertex values.....questa è tosta!
+    void Export2VTU_new(boolean[] to_print)//remove duplicate vertex and export the vertex values.....this one is tough!
     {
         int time_steps = 1;
         ArrayList faceOffset = new ArrayList();
@@ -4991,7 +4991,7 @@ public boolean read_TOUGHREACT_file(File file) {
             time_steps = get_TimeSteps();
         }
 
-        //[qui proviamo a sistemare]
+        //[let's try to fix it here]
         //File filename=new File(WorkingPath);
         String onlypath = WorkingPath;
 
@@ -5013,9 +5013,9 @@ public boolean read_TOUGHREACT_file(File file) {
             String lineaOUT;
             int global_index = 0;
             int face_offset = 0;
-            //Qui si faceva un ciclo preliminare in cui si contavano quanti vertici ha ogni cella.
-            //Poi li avevo buttati dentro tutti.
-            //Questo non va bene perchè si duplicano tanti vertici, visto che solitamente almeno 3 celle condividono lo stesso vertice
+            //Here a preliminary loop was done, counting how many vertices each cell has.
+            //Then I had thrown them all in.
+            //This is not good because many vertices get duplicated, since usually at least 3 cells share the same vertex
             //
             for (int i = 0; i < n_of_cells; i++) {
                 ArrayList singleBox = (ArrayList) VoroPPData.get(i);
@@ -5023,7 +5023,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                 face_offset++;
                 for (int i1 = 0; i1 < number_of_faces; i1++) {
-                    //COMPLETARE QUI
+                    //COMPLETE HERE
                     face_offset++;
                     int[] indexs = (int[]) singleBox.get(4 + num_vertex + i1);
                     total_indexes = total_indexes + indexs.length;
@@ -5044,10 +5044,10 @@ public boolean read_TOUGHREACT_file(File file) {
                 faceOffset.add(face_offset);
             }
             //
-            //Mi memorizzo in un mega vettore tutti i vertex, e in un altro tutti gl indici.
-            //poi gli faccio un check e quando trovo un duplicato, nell'array connectivity gli metto l'indice giusto;
-            //poi la variabile di quel punto la calcolo come media delle celle che lo hanno in comune.
-            //un po' complicato ma si fa...
+            //I store all the vertices in one huge vector, and all the indices in another one.
+            //then I run a check and when I find a duplicate, I put the right index in the connectivity array;
+            //then the variable of that point is computed as the average of the cells that share it.
+            //a bit complicated but doable...
             int i_vertex = 0;
             Point3d[] vertex_global = new Point3d[total_vertex];
             int[] cell_index = new int[total_vertex];
@@ -5064,25 +5064,25 @@ public boolean read_TOUGHREACT_file(File file) {
                     i_vertex++;
                 }
             }
-            //ora faccio il check su tutto il vettore e o mi tengo il punto e l'indice oppure solo l'indice.
-            //gli indici in totale devono essere il numero di vertici ovviamente!
-            //il primo lo butto dentro, gli altri vedo...
-            ArrayList vertex_clean = new ArrayList(); //faccio un ArrayList perche non so quanti ne ho...
-            int[] vertex_connectivity = new int[total_vertex];//so quanti ne ho. se non ci fossero duplicati sarebbe 1,2,3,4, etc...
+            //now I check the whole vector and either keep the point and the index, or only the index.
+            //the total number of indices must obviously be the number of vertices!
+            //the first one is added, the others we'll see...
+            ArrayList vertex_clean = new ArrayList(); //I use an ArrayList because I don't know how many there are...
+            int[] vertex_connectivity = new int[total_vertex];//I know how many there are. If there were no duplicates it would be 1,2,3,4, etc...
             ArrayList<ArrayList> cells_of_vertex = new ArrayList();
 
 //            vertex_clean.add(vertex_global[0]);
 //            vertex_connectivity[0]=0;
             for (int i_v = 0; i_v < total_vertex; i_v++) {
                 int test = checkVertexDuplicated(vertex_clean, vertex_global[i_v]);
-                if (test < 0)//non c'è, lo aggiungo
+                if (test < 0)//not present, add it
                 {
                     vertex_clean.add(vertex_global[i_v]);
                     ArrayList temp = new ArrayList();
                     temp.add(cell_index[i_v]);
                     cells_of_vertex.add(temp);
                     vertex_connectivity[i_v] = vertex_clean.size() - 1;
-                } else//c'è mi segno l'indice
+                } else//present, I take note of the index
                 {
                     vertex_connectivity[i_v] = test;
                     cells_of_vertex.get(test).add(cell_index[i_v]);
@@ -5373,9 +5373,9 @@ public boolean read_TOUGHREACT_file(File file) {
                     int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
                     lineaOUT = "      " + Integer.toString(number_of_faces);
                     for (int i = 0; i < number_of_faces; i++) {
-                        //COMPLETARE QUI
+                        //COMPLETE HERE
                         int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-                        //ora so quanti vertici ha questa faccia:
+                        //now I know how many vertices this face has:
                         int n_vertex_of_face = indexs.length;
                         lineaOUT = lineaOUT + " " + Integer.toString(n_vertex_of_face) + " ";
                         for (int j1 = 0; j1 < n_vertex_of_face; j1++) {
@@ -5560,7 +5560,7 @@ public boolean read_TOUGHREACT_file(File file) {
         BufferedInputStream bis;
         DataInputStream dis;
         String linea;
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         ArrayList TotalLine = new ArrayList();
         try {
             fis = new FileInputStream(file);
@@ -5588,7 +5588,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         Block_n_conne = new float[nxyz_temp];
                         AHTX = new double[nxyz_temp];
                         if (gridtype == 1) {
-                            //inizializzazioni come in read_IN_file
+                            //initializations as in read_IN_file
                             XoYoZoArrayCreate(nxyz);
                             dimZArrayCreate(nxyz);
                             BlockNamesArrayCreate(nxyz);
@@ -5703,10 +5703,10 @@ public boolean read_TOUGHREACT_file(File file) {
 
                         TotalLine.add(SingolLine);
                     }
-                }//fine while2
+                }//end while2
 
-                // DA qui leggo CONNE:
-                ////lettura CONNE....
+                // FROM here I read CONNE:
+                ////reading CONNE....
                 //conneArrayList.clear();
                 conneArrayList = new ArrayList();
                 linea = (String) dis.readLine();
@@ -5726,28 +5726,28 @@ public boolean read_TOUGHREACT_file(File file) {
                     } else if (linea.contains("+++")) {
                         end_conne = false;
                         read_index = true;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.contains("Connection information after")) {
                         end_conne = false;
                         read_index = false;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.length() < 10) {
                         end_conne = false;
                     } else {
 
-                        //qui sarebbe da mettere che legge le righe
-                        //poi si fa il controllo di chi sono....
+                        //here the code that reads the rows should be added
+                        //then the check on who they are is done....
                         conneArrayList.add(linea);
                     }
                 }
-                //qui ho finito di leggere le conne!!!!
-                //da qui in poi devo leggere tanti integer(n connesioni per due) per sapere gli indici
+                //here I have finished reading the conne!!!
+                //from here on I have to read many integers (n connections times two) to know the indices
                 int n_con = conneArrayList.size();
                 ConnectionTable = new int[n_con][2];
                 ConnectionTableToBeCreate = false;
                 InterfaceArea = new float[n_con];
                 int i1 = 0;
-                if (read_index)//ho trovato +++. Eseguo lettura degli indici
+                if (read_index)//I found +++. Reading the indices
                 {
                     boolean read_test = true;
                     int number_of_ints = 0;
@@ -5757,7 +5757,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         if (linea.contains("Connection information after")) {
                             read_test = false;
                             read_index = false;
-                            ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                            ///if this is present there also seem to be the connection indices
                         }
                         if (read_test) {
                             String[] test = JoeStringUtils1.parseSpace(linea);
@@ -5794,16 +5794,16 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                     if (i1 == n_con) {
-                        //ok, abbiamo letto tutti n_con indici 
+                        //ok, we have read all the n_con indices 
                     } else {
-                        //azzo, mancano alcuni n_con indici
+                        //damn, some n_con indices are missing
                         read_index = false;
                     }
                 }
                 if (read_index == false) {
-                    //qui devo trovare tutte gli indici dei blocchi
-                    //per le connessioni. Lo far� o con il brute force
-                    //o con ricerca binaria
+                    //here I have to find all the block indices
+                    //for the connections. I will do it either with brute force
+                    //or with binary search
                     for (int i = 0; i < n_con; i++) {
                         int[] n = new int[2];
                         String temp = (String) conneArrayList.get(i);
@@ -5822,9 +5822,9 @@ public boolean read_TOUGHREACT_file(File file) {
                 //gridtype==0   >>> griglia strutturata
                 if (gridtype == 0) {
 
-                    //da qui ora devo ciclare per trovare le distanze (dimensioni)
-                    //occorre anche vedere quante volte un blocco � considerato
-                    //per fare il raddoppio dimensione solo di quelli con una dim sola
+                    //from here I now have to loop to find the distances (dimensions)
+                    //we also need to see how many times a block is considered
+                    //to double the dimension only for those with a single dim
                     //
                     int[][] dimxyz = new int[nxyz_temp][3];
                     for (int i = 0; i < n_con; i++) {
@@ -5835,7 +5835,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float d2 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(50, 60);
                         InterfaceArea[i] = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -5905,9 +5905,9 @@ public boolean read_TOUGHREACT_file(File file) {
                             return false;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione � raddoppiata. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the dimension is doubled. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++) {
                         if (dimxyz[i][0] == 1) {
                             DimBlockX_Left[i] = DimBlockX_Left[i] * 2;
@@ -5937,7 +5937,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
 
                 } else if (gridtype == 1) {
-                    //griglia non strutturata
+                    //unstructured grid
                     int[][] dimxyz = new int[nxyz_temp][3];
                     for (int i = 0; i < n_con; i++) {
                         linea = (String) conneArrayList.get(i);
@@ -5945,7 +5945,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float dimBlock1 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(40, 50);
                         float dimBlock2 = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -5957,9 +5957,9 @@ public boolean read_TOUGHREACT_file(File file) {
                             griglia_cartesiana++;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione � raddoppiata. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the dimension is doubled. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++) {
                         if (dimxyz[i][2] == 1) {
                             DimBlockZ_Bottom[i] = DimBlockZ_Bottom[i] * 2;
@@ -6012,7 +6012,7 @@ public boolean read_TOUGHREACT_file(File file) {
         BufferedInputStream bis;
         DataInputStream dis;
         String linea;
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         ArrayList TotalLine = new ArrayList();
         try {
             fis = new FileInputStream(file);
@@ -6106,7 +6106,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     
                     TotalLine.add(SingolLine);
 
-                }//fine while su elementi ELEME
+                }//end while on ELEME elements
                 //ELEME block data elaboration
                 nxyz_temp = TotalLine.size();
                 set_nxyz(nxyz_temp);
@@ -6121,7 +6121,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 AHTX = new double[nxyz_temp];
                 PermModifiers=new double[nxyz_temp];
                 if (gridtype == 1) {
-                    //inizializzazioni come in read_IN_file
+                    //initializations as in read_IN_file
                     XoYoZoArrayCreate(nxyz);
                     dimZArrayCreate(nxyz);
                     BlockNamesArrayCreate(nxyz);
@@ -6204,8 +6204,8 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
                 }
 
-                // DA qui leggo CONNE:
-                ////lettura CONNE....
+                // FROM here I read CONNE:
+                ////reading CONNE....
                 //conneArrayList.clear();
                 conneArrayList = new ArrayList();
                 linea = (String) dis.readLine();
@@ -6225,27 +6225,27 @@ public boolean read_TOUGHREACT_file(File file) {
                     } else if (linea.contains("+++")) {
                         end_conne = false;
                         read_index = true;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.contains("Connection information after")) {
                         end_conne = false;
                         read_index = false;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.length() < 10) {
                         end_conne = false;
                     } else {
-                        //qui sarebbe da mettere che legge le righe
-                        //poi si fa il controllo di chi sono....
+                        //here the code that reads the rows should be added
+                        //then the check on who they are is done....
                         conneArrayList.add(linea);
                     }
                 }
-                //qui ho finito di leggere le conne!!!!
-                //da qui in poi devo leggere tanti integer(n connesioni per due) per sapere gli indici
+                //here I have finished reading the conne!!!
+                //from here on I have to read many integers (n connections times two) to know the indices
                 int n_con = conneArrayList.size();
                 ConnectionTable = new int[n_con][2];
                 ConnectionTableToBeCreate = false;
                 InterfaceArea = new float[n_con];
                 int i1 = 0;
-                if (read_index)//ho trovato +++. Eseguo lettura degli indici
+                if (read_index)//I found +++. Reading the indices
                 {
                     boolean read_test = true;
                     int number_of_ints = 0;
@@ -6255,7 +6255,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         if (linea.contains("Connection information after")) {
                             read_test = false;
                             read_index = false;
-                            ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                            ///if this is present there also seem to be the connection indices
                         }
                         if (read_test) {
                             String[] test = JoeStringUtils1.parseSpace(linea);
@@ -6292,16 +6292,16 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                     if (i1 == n_con) {
-                        //ok, abbiamo letto tutti n_con indici 
+                        //ok, we have read all the n_con indices 
                     } else {
-                        //azzo, mancano alcuni n_con indici
+                        //damn, some n_con indices are missing
                         read_index = false;
                     }
                 }
                 if (read_index == false) {
-                    //qui devo trovare tutte gli indici dei blocchi
-                    //per le connessioni. Lo far� o con il brute force
-                    //o con ricerca binaria
+                    //here I have to find all the block indices
+                    //for the connections. I will do it either with brute force
+                    //or with binary search
                     for (int i = 0; i < n_con; i++) {
                         int[] n = new int[2];
                         String temp = (String) conneArrayList.get(i);
@@ -6320,9 +6320,9 @@ public boolean read_TOUGHREACT_file(File file) {
                 //gridtype==0   >>> griglia strutturata
                 if (gridtype == 0) {
 
-                    //da qui ora devo ciclare per trovare le distanze (dimensioni)
-                    //occorre anche vedere quante volte un blocco � considerato
-                    //per fare il raddoppio dimensione solo di quelli con una dim sola
+                    //from here I now have to loop to find the distances (dimensions)
+                    //we also need to see how many times a block is considered
+                    //to double the dimension only for those with a single dim
                     //
                     int[][] dimxyz = new int[nxyz_temp][3];
                     MINC=new int[nxyz_temp][2];
@@ -6347,7 +6347,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float d2 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(conne_field[selected_index][2], conne_field[selected_index][3]);
                         InterfaceArea[i] = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -6435,10 +6435,10 @@ public boolean read_TOUGHREACT_file(File file) {
                             return false;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione zero viene assunta come quella dell'altra connessione
-                    //. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the zero dimension is assumed to be the one of the other connection
+                    //. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++)
                     {
                         if (dimxyz[i][0] == 1) {
@@ -6508,7 +6508,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                 } else if (gridtype == 1) {
-                    //griglia non strutturata
+                    //unstructured grid
                     int[][] dimxyz = new int[nxyz_temp][3];
                     for (int i = 0; i < n_con; i++) {
                         linea = (String) conneArrayList.get(i);
@@ -6516,7 +6516,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float dimBlock1 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(40, 50);
                         float dimBlock2 = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -6528,9 +6528,9 @@ public boolean read_TOUGHREACT_file(File file) {
                             griglia_cartesiana++;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione � raddoppiata. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the dimension is doubled. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++) {
                         if (dimxyz[i][2] == 1) {
                             DimBlockZ_Bottom[i] = DimBlockZ_Bottom[i] * 2;
@@ -6576,7 +6576,7 @@ public boolean read_TOUGHREACT_file(File file) {
         double zmin_l = 1.0e20f;
         double zmax_l = -1.0e20f;
         String linea;
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         int mesh_size=MESH_Array.size();
         ArrayList ElementsParsedArray = new ArrayList();
         try {
@@ -6681,7 +6681,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
                     
 
-                }//fine while su elementi ELEME
+                }//end while on ELEME elements
                 //ELEME block data elaboration
                 nxyz_temp = ElementsParsedArray.size();
                 set_nxyz(nxyz_temp);
@@ -6696,7 +6696,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 AHTX = new double[nxyz_temp];
                 PermModifiers=new double[nxyz_temp];
                 if (gridtype == 1) {
-                    //inizializzazioni come in read_IN_file
+                    //initializations as in read_IN_file
                     XoYoZoArrayCreate(nxyz);
                     dimZArrayCreate(nxyz);
                     BlockNamesArrayCreate(nxyz);
@@ -6779,8 +6779,8 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
                 }
 
-                // DA qui leggo CONNE:
-                ////lettura CONNE....
+                // FROM here I read CONNE:
+                ////reading CONNE....
                 //conneArrayList.clear();
                 conneArrayList = new ArrayList();
                 linea = (String)MESH_Array.get(i_line);
@@ -6803,29 +6803,29 @@ public boolean read_TOUGHREACT_file(File file) {
                     } else if (linea.contains("+++")) {
                         end_conne = false;
                         read_index = true;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.contains("Connection information after")) {
                         end_conne = false;
                         read_index = false;
-                        ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                        ///if this is present there also seem to be the connection indices
                     } else if (linea.length() < 10) {
                         end_conne = false;
                     } else {
-                        //qui sarebbe da mettere che legge le righe
-                        //poi si fa il controllo di chi sono....
+                        //here the code that reads the rows should be added
+                        //then the check on who they are is done....
                         conneArrayList.add(linea);
                     }
                     i_line++;
                     if(i_line==mesh_size)break;
                 }
-                //qui ho finito di leggere le conne!!!!
-                //da qui in poi devo leggere tanti integer(n connesioni per due) per sapere gli indici
+                //here I have finished reading the conne!!!
+                //from here on I have to read many integers (n connections times two) to know the indices
                 int n_con = conneArrayList.size();
                 ConnectionTable = new int[n_con][2];
                 ConnectionTableToBeCreate = false;
                 InterfaceArea = new float[n_con];
                 int i1 = 0;
-                if (read_index)//ho trovato +++. Eseguo lettura degli indici
+                if (read_index)//I found +++. Reading the indices
                 {
                     boolean read_test = true;
                     int number_of_ints = 0;
@@ -6836,7 +6836,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         if (linea.contains("Connection information after")) {
                             read_test = false;
                             read_index = false;
-                            ///se c'� questo sembrano esserci anche gli indici delle connessioni
+                            ///if this is present there also seem to be the connection indices
                         }
                         if (read_test) {
                             String[] test = JoeStringUtils1.parseSpace(linea);
@@ -6873,16 +6873,16 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                     if (i1 == n_con) {
-                        //ok, abbiamo letto tutti n_con indici 
+                        //ok, we have read all the n_con indices 
                     } else {
-                        //azzo, mancano alcuni n_con indici
+                        //damn, some n_con indices are missing
                         read_index = false;
                     }
                 }
                 if (read_index == false) {
-                    //qui devo trovare tutte gli indici dei blocchi
-                    //per le connessioni. Lo far� o con il brute force
-                    //o con ricerca binaria
+                    //here I have to find all the block indices
+                    //for the connections. I will do it either with brute force
+                    //or with binary search
                     for (int i = 0; i < n_con; i++) {
                         int[] n = new int[2];
                         String temp = (String) conneArrayList.get(i);
@@ -6901,9 +6901,9 @@ public boolean read_TOUGHREACT_file(File file) {
                 //gridtype==0   >>> griglia strutturata
                 if (gridtype == 0) {
 
-                    //da qui ora devo ciclare per trovare le distanze (dimensioni)
-                    //occorre anche vedere quante volte un blocco � considerato
-                    //per fare il raddoppio dimensione solo di quelli con una dim sola
+                    //from here I now have to loop to find the distances (dimensions)
+                    //we also need to see how many times a block is considered
+                    //to double the dimension only for those with a single dim
                     //
                     int[][] dimxyz = new int[nxyz_temp][3];
                     MINC=new int[nxyz_temp][2];
@@ -6928,7 +6928,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float d2 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(conne_field[selected_index][2], conne_field[selected_index][3]);
                         InterfaceArea[i] = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -7016,10 +7016,10 @@ public boolean read_TOUGHREACT_file(File file) {
                             return false;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione zero viene assunta come quella dell'altra connessione
-                    //. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the zero dimension is assumed to be the one of the other connection
+                    //. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++)
                     {
                         if (dimxyz[i][0] == 1) {
@@ -7089,7 +7089,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                 } else if (gridtype == 1) {
-                    //griglia non strutturata
+                    //unstructured grid
                     int[][] dimxyz = new int[nxyz_temp][3];
                     for (int i = 0; i < n_con; i++) {
                         linea = (String) conneArrayList.get(i);
@@ -7097,7 +7097,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         float dimBlock1 = Float.parseFloat(sottostringa);
                         sottostringa = linea.substring(40, 50);
                         float dimBlock2 = Float.parseFloat(sottostringa);
-                        //vedere quale � la direzione!!!!!
+                        //find out which is the direction!!!!!
                         int index_block1 = ConnectionTable[i][0];
                         int index_block2 = ConnectionTable[i][1];
                         int griglia_cartesiana = 0;
@@ -7109,9 +7109,9 @@ public boolean read_TOUGHREACT_file(File file) {
                             griglia_cartesiana++;
                         }
                     }
-                    //Questo ciclo ora verifica se un blocco � stato considerato 2 volte.
-                    // se un blocco � stato preso solo una volta(blocchi di bordo) allora 
-                    //la dimesione � raddoppiata. Discutibile ma al momento niente di meglio
+                    //This loop now checks whether a block was considered 2 times.
+                    // if a block was taken only once (boundary blocks) then 
+                    //the dimension is doubled. Debatable but nothing better for now
                     for (int i = 0; i < nxyz_temp; i++) {
                         if (dimxyz[i][2] == 1) {
                             DimBlockZ_Bottom[i] = DimBlockZ_Bottom[i] * 2;
@@ -7229,7 +7229,7 @@ public boolean read_TOUGHREACT_file(File file) {
         BufferedInputStream bis;
         DataInputStream dis;
         String linea;
-        //scansione file per vedere di quanti blocchi � composto....
+        //scanning the file to see how many blocks it consists of....
         ArrayList TotalLine = new ArrayList();
         try {
             fis = new FileInputStream(file);
@@ -7265,7 +7265,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 Block_n_conne = new float[nxyz_temp];
                 AHTX = new double[nxyz_temp];
                 if (gridtype == 1) {
-                    //inizializzazioni come in read_IN_file
+                    //initializations as in read_IN_file
                     XoYoZoArrayCreate(nxyz);
                     dimZArrayCreate(nxyz);
                     BlockNamesArrayCreate(nxyz);
@@ -7454,8 +7454,8 @@ public boolean read_TOUGHREACT_file(File file) {
             bisSegmt = new BufferedInputStream(fisSegmt);
             disSegmt = new DataInputStream(bisSegmt);
             int box_index = 0;
-            //qui al posto di while devo mettere di leggere nxy blocchi....di sicuro..con controllo block names...
-            //meglio leggere solo la seconda coopia di cooppie che tanto � uguale. Controllare poi l'ordine antiorario???
+            //here, instead of the while, I have to read nxy blocks....for sure..with block names check...
+            //better to read only the second copy of the pairs, since it is the same anyway. Then check the counterclockwise order???
             String currentBlockName = "";
             int start = 0;
             while (disSegmt.available() != 0) {
@@ -7526,7 +7526,7 @@ public boolean read_TOUGHREACT_file(File file) {
         boolean readOK = false;
         int timestep = 0;
         int endblock = 6;
-        //inizio to read file
+        //start to read file
         FileInputStream fis;
         BufferedInputStream bis;
         DataInputStream dis;
@@ -7551,7 +7551,7 @@ public boolean read_TOUGHREACT_file(File file) {
             //String PathTemp=file.getCanonicalPath();
             int riga;
             riga = 0;
-            //primo ciclo per vedere quanti timestep abbiamo
+            //first loop to see how many timesteps we have
             int timesteptotal = 0;
             int fine_elem2 = -1;
             linea = (String) dis.readLine();
@@ -7577,7 +7577,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                     if (timesteptotal == 1) {
-                        //Lettura variabili...
+                        //Reading variables...
                         PT_line = linea;
                         int startvariabili = -1;
                         for (int i = trovato; i < linea.length(); i++) {
@@ -7613,7 +7613,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             return readOK;
                         }
                         Tough2Viewer.dataobj.set_number_of_variables(n_array.length - 2);
-                        //CONTROLLO NOME BLOCCHI:::::
+                        //CHECKING BLOCK NAMES:::::
                         String nomeprimoblocco = linea.substring(endblock - 5, endblock);
                         String temp = Tough2Viewer.dataobj.get_BlockName(0);
                         if (nomeprimoblocco.contentEquals(temp)) {
@@ -7679,19 +7679,19 @@ public boolean read_TOUGHREACT_file(File file) {
                 trovato = linea.lastIndexOf(chiave);
                 if (trovato >= 0 && timesteptotal == 1 && FlowError == false) {
                     if (FluxFound == true) {
-                        //FlowError=true;//questa istruzione è stata inserita MOMENTANEAMENTE
-                        //perchè nel caso di blocchi di flussi multipli
-                        //essi non vengono letti.
-                        //Invece sarebbe il caso di leggerli
+                        //FlowError=true;//this instruction has been inserted TEMPORARILY
+                        //because in the case of multiple flow blocks
+                        //they are not read.
+                        //Instead it would be good to read them
                         //FluxFound=false;
                     } else {
-                        //linea=(String) dis.readLine();//legge le solite X righe vuote
-                        //DA QUI DEVO RIFARE IL RAGIONAMENTO PER LA LETTURA FLUSSI E VARIABILI....
-                        //siccome non � detto che i flussi siano allineati con ELEM2,
-                        //allora occorre trovare il secondo elemento della prima connessione....
-                        //e se per caso ritrovo un altro???
-                        //Faccio cosi: guardo dove cadono i nomi dei blocchi.
-                        //quando li trovo entrambi per la prima connessione allora li do buoni per tutti
+                        //linea=(String) dis.readLine();//reads the usual X empty rows
+                        //FROM HERE I HAVE TO REDO THE REASONING FOR READING FLOWS AND VARIABLES....
+                        //since it is not certain that the flows are aligned with ELEM2,
+                        //then the second element of the first connection must be found....
+                        //and what if by chance I find another one???
+                        //I do it this way: I look at where the block names fall.
+                        //when I find both for the first connection then I consider them valid for all
                         FluxFound = true;
                         chiave = "INDEX";
                         trovato = linea.lastIndexOf(chiave);
@@ -7702,8 +7702,8 @@ public boolean read_TOUGHREACT_file(File file) {
 
                         }
                         set_variables_FLOW(VariableNamesFLUX);
-                        //qui guardo se nel nome della variabile c'�
-                        //Flow o vel. Se c'� vel metto=0, altrimenti 1.
+                        //here I check whether the variable name contains
+                        //Flow or vel. If there is vel I set it to 0, otherwise 1.
                         FlowOrVel = new int[VariableNamesFLUX.length];
                         for (int i = 0; i < VariableNamesFLUX.length; i++) {
                             String temp = VariableNamesFLUX[i].toLowerCase();
@@ -7743,10 +7743,10 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String blockname1 = BlockNames[i];
                                     trovato = linea.indexOf(blockname1, 0);
                                     if (trovato >= 0) {
-                                        if (linea.substring(trovato - 1, trovato).contentEquals(" ")) //questo ulteriore controllo verifca se per caso il carattere precedente non � un o spazio
-                                        //infatti se i nomi sono "2    " e "30   " si verifica che potrei trovare la stringa in
-                                        //un nome simile, tipo "130  " e quindi sbagliare il tutto.
-                                        //poi c'� anche il caso degli allineati a destra ma non lo guardiamo per ora..'
+                                        if (linea.substring(trovato - 1, trovato).contentEquals(" ")) //this further check verifies whether by chance the previous character is not a space
+                                        //in fact if the names are "2 " and "30 " it may happen that I find the string in
+                                        //a similar name, such as "130 ", and therefore get everything wrong.
+                                        //then there is also the case of right-aligned ones but we do not look at it for now..'
                                         {
                                             temp_Array[j * 2] = trovato;
                                             temp_Array[j * 2 + 1] = trovato + blockname1.length();
@@ -7781,7 +7781,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             return readOK;
                         }
 
-                        //ora devo considerare di prendere tutta la riga perch� mi servono le connessioni...
+                        //now I have to consider taking the whole line because I need the connections...
                         int[] temp_Array2 = new int[n_arrayFLUX.length + 4];
                         for (int i = 0; i < 4; i++) {
                             temp_Array2[i] = temp_Array[i];
@@ -7791,7 +7791,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         n_arrayFLUX = new int[temp_Array2.length];
                         System.arraycopy(temp_Array2, 0, n_arrayFLUX, 0, n_arrayFLUX.length);
-                        ///facciamo la tabella delle connessioni qui un a volta per tutte!!!!
+                        ///let's build the connection table here, one at a time for all!!!
                         int nc = get_n_connections();
                         String bl1;
                         String bl2;
@@ -7809,7 +7809,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             ConnectionTable[0][0] = n[0];
                             ConnectionTable[0][1] = n[1];
                         }
-                        //Partiamo da uno perch� siamo gi� sui dati
+                        //Start from one because we are already on the data
                         for (int i = 1; i < nc; i++) {
                             linea = (String) dis.readLine();
                             if (linea.length() < 3) {
@@ -7869,8 +7869,8 @@ public boolean read_TOUGHREACT_file(File file) {
                         if (linea.lastIndexOf("ELEM") >= 0 & linea.lastIndexOf("INDEX") >= 0 & linea.lastIndexOf("GENER") < 0 & linea.lastIndexOf("ELEM2") < 0 & linea.lastIndexOf("GEN. RATE") < 0) {
                             if (linea.contentEquals(PT_line) || linea.lastIndexOf("GETINDEX") > 0) {
                             } else {
-                                //abbiamo anche X1,DX1,...
-                                //allora ripetiamo quanto fatto per le P,T,..
+                                //we also have X1,DX1,...
+                                //then let's repeat what was done for P,T,..
                                 X1X2Found = true;
                                 trovato = linea.lastIndexOf("INDEX");
                                 String variabiliX1X2 = linea.substring(trovato + chiave.length());
@@ -7879,8 +7879,8 @@ public boolean read_TOUGHREACT_file(File file) {
                                 Tough2Viewer.dataobj.addVariableName(VariableNamesX1X2);
                                 linea = (String) dis.readLine();
                                 String[] UMX1X2;
-                                //aggiunto controllo:che non ci sia gi�
-                                // il nome del primo blocco...questo per il well test sample, eos 9
+                                //added check: that it is not already present
+                                // the name of the first block...this is for the well test sample, eos 9
                                 int controllo = linea.lastIndexOf(BlockNames[0]);
                                 if (linea.length() < 3 || controllo > 0) {
                                     UMX1X2 = new String[VariableNamesX1X2.length];
@@ -7949,7 +7949,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 }
             }
             Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteptotal);
-            ///////aggiunta per flussi...
+            ///////added for flows...
             if (FluxFound) {
                 connectionsArrayCreate(get_n_connections());
             } else {
@@ -7968,7 +7968,7 @@ public boolean read_TOUGHREACT_file(File file) {
             myProgressBar.setValue(50);
 
             //
-            //inizio lettura vera
+            //start of the real reading
             //
             fis = new FileInputStream(file);
             bis = new BufferedInputStream(fis);
@@ -8002,12 +8002,12 @@ public boolean read_TOUGHREACT_file(File file) {
                         linea = (String) dis.readLine();
                         trovato = linea.lastIndexOf(chiave);
                     }
-                    linea = (String) dis.readLine();//le variabili
-                    //linea=(String) dis.readLine();//le unit� di misura
+                    linea = (String) dis.readLine();//the variables
+                    //linea=(String) dis.readLine();//the units of measure
                     for (int i_b = 0; i_b < nxyz; i_b = i_b + 1) {
                         linea = (String) dis.readLine();
 
-                        //Facciamo un controllo su ripetitori di riga?SI!!!
+                        //Let's do a check on repeated rows? YES!!!
                         if (linea.length() < 3) {
                             while (linea.length() < 3) {
                                 linea = (String) dis.readLine();
@@ -8034,7 +8034,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         riga = riga + 1;
                     }
-                    /////facciamo la ricerca di ELEM2 come da esempio di EXT scaricato dal sito di TOUGH2
+                    /////let's search for ELEM2 as in the EXT example downloaded from the TOUGH2 site
                     if (FluxFound && FlowError == false) {
                         trovato = -1;
                         chiave = "ELEM2";
@@ -8042,11 +8042,11 @@ public boolean read_TOUGHREACT_file(File file) {
                         while (trovato < 0) {
                             linea = (String) dis.readLine();
                             trovato = linea.lastIndexOf(chiave);
-                            //legge le solite X righe vuote
+                            //reads the usual X empty rows
                         }
                         linea = (String) dis.readLine();
 //                        linea=(String) dis.readLine();
-///////////////////////////////qui leggo i flussi...
+///////////////////////////////here I read the flows...
                         for (int ic = 0; ic < Tough2Viewer.dataobj.get_n_connections(); ic++) {
                             linea = (String) dis.readLine();
                             if (linea.length() < 3) {
@@ -8069,7 +8069,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             riga++;
                         }
                     }
-                    //da qui tento la lettura delle permeabilit�...se le avevo trovate...
+                    //from here I try to read the permeabilities...if I had found them...
                     if (readKper) {
                         if (X1X2Found) {
                             linea = dis.readLine();
@@ -8094,7 +8094,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                     chiave = "";
-                }//fine istruzioni di OUPUT DATA AFTER=true
+                }//end of the OUTPUT DATA AFTER=true instructions
                 if (Balla_reading_ok) {
                     chiave = "********** VOLUME- AND MASS-BALANCES";
                     trovato = linea.lastIndexOf(chiave);
@@ -8126,9 +8126,9 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String[] test = JoeStringUtils1.parseString(linea, ";");
                                     int number_of_numbers = test.length;
                                     for (int i = 0; i < number_of_numbers; i++) {
-                                        //spezzare ancora la stringa con gli spazi
-                                        //trovare il numero
-                                        //trovare l'unit� di misura
+                                        //split the string again using the spaces
+                                        //find the number
+                                        //find the unit of measure
                                         String[] test1 = JoeStringUtils1.parseSpace(test[i]);
                                         Double value = -1.0;
                                         if (test1.length >= 2) {
@@ -8155,7 +8155,7 @@ public boolean read_TOUGHREACT_file(File file) {
                                         }
                                     }
                                 }
-                                //verificare che non ci sia un numero anche in linee senza ";"
+                                //check that there is no number even in lines without ";"
                                 String[] test = JoeStringUtils1.parseString(linea, " ");
                                 if (test.length > 3 & todo) {
                                     if (isDouble(test[test.length - 2])) {
@@ -8184,7 +8184,7 @@ public boolean read_TOUGHREACT_file(File file) {
                 trovato = linea.lastIndexOf(chiave);
 //                    if (trovato>=0){
 //                        for (int i= 0; i < 2; i = i + 1){
-//                                linea=(String) dis.readLine();//legge le solite 3 righe vuote
+//                                linea=(String) dis.readLine();//reads the usual 3 empty rows
 //                        }
 //                        boolean finegener=false;
 //                        while(finegener==false){
@@ -8232,7 +8232,7 @@ public boolean read_TOUGHREACT_file(File file) {
         int timestep = 0;
         int endblock = 6;
         ArrayList skip_index_flowArrayList = new ArrayList();
-        //inizio to read file
+        //start to read file
         FileInputStream fis;
         BufferedInputStream bis;
         DataInputStream dis;
@@ -8262,7 +8262,7 @@ public boolean read_TOUGHREACT_file(File file) {
             dis = new DataInputStream(bis);
             int riga = 0;
             riga = 0;
-            //primo ciclo per vedere quanti timestep abbiamo
+            //first loop to see how many timesteps we have
             int timesteptotal = 0;
             int fine_elem2 = -1;
             linea = (String) dis.readLine();
@@ -8310,9 +8310,9 @@ public boolean read_TOUGHREACT_file(File file) {
                     
                 }
                 if ((linea.lastIndexOf("INDEX") > 0 || linea.lastIndexOf("IND.") > 0) && linea.lastIndexOf("ELEM2") < 0 && timesteptotal == 1 && linea.lastIndexOf("GENER") < 0 && linea.lastIndexOf("GEN. RATE") < 0) {
-                    //Lettura variabili di una qualche sezione
+                    //Reading variables of some section
 
-                    //forse dovremmo verificare se l'abbiamo già trovata?
+                    //maybe we should check whether we have already found it?
                     if (linea.lastIndexOf("IND.") > 0) {
                         trovato = linea.lastIndexOf("IND.");
                     }
@@ -8426,7 +8426,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
 
                     //iTough2Viewer.dataobj.set_number_of_variables(n_array.length-2);
-                    //CONTROLLO NOME BLOCCHI:::::
+                    //CHECKING BLOCK NAMES:::::
                     String nomeprimoblocco = linea.substring(endblock - 5, endblock);
                     String temp = Tough2Viewer.dataobj.get_BlockName(0);
                     if (nomeprimoblocco.contentEquals(temp)) {
@@ -8455,8 +8455,8 @@ public boolean read_TOUGHREACT_file(File file) {
                                 linea = (String) dis.readLine();
                             }
                         }
-//[15-05-29]era il vecchio controllo sui ripetirori di riga!!!
-//Ma attenzione protremmo avere nomi bocchi che iniziano per IND
+//[15-05-29]this was the old check on repeated rows!!!
+//But careful, we could have block names starting with IND
                         chiave = variabili;
                         trovato = linea.lastIndexOf(chiave);
                         if (trovato >= 0) {
@@ -8512,21 +8512,21 @@ public boolean read_TOUGHREACT_file(File file) {
                     int skip_index_flow = 0;
 //                 if(FluxFound==true)
 //                {
-//                    //FlowError=true;//questa istruzione è stata inserita MOMENTANEAMENTE
-//                                    //perchè nel caso di blocchi di flussi multipli
-//                                    //essi non vengono letti.
-//                                    //Invece sarebbe il caso di leggerli
+//                    FlowError=true;//this instruction has been inserted TEMPORARILY
+//                                    because in the case of multiple flow blocks
+//                                    they are not read.
+//                                    Instead it would be good to read them
 //                    //FluxFound=false;
 //                }
 //                else
                     {
-                        //linea=(String) dis.readLine();//legge le solite X righe vuote
-                        //DA QUI DEVO RIFARE IL RAGIONAMENTO PER LA LETTURA FLUSSI E VARIABILI....
-                        //siccome non � detto che i flussi siano allineati con ELEM2,
-                        //allora occorre trovare il secondo elemento della prima connessione....
-                        //e se per caso ritrovo un altro???
-                        //Faccio cosi: guardo dove cadono i nomi dei blocchi.
-                        //quando li trovo entrambi per la prima connessione allora li do buoni per tutti
+                        //linea=(String) dis.readLine();//reads the usual X empty rows
+                        //FROM HERE I HAVE TO REDO THE REASONING FOR READING FLOWS AND VARIABLES....
+                        //since it is not certain that the flows are aligned with ELEM2,
+                        //then the second element of the first connection must be found....
+                        //and what if by chance I find another one???
+                        //I do it this way: I look at where the block names fall.
+                        //when I find both for the first connection then I consider them valid for all
                         FluxFound = true;
                         chiave = "INDEX";
                         int standard_reading = 0;
@@ -8553,8 +8553,8 @@ public boolean read_TOUGHREACT_file(File file) {
                             addVariablesFLOW(VariableNamesFLUX);
                         }
                         Cumulative_Flow_count.add(VariableNamesFLUX.length);
-                        //qui guardo se nel nome della variabile c'�
-                        //Flow o vel. Se c'� vel metto=0, altrimenti 1.
+                        //here I check whether the variable name contains
+                        //Flow or vel. If there is vel I set it to 0, otherwise 1.
 //                    FlowOrVel=new int[number_of_flow_variables];
 //                    
 //                    for(int i=0;i<number_of_flow_variables;i++)
@@ -8614,11 +8614,11 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String blockname1 = BlockNames[i];
                                     trovato = linea.indexOf(blockname1, 0);
                                     if (trovato >= 0) {
-                                        //if(linea.substring(trovato-1, trovato).contentEquals(" "))//eliminato:non tutti hanno uno spazio..
-                                        //questo ulteriore controllo verifca se per caso il carattere precedente non � un o spazio
-                                        //infatti se i nomi sono "2    " e "30   " si verifica che potrei trovare la stringa in
-                                        //un nome simile, tipo "130  " e quindi sbagliare il tutto.
-                                        //poi c'� anche il caso degli allineati a destra ma non lo guardiamo per ora..'
+                                        //if(linea.substring(trovato-1, trovato).contentEquals(" "))//removed: not all of them have a space..
+                                        //this further check verifies whether by chance the previous character is not a space
+                                        //in fact if the names are "2 " and "30 " it may happen that I find the string in
+                                        //a similar name, such as "130 ", and therefore get everything wrong.
+                                        //then there is also the case of right-aligned ones but we do not look at it for now..'
                                         {
                                             temp_Array[j * 2] = trovato;
                                             temp_Array[j * 2 + 1] = trovato + blockname1.length();
@@ -8643,7 +8643,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         sort(temp_Array);
                         /////////////////////////////////////////////////////////////////////////////////
                         String sottostringa = linea.substring(fine_elem2);
-                        //se voglio mettere un qualcosa lo devo mettere qui TOUGHREACT 2022!!!!!!!!!!
+                        //if I want to add something, I have to put it here TOUGHREACT 2022!!!!!!!!!!
                         if (standard_reading == 1) {
                             n_arrayFLUX = new int[10];
                             n_arrayFLUX[0] = 0;
@@ -8669,7 +8669,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             return readOK;
                         }
 
-                        //ora devo considerare di prendere tutta la riga perch� mi servono le connessioni...
+                        //now I have to consider taking the whole line because I need the connections...
                         int[] temp_Array2 = new int[n_arrayFLUX.length + 4];
                         for(int i = 0; i < 4; i++) {
                             temp_Array2[i] = temp_Array[i];
@@ -8679,7 +8679,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         n_arrayFLUX = new int[temp_Array2.length];
                         System.arraycopy(temp_Array2, 0, n_arrayFLUX, 0, n_arrayFLUX.length);
-                        ///facciamo la tabella delle connessioni qui un a volta per tutte!!!!
+                        ///let's build the connection table here, one at a time for all!!!
                         n_arrayFLOWArrayList.add(n_arrayFLUX);
                         int nc = get_n_connections();
                         String bl1;
@@ -8701,7 +8701,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             Block_n_conne[n[0]]++;
                             Block_n_conne[n[1]]++;
                         }
-                        //Partiamo da uno perch� siamo gi� sui dati
+                        //Start from one because we are already on the data
 
                         for (int i = 1; i < nc; i++) {
                             linea = (String) dis.readLine();
@@ -8794,7 +8794,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
 
             //
-            //[2015:02:17]lettura blocchi con problemi di convergenza....
+            //[2015:02:17]reading blocks with convergence problems....
 //        String[] convergenceProblems={"volume","conne","noConv","evolves","disap."};
 //        addVariableName(convergenceProblems);
 //        String[] convergenceProblemsUM={"M^3","number","number","number","number"};
@@ -8868,7 +8868,7 @@ public boolean read_TOUGHREACT_file(File file) {
 
             //
             //
-            //inizio lettura vera
+            //start of the real reading
             //
             fis = new FileInputStream(file);
             bis = new BufferedInputStream(fis);
@@ -8974,12 +8974,12 @@ public boolean read_TOUGHREACT_file(File file) {
                     int[] n_array = (int[]) n_arrayArrayList.get(ptline_index);
                     for (int i_b = 0; i_b < nxyz; i_b = i_b + 1) {
                         if (i_b == 0 && linea.lastIndexOf(Tough2Viewer.dataobj.get_BlockName(0)) > -1) {
-                            //non leggiamo, ci siamo già
+                            //we do not read, we are already there
                         } else {
                             linea = (String) dis.readLine();
                         }
 
-                        //Facciamo un controllo su ripetitori di riga?SI!!!
+                        //Let's do a check on repeated rows? YES!!!
                         if (linea.length() < 3) {
                             while (linea.length() < 3) {
                                 linea = (String) dis.readLine();
@@ -9011,10 +9011,10 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         riga = riga + 1;
                     }
-                    /////Ora facciamo una nuova ricerca.
-                    /////non sappiamo se troveremo Flow oppure Krel oppure DX1 etc.
-                    /////nella versione per CO2 potremo avre anche diversi flows....
-                    /////tanto siamo dentro timestep=1.
+                    /////Now let's do a new search.
+                    /////we do not know whether we will find Flow or Krel or DX1 etc.
+                    /////in the CO2 version we may also have several flows....
+                    /////anyway we are inside timestep=1.
                 }
 
                 chiave = "ELEM2";
@@ -9045,7 +9045,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         offset = offset + tmp;
                     }
                     int[] n_arrayFLOW = (int[]) n_arrayFLOWArrayList.get(Flow_line_index);
-////////////////////////qui leggo i flussi...
+////////////////////////here I read the flows...
                     int skip_index = (int) skip_index_flowArrayList.get(Flow_line_index);
                     for (int ic = 0; ic < n_connections; ic++) {
                         linea = (String) dis.readLine();
@@ -9065,9 +9065,9 @@ public boolean read_TOUGHREACT_file(File file) {
 
                         }
                         if (linea.contains("@@@@@@@@@@@")) {
-                            //questo perchè è possibile che ci siano tabelle 
-                            //con numero di connessioni inferiori di connessioni,
-                            //come nel caso di T2Well-ewasg
+                            //this is because there may be tables 
+                            //with a number of connections lower than the number of connections,
+                            //as in the case of T2Well-ewasg
                             break;
                         }
 
@@ -9114,9 +9114,9 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String[] test = JoeStringUtils1.parseString(linea, ";");
                                     int number_of_numbers = test.length;
                                     for (int i = 0; i < number_of_numbers; i++) {
-                                        //spezzare ancora la stringa con gli spazi
-                                        //trovare il numero
-                                        //trovare l'unit� di misura
+                                        //split the string again using the spaces
+                                        //find the number
+                                        //find the unit of measure
                                         String[] test1 = JoeStringUtils1.parseSpace(test[i]);
                                         Double value = -1.0;
                                         if (test1.length >= 2) {
@@ -9143,7 +9143,7 @@ public boolean read_TOUGHREACT_file(File file) {
                                         }
                                     }
                                 }
-                                //verificare che non ci sia un numero anche in linee senza ";"
+                                //check that there is no number even in lines without ";"
                                 String[] test = JoeStringUtils1.parseString(linea, " ");
                                 if (test.length > 3 & todo) {
                                     if (isDouble(test[test.length - 2])) {
@@ -9168,8 +9168,8 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                 }
-                //lettura blocco con MAX. RES.
-                //DA SISTEMARE!!!!!!!!!!!!!!!!1
+                //reading block with MAX. RES.
+                //TO BE FIXED!!!!!!!!!!!!!!!1
 //                if (linea.regionMatches(eleme_lenght + 1, "(", 0, 1)&&linea.regionMatches(eleme_lenght + 1+9, ")", 0, 1)) {
 //                    int n1 = OneBlockSearch(linea.substring(1, eleme_lenght + 1));
 //                    if (n1 >= 0) {
@@ -9215,7 +9215,7 @@ public boolean read_TOUGHREACT_file(File file) {
         int timestep = 0;
         int endblock = 6;
         ArrayList skip_index_flowArrayList = new ArrayList();
-        //inizio to read file
+        //start to read file
         FileInputStream fis;
         InputStreamReader bis;
         BufferedReader dis;
@@ -9245,7 +9245,7 @@ public boolean read_TOUGHREACT_file(File file) {
             dis = new BufferedReader(bis);
             int riga = 0;
             riga = 0;
-            //primo ciclo per vedere quanti timestep abbiamo
+            //first loop to see how many timesteps we have
             int timesteptotal = 0;
             int fine_elem2 = -1;
             linea = (String) dis.readLine();
@@ -9293,9 +9293,9 @@ public boolean read_TOUGHREACT_file(File file) {
                     
                 }
                 if ((linea.lastIndexOf("INDEX") > 0 || linea.lastIndexOf("IND.") > 0) && linea.lastIndexOf("ELEM2") < 0 && timesteptotal == 1 && linea.lastIndexOf("GENER") < 0 && linea.lastIndexOf("GEN. RATE") < 0 && linea.lastIndexOf("SOURCE") < 0) {
-                    //Lettura variabili di una qualche sezione
+                    //Reading variables of some section
 
-                    //forse dovremmo verificare se l'abbiamo già trovata?
+                    //maybe we should check whether we have already found it?
                     if (linea.lastIndexOf("IND.") > 0) {
                         trovato = linea.lastIndexOf("IND.");
                     }
@@ -9426,7 +9426,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     }
 
                     //iTough2Viewer.dataobj.set_number_of_variables(n_array.length-2);
-                    //CONTROLLO NOME BLOCCHI:::::
+                    //CHECKING BLOCK NAMES:::::
                     String nomeprimoblocco = linea.substring(endblock - 5, endblock);
                     String temp = Tough2Viewer.dataobj.get_BlockName(0);
                     if (nomeprimoblocco.contentEquals(temp)) {
@@ -9455,8 +9455,8 @@ public boolean read_TOUGHREACT_file(File file) {
                                 linea = (String) dis.readLine();
                             }
                         }
-//[15-05-29]era il vecchio controllo sui ripetirori di riga!!!
-//Ma attenzione protremmo avere nomi bocchi che iniziano per IND
+//[15-05-29]this was the old check on repeated rows!!!
+//But careful, we could have block names starting with IND
                         chiave = variabili;
                         trovato = linea.lastIndexOf(chiave);
                         if (trovato >= 0) {
@@ -9512,21 +9512,21 @@ public boolean read_TOUGHREACT_file(File file) {
                     int skip_index_flow = 0;
 //                 if(FluxFound==true)
 //                {
-//                    //FlowError=true;//questa istruzione è stata inserita MOMENTANEAMENTE
-//                                    //perchè nel caso di blocchi di flussi multipli
-//                                    //essi non vengono letti.
-//                                    //Invece sarebbe il caso di leggerli
+//                    FlowError=true;//this instruction has been inserted TEMPORARILY
+//                                    because in the case of multiple flow blocks
+//                                    they are not read.
+//                                    Instead it would be good to read them
 //                    //FluxFound=false;
 //                }
 //                else
                     {
-                        //linea=(String) dis.readLine();//legge le solite X righe vuote
-                        //DA QUI DEVO RIFARE IL RAGIONAMENTO PER LA LETTURA FLUSSI E VARIABILI....
-                        //siccome non � detto che i flussi siano allineati con ELEM2,
-                        //allora occorre trovare il secondo elemento della prima connessione....
-                        //e se per caso ritrovo un altro???
-                        //Faccio cosi: guardo dove cadono i nomi dei blocchi.
-                        //quando li trovo entrambi per la prima connessione allora li do buoni per tutti
+                        //linea=(String) dis.readLine();//reads the usual X empty rows
+                        //FROM HERE I HAVE TO REDO THE REASONING FOR READING FLOWS AND VARIABLES....
+                        //since it is not certain that the flows are aligned with ELEM2,
+                        //then the second element of the first connection must be found....
+                        //and what if by chance I find another one???
+                        //I do it this way: I look at where the block names fall.
+                        //when I find both for the first connection then I consider them valid for all
                         FluxFound = true;
                         chiave = "INDEX";
                         int standard_reading = 0;
@@ -9562,8 +9562,8 @@ public boolean read_TOUGHREACT_file(File file) {
                             addVariablesFLOW(VariableNamesFLUX);
                         }
                         Cumulative_Flow_count.add(VariableNamesFLUX.length);
-                        //qui guardo se nel nome della variabile c'�
-                        //Flow o vel. Se c'� vel metto=0, altrimenti 1.
+                        //here I check whether the variable name contains
+                        //Flow or vel. If there is vel I set it to 0, otherwise 1.
 //                    FlowOrVel=new int[number_of_flow_variables];
 //                    
 //                    for(int i=0;i<number_of_flow_variables;i++)
@@ -9623,11 +9623,11 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String blockname1 = BlockNames[i];
                                     trovato = linea.indexOf(blockname1, 0);
                                     if (trovato >= 0) {
-                                        //if(linea.substring(trovato-1, trovato).contentEquals(" "))//eliminato:non tutti hanno uno spazio..
-                                        //questo ulteriore controllo verifca se per caso il carattere precedente non è un o spazio
-                                        //infatti se i nomi sono "2    " e "30   " si verifica che potrei trovare la stringa in
-                                        //un nome simile, tipo "130  " e quindi sbagliare il tutto.
-                                        //poi c'è anche il caso degli allineati a destra ma non lo guardiamo per ora..'
+                                        //if(linea.substring(trovato-1, trovato).contentEquals(" "))//removed: not all of them have a space..
+                                        //this further check verifies whether by chance the previous character is not a space
+                                        //in fact if the names are "2 " and "30 " it may happen that I find the string in
+                                        //a similar name, such as "130 ", and therefore get everything wrong.
+                                        //then there is also the case of right-aligned ones but we do not look at it for now..'
                                         {
                                             temp_Array[j * 2] = trovato;
                                             temp_Array[j * 2 + 1] = trovato + blockname1.length();
@@ -9653,7 +9653,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         if(standard_reading==2)fine_elem2=15;
                         /////////////////////////////////////////////////////////////////////////////////
                         String sottostringa = linea.substring(fine_elem2);
-                        //se voglio mettere un qualcosa lo devo mettere qui TOUGHREACT 2022!!!!!!!!!!
+                        //if I want to add something, I have to put it here TOUGHREACT 2022!!!!!!!!!!
                         if (standard_reading == 1) {
                             n_arrayFLUX = new int[10];
                             n_arrayFLUX[0] = 0;
@@ -9710,9 +9710,9 @@ public boolean read_TOUGHREACT_file(File file) {
                             FluxFound = false;
                             return readOK;
                         }
-                        if(standard_reading==0||standard_reading==1)//gli altri due casi sono stati fatti a mano!!
+                        if(standard_reading==0||standard_reading==1)//the other two cases were done by hand!!
                         {
-                            //ora devo considerare di prendere tutta la riga perch� mi servono le connessioni...
+                            //now I have to consider taking the whole line because I need the connections...
                             int[] temp_Array2 = new int[n_arrayFLUX.length + 4];
                             for(int i = 0; i < 4; i++) {
                                 temp_Array2[i] = temp_Array[i];
@@ -9722,7 +9722,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             }
                             n_arrayFLUX = new int[temp_Array2.length];
                             System.arraycopy(temp_Array2, 0, n_arrayFLUX, 0, n_arrayFLUX.length);
-                        }else if(standard_reading==2)//qui ci siam persi il caso 1.......
+                        }else if(standard_reading==2)//here we missed case 1.......
                         {
                             n_arrayFLUX = new int[15];
                             n_arrayFLUX[0] = 3;
@@ -9741,7 +9741,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             n_arrayFLUX[14] = 134;
                             
                         }
-                        ///facciamo la tabella delle connessioni qui un a volta per tutte!!!!
+                        ///let's build the connection table here, one at a time for all!!!
                         n_arrayFLOWArrayList.add(n_arrayFLUX);
                         int nc = get_n_connections();
                         String bl1;
@@ -9763,7 +9763,7 @@ public boolean read_TOUGHREACT_file(File file) {
                             Block_n_conne[n[0]]++;
                             Block_n_conne[n[1]]++;
                         }
-                        //Partiamo da uno perch� siamo gi� sui dati
+                        //Start from one because we are already on the data
 
                         for (int i = 1; i < nc; i++) {
                             linea = (String) dis.readLine();
@@ -9856,7 +9856,7 @@ public boolean read_TOUGHREACT_file(File file) {
             }
 
             //
-            //[2015:02:17]lettura blocchi con problemi di convergenza....
+            //[2015:02:17]reading blocks with convergence problems....
 //        String[] convergenceProblems={"volume","conne","noConv","evolves","disap."};
 //        addVariableName(convergenceProblems);
 //        String[] convergenceProblemsUM={"M^3","number","number","number","number"};
@@ -9933,7 +9933,7 @@ public boolean read_TOUGHREACT_file(File file) {
 
             //
             //
-            //inizio lettura vera
+            //start of the real reading
             //
             fis = new FileInputStream(file);
             bis = new InputStreamReader(fis);
@@ -10039,12 +10039,12 @@ public boolean read_TOUGHREACT_file(File file) {
                     int[] n_array = (int[]) n_arrayArrayList.get(ptline_index);
                     for (int i_b = 0; i_b < nxyz; i_b = i_b + 1) {
                         if (i_b == 0 && linea.lastIndexOf(Tough2Viewer.dataobj.get_BlockName(0)) > -1) {
-                            //non leggiamo, ci siamo già
+                            //we do not read, we are already there
                         } else {
                             linea = (String) dis.readLine();
                         }
 
-                        //Facciamo un controllo su ripetitori di riga?SI!!!
+                        //Let's do a check on repeated rows? YES!!!
                         if (linea.length() < 3) {
                             while (linea.length() < 3) {
                                 linea = (String) dis.readLine();
@@ -10076,10 +10076,10 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                         riga = riga + 1;
                     }
-                    /////Ora facciamo una nuova ricerca.
-                    /////non sappiamo se troveremo Flow oppure Krel oppure DX1 etc.
-                    /////nella versione per CO2 potremo avre anche diversi flows....
-                    /////tanto siamo dentro timestep=1.
+                    /////Now let's do a new search.
+                    /////we do not know whether we will find Flow or Krel or DX1 etc.
+                    /////in the CO2 version we may also have several flows....
+                    /////anyway we are inside timestep=1.
                 }
 
                 chiave = "ELEM2";
@@ -10110,7 +10110,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         offset = offset + tmp;
                     }
                     int[] n_arrayFLOW = (int[]) n_arrayFLOWArrayList.get(Flow_line_index);
-////////////////////////qui leggo i flussi...
+////////////////////////here I read the flows...
                     int skip_index = (int) skip_index_flowArrayList.get(Flow_line_index);
                     for (int ic = 0; ic < n_connections; ic++) {
                         linea = (String) dis.readLine();
@@ -10130,9 +10130,9 @@ public boolean read_TOUGHREACT_file(File file) {
 
                         }
                         if (linea.contains("@@@@@@@@@@@")) {
-                            //questo perchè è possibile che ci siano tabelle 
-                            //con numero di connessioni inferiori di connessioni,
-                            //come nel caso di T2Well-ewasg
+                            //this is because there may be tables 
+                            //with a number of connections lower than the number of connections,
+                            //as in the case of T2Well-ewasg
                             break;
                         }
 
@@ -10179,9 +10179,9 @@ public boolean read_TOUGHREACT_file(File file) {
                                     String[] test = JoeStringUtils1.parseString(linea, ";");
                                     int number_of_numbers = test.length;
                                     for (int i = 0; i < number_of_numbers; i++) {
-                                        //spezzare ancora la stringa con gli spazi
-                                        //trovare il numero
-                                        //trovare l'unit� di misura
+                                        //split the string again using the spaces
+                                        //find the number
+                                        //find the unit of measure
                                         String[] test1 = JoeStringUtils1.parseSpace(test[i]);
                                         Double value = -1.0;
                                         if (test1.length >= 2) {
@@ -10208,7 +10208,7 @@ public boolean read_TOUGHREACT_file(File file) {
                                         }
                                     }
                                 }
-                                //verificare che non ci sia un numero anche in linee senza ";"
+                                //check that there is no number even in lines without ";"
                                 String[] test = JoeStringUtils1.parseString(linea, " ");
                                 if (test.length > 3 & todo) {
                                     if (isDouble(test[test.length - 2])) {
@@ -10233,8 +10233,8 @@ public boolean read_TOUGHREACT_file(File file) {
                         }
                     }
                 }
-                //lettura blocco con MAX. RES.
-                //DA SISTEMARE!!!!!!!!!!!!!!!!1
+                //reading block with MAX. RES.
+                //TO BE FIXED!!!!!!!!!!!!!!!1
 //                if (linea.regionMatches(eleme_lenght + 1, "(", 0, 1)&&linea.regionMatches(eleme_lenght + 1+9, ")", 0, 1)) {
 //                    int n1 = OneBlockSearch(linea.substring(1, eleme_lenght + 1));
 //                    if (n1 >= 0) {
@@ -10498,7 +10498,7 @@ public boolean read_TOUGHREACT_file(File file) {
     boolean readDataFile_boast(File file, JProgressBar myProgressBar) {
         boolean readOK = false;
         int timestep = 0;
-        //inizio to read file
+        //start to read file
         FileInputStream fis;
         BufferedInputStream bis;
         DataInputStream dis;
@@ -10712,14 +10712,14 @@ public boolean read_TOUGHREACT_file(File file) {
         int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
         for (int i = 0; i < number_of_faces; i++) {
             int[] indexs = (int[]) singleBox.get(4 + num_vertex + i);
-            //ora so quanti vertici ha questa faccia:
+            //now I know how many vertices this face has:
             int n_vertex_of_face = indexs.length;
             for(int k=0;k<n_vertex_of_face-1;k++)
             {
                 Point3d P0=new Point3d(vertex[indexs[k]].x+centerD[0],vertex[indexs[k]].y+centerD[1],vertex[indexs[k]].z+centerD[2]);
                 Point3d P1=new Point3d(vertex[indexs[k+1]].x+centerD[0],vertex[indexs[k+1]].y+centerD[1],vertex[indexs[k+1]].z+centerD[2]);
                 //ok. Now we will try to intersect this segment with all triangles...
-                //non è un metodo efficiente perchè ogni volta mi ri carico la superficie... va messo da qualche altra parte...
+                //it is not an efficient method because every time I reload the surface... it should be put somewhere else...
                 for (int i_t=0;i_t<triangles.size();i_t++)
                 {
                     Point3d I=new Point3d(0.0,0.0,0.0);
@@ -10884,12 +10884,12 @@ boolean isPointInTriangle(Vector3d T[],Point3d P)
     double dot11 = v1.dot(v1);
     double dot12 = v1.dot(v2);
     double denom = dot00 * dot11 - dot01 * dot01;
-    if (denom == 0) return false; // Evita la divisione per zero
+    if (denom == 0) return false; // Avoid division by zero
 
     double u = (dot11 * dot02 - dot01 * dot12) / denom;
     double v = (dot00 * dot12 - dot01 * dot02) / denom;
 
-        // Verifica se il punto è dentro il triangolo (0 <= u, v <= 1 e u + v <= 1)
+        // Check whether the point is inside the triangle (0 <= u, v <= 1 and u + v <= 1)
     return (u >= 0) && (v >= 0) && (u + v <= 1);
 }   
 int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Vector3d N)
@@ -10991,21 +10991,21 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     private void create_BlockNames_ordered() {
         if (blockname_ordered == false) {
-            //al momento fa questo.
+            //for the moment it does this.
             //ok=TwoBlockSearch_BruteForce(blockname1,blockname2,n);
-            //ora invece gli faccio copiare il vettore, lo ordino e poi faccio
-            //la ricerca su questo
+            //now instead I make it copy the vector, sort it and then do
+            //the search on this
             BlockNames_ordered = new String[nxyz];
             System.arraycopy(BlockNames, 0, BlockNames_ordered, 0, java.lang.reflect.Array.getLength(BlockNames));
             Indexs = new int[nxyz];
             for (int i = 0; i < nxyz; i++) {
                 Indexs[i] = i;
             }
-            //12-06-18-ordinamento
+            //12-06-18-sorting
             Date x = new Date();
             long start = x.getTime();
             //Quicksort.myquicksort(BlockNames_ordered,Indexs);
-            //Quicksort.quicksort(BlockNames_ordered, Indexs);//[14-07-01 stebond per ovviare stack overflow]
+            //Quicksort.quicksort(BlockNames_ordered, Indexs);//[14-07-01 stebond to avoid stack overflow]
             //QuickSortNonRec.Quick(BlockNames_ordered,0, nxyz-1,Indexs);
             optimizedBubbleSort(BlockNames_ordered,Indexs);
             Date x2 = new Date();
@@ -11055,21 +11055,21 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
             ok = TwoBlockSearch_bisect(blockname1, blockname2, n);
 
         } else {
-            //al momento fa questo.
+            //for the moment it does this.
             //ok=TwoBlockSearch_BruteForce(blockname1,blockname2,n);
-            //ora invece gli faccio copiare il vettore, lo ordino e poi faccio
-            //la ricerca su questo
+            //now instead I make it copy the vector, sort it and then do
+            //the search on this
             BlockNames_ordered = new String[nxyz];
             System.arraycopy(BlockNames, 0, BlockNames_ordered, 0, java.lang.reflect.Array.getLength(BlockNames));
             Indexs = new int[nxyz];
             for (int i = 0; i < nxyz; i++) {
                 Indexs[i] = i;
             }
-            //12-06-18-ordinamento
+            //12-06-18-sorting
             Date x = new Date();
             long start = x.getTime();
             //Quicksort.myquicksort(BlockNames_ordered,Indexs);
-            //Quicksort.quicksort(BlockNames_ordered, Indexs);//[14-07-01 stebond per ovviare stack overflow]
+            //Quicksort.quicksort(BlockNames_ordered, Indexs);//[14-07-01 stebond to avoid stack overflow]
             //QuickSortNonRec.Quick(BlockNames_ordered,0, nxyz-1,Indexs);
             optimizedBubbleSort(BlockNames_ordered,Indexs);
             Date x2 = new Date();
@@ -11205,7 +11205,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 int start = 1;
                 boolean locat = false;
                 while (locat == false) {
-                    linea = (String) disIn.readLine();//questa � la prima linea
+                    linea = (String) disIn.readLine();//this is the first line
                     linea = linea.toUpperCase();
                     String chiave1 = "LOCAT";
                     int trovato = linea.lastIndexOf(chiave1);
@@ -11237,10 +11237,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 BlockNamesArrayCreate(nxyz);
                 RockTypeArrayCreate(nxyz);
                 voronoiGeometryBox = new ArrayList[nxyz];
-                //qui guardiamo se la versione dell'IN file � la vecchia o la nuova
+                //here we check whether the IN file version is the old or the new one
                 ArrayList lineaALTEMP = mylineAL((String) totalLines.get(0));
                 if (lineaALTEMP.size() <= 7) {
-                    //vecchioformato
+                    //oldformat
                     rxyzbs[0] = 2;//rcktype
                     rxyzbs[1] = 3;//x
                     rxyzbs[2] = 4;//y
@@ -11266,10 +11266,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                     //rocktype??
                     sottostringa = lineaAL.get(rxyzbs[0]).toString();
                     set_rock_type(sottostringa, i1);
-                    //Quarto valore
+                    //Fourth value
                     sottostringa = lineaAL.get(rxyzbs[1]).toString();
                     Float value1 = Float.parseFloat(sottostringa);
-                    //quinto valore
+                    //Fifth value
                     sottostringa = lineaAL.get(rxyzbs[2]).toString();
                     Float value2 = Float.parseFloat(sottostringa);
                     Point2d punto = new Point2d(value1, value2);
@@ -11306,7 +11306,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                     }
                 }
                 float v1, v2;
-                linea = (String) disIn.readLine();//primo spigolo
+                linea = (String) disIn.readLine();//first edge
                 ArrayList lineaAL = mylineAL(linea);
                 String sottostringa = lineaAL.get(0).toString();
                 xmin = Float.parseFloat(sottostringa);
@@ -11314,7 +11314,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 ymin = Float.parseFloat(sottostringa);
                 xmax = xmin;
                 ymax = ymin;
-                linea = (String) disIn.readLine();//secondo spigolo
+                linea = (String) disIn.readLine();//second edge
                 lineaAL = mylineAL(linea);
                 sottostringa = lineaAL.get(0).toString();
                 v1 = Float.parseFloat(sottostringa);
@@ -11324,7 +11324,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 ymin = min(ymin, v2);
                 xmax = max(xmax, v1);
                 ymax = max(ymax, v2);
-                linea = (String) disIn.readLine();//terzo spigolo
+                linea = (String) disIn.readLine();//third edge
                 lineaAL = mylineAL(linea);
                 sottostringa = lineaAL.get(0).toString();
                 v1 = Float.parseFloat(sottostringa);
@@ -11334,7 +11334,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 ymin = min(ymin, v2);
                 xmax = max(xmax, v1);
                 ymax = max(ymax, v2);
-                linea = (String) disIn.readLine();//terzo spigolo
+                linea = (String) disIn.readLine();//third edge
                 lineaAL = mylineAL(linea);
                 sottostringa = lineaAL.get(0).toString();
                 v1 = Float.parseFloat(sottostringa);
@@ -11366,7 +11366,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
             xoyoloaded = true;
             initializeRockType();
 
-        }//fine dell'end if'
+        }//end of the end if'
 
         return true;
     }
@@ -11918,13 +11918,13 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
     }
 
     public HistTestData[] makeHTD(int numisosurfaces, int numvicini, int n_x, int n_y, int n_z, float isovalue) {
-        //creo la stima di tutti...
+        //I create the estimate of all...
         double[] stat = new double[2];
 //         n_x=20;
 //         n_y=20;
 //         n_z=35;
         double[][][] hist3D = makeTough2Data3D(numvicini, n_x, n_y, n_z, stat);
-        // ora decido le isolinee...
+        // now I decide the isolines...
         double range = stat[1] - stat[0];
         double deltaiso = range / (double) (numisosurfaces + 2);
 
@@ -12377,8 +12377,8 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
             float y1 = (float)Yo[ib];
             float z1 = (float)Zo[ib];
             float distancetemp = dist(xo, yo, zo, x1, y1, z1);
-            if (distancetemp < vicinaggio[n_neighbord - 1][0]) {//questo nel caso sia minore del primo:� SBAGLIATO!!!!!devo vedere
-                //se � compreso dentro i primi n_vicini, non solo IL PRIMO..!!!!
+            if (distancetemp < vicinaggio[n_neighbord - 1][0]) {//this in case it is smaller than the first one: WRONG!!!!!I have to see
+                //if it falls within the first n_neighbors, not only THE FIRST..!!!!
 
                 vicinaggio[n_neighbord][0] = distancetemp;
                 vicinaggio[n_neighbord][1] = ib;
@@ -12391,8 +12391,8 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     private void create_cubes() {
         if (cubecontainerdone == false) {
-            //scegliamo quanti parallelepipedi fare. proviamo 10,10,10
-            //tanto poi devo fare la spiral search...
+            //let's choose how many parallelepipeds to make. let's try 10,10,10
+            //anyway then I have to do the spiral search...
             float lmin = (float)min(xmax - xmin, ymax - ymin);
             lmin = (float)min(lmin, zmax - zmin);
             //nx*ny*nz=2000/1000;a=2
@@ -12411,7 +12411,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
             }
             int limit = 1000;
             int tot_n = ni * nj * nk;
-            if (tot_n > limit) {   //questo da migliorare
+            if (tot_n > limit) {   //this to be improved
 
                 ni = (int) ((float) ni / ((int) Math.pow((float) tot_n / (float) limit, .33f)));
                 nj = (int) ((float) nj / ((int) Math.pow((float) tot_n / (float) limit, .33f)));
@@ -12432,10 +12432,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
             float dim_y =(float) (ymax - ymin) / nj;
             float dim_z =(float) (zmax - zmin) / nk;
 
-            //creiamo [nx][ny][nz]container
-            //questo � meglio farlo globale perch� va fatto una volta sola
-            //anzi, andrebbe fatto in background quando ho i dati....
-            //per ora lo sbatto qui
+            //let's create the [nx][ny][nz] container
+            //it is better to make this global because it must be done only once
+            //actually, it should be done in the background when I have the data....
+            //for now I dump it here
             cubecontainer = new ArrayList[ni][nj][nk];
             for (int i_1 = 0; i_1 < ni; i_1++) {
                 for (int j_1 = 0; j_1 < nj; j_1++) {
@@ -12456,7 +12456,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     private float[][] neighbord_Hipercube(float xo, float yo, float zo, int n_neighbord) {
         float[][] vicinaggio = new float[n_neighbord + 1][2];
-        //determinare quale cubo �...
+        //determine which cube it is...
         int i = (int) (((xo - xmin) / (xmax - xmin)) * (ni - 1));
         int j = (int) (((yo - ymin) / (ymax - ymin)) * (nj - 1));
         int k = (int) (((zo - zmin) / (zmax - zmin)) * (nk - 1));
@@ -12491,7 +12491,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 done = true;
             }
         }
-        //inizio ricerca vera
+        //start of the real search
 
         int n_iniz = 0;
         for (int i_1 = start_i; i_1 <= stop_i; i_1++) {
@@ -12541,7 +12541,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         } else {
             distance = neighbord_brute_force(xo, yo, zo, n_neighbord);
         }
-        //confronto
+        //comparison
 
 //        for (int ii=0;ii<n_neighbord;ii++){
 //            if(distance[ii][1]!=distance1[ii][1])
@@ -12580,7 +12580,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         } else {
             distance = neighbord_brute_force(xo, yo, zo, n_neighbord);
         }
-        //confronto
+        //comparison
 
 //        for (int ii=0;ii<n_neighbord;ii++){
 //            if(distance[ii][1]!=distance1[ii][1])

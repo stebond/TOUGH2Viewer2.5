@@ -1093,7 +1093,7 @@ public class PlotXYvari1 extends javax.swing.JFrame {
                         myPhaseDiagram.addData(seriestitle,values,variable_names);
                     }
                     phase_diagram_file.add(myPhaseDiagram);
-                    //era linea=...
+                    //was line=...
                 }
                 fis.close();
                 bis.close();

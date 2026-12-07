@@ -93,11 +93,11 @@ System.out.println("Vendor: "+p.getImplementationVendor());
 
         jLabel7.setText("Coded by:");
 
-        jLabel8.setText("S. Bonduà");
+        jLabel8.setText("S. Bondu\u00e0");
 
         jLabel9.setText("(not just a viewer!)");
 
-        jLabel10.setText("\"A numerical model that has never been displayed, is a numerical model that never existed\" - Stefano Bonduà");
+        jLabel10.setText("\"A numerical model that has never been displayed, is a numerical model that never existed\" - Stefano Bondu\u00e0");
 
         jButton2.setText("Check for Updates");
         jButton2.addActionListener(new java.awt.event.ActionListener() {

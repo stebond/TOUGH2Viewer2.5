@@ -17,7 +17,7 @@ public class PolyLine3D extends Shape3D {
         ColoringAttributes ca = new ColoringAttributes(ArrowColor, ColoringAttributes.FASTEST);
         app.setColoringAttributes(ca);
         setAppearance(app);
-        //CORPO;ci vogliono 6 punti per ogni linea
+        //BODY;6 points are needed for each line
         int dimension = 6 * (myPoint.length - 1);
         line1 = new LineArray(dimension, LineArray.COORDINATES);
         line1.setCapability(GeometryArray.ALLOW_VERTEX_ATTR_READ);

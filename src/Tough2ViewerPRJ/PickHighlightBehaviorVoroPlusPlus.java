@@ -147,7 +147,7 @@ public class PickHighlightBehaviorVoroPlusPlus extends PickMouseBehavior {
                                 }
 //                                  positions.set(pos, Positions.HUMAN);
 //                                    canvas2D.repaint();
-//qui faccio il caso di rendere trasparenti i cubi con la z superiore al cubo cliccato...
+//here I handle the case of making transparent the cubes with z above the clicked cube...
                                 break;
                             }
                         } catch (CapabilityNotSetException e) {

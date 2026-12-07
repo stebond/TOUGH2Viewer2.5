@@ -10,7 +10,7 @@ package Tough2ViewerPRJ;
  */
 public class SGSIM_old {
 
-    // Costanti principali
+    // Main constants
     private static final int MAXNST = 4;
     private static final double UNEST = -99.0;
     private static final double EPSLON = 1e-20;
@@ -26,7 +26,7 @@ public class SGSIM_old {
     private static final int MAXSB = MAXSBX * MAXSBY * MAXSBZ;
     private static final int MXYZ = MAXX * MAXY * MAXZ;
 
-    // Variabili principali (semplificate inizialmente)
+    // Main variables (initially simplified)
     private double[] x = new double[MAXDAT];
     private double[] y = new double[MAXDAT];
     private double[] z = new double[MAXDAT];
@@ -34,19 +34,19 @@ public class SGSIM_old {
     private double[] sim;
     private double[] ind;
 
-    // Parametri di griglia
+    // Grid parameters
     private int nx, ny, nz;
     private double xmin, ymin, zmin;
     private double xsize, ysize, zsize;
     private int nxyz;
 
-    // Parametri SGSIM
+    // SGSIM parameters
     private int nsim;
     private int ndmin, ndmax;
     private double radius, radius1, radius2;
     private int ktype;
 
-    // Metodi principali
+    // Main methods
     public void run() {
         readParameters();
         readData();
@@ -55,11 +55,11 @@ public class SGSIM_old {
     }
 
     private void readParameters() {
-        // TODO: leggere da file o altro formato strutturato
+        // TODO: read from file or other structured format
     }
 
     private void readData() {
-        // TODO: leggere da file i dati di input x, y, z, vr
+        // TODO: read the input data x, y, z, vr from file
     }
 
     private void simulate() {
@@ -87,22 +87,22 @@ public class SGSIM_old {
     }
 
     private void definePath() {
-        // TODO: definire il cammino di simulazione
+        // TODO: define the simulation path
     }
 
     private void simulateNode(int nodeIndex) {
-        // TODO: implementare la logica di simulazione per un singolo nodo
+        // TODO: implement the simulation logic for a single node
     }
 
     private void backTransform() {
-        // TODO: implementare back-transformation se necessaria
+        // TODO: implement back-transformation if necessary
     }
 
     private void writeResults() {
-        // TODO: scrivere i risultati finali su file
+        // TODO: write the final results to file
     }
 
-    // Altri metodi di supporto da implementare:
+    // Other support methods to implement:
     // - searchData
     // - searchNode
     // - krige
@@ -113,9 +113,9 @@ public class SGSIM_old {
     // - quicksort
     // - getIndex
     // - ksol
-    // ecc.
+    // etc.
 
-    // Utility per massimo/minimo
+    // Utility for maximum/minimum
     public void quicksort(double[] values, double[] associated, int left, int right) {
         if (left >= right) return;
         int i = left, j = right;
@@ -139,7 +139,7 @@ public class SGSIM_old {
         arr[i] = arr[j];
         arr[j] = temp;
     }
-    // Calcolo dell'inverso della distribuzione normale standard
+    // Computation of the inverse of the standard normal distribution
     public double gauinv(double p) {
         final double p0 = -0.322232431088;
         final double p1 = -1.0;
