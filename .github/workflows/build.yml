@@ -59,7 +59,7 @@ jobs:
           fi
           cat input/buildnumber.dat
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: app-input
           path: input
@@ -90,7 +90,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           name: app-input
           path: input
@@ -137,7 +137,7 @@ jobs:
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent dist/Tough2Viewer.app "Tough2Viewer-${{ matrix.name }}.zip"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: Tough2Viewer-${{ matrix.name }}
           path: |
@@ -154,14 +154,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           pattern: Tough2Viewer-*
           merge-multiple: true
           path: release
 
       # The program downloads this small file from the latest release to check for updates
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v6
         with:
           name: app-input
           path: app-input
