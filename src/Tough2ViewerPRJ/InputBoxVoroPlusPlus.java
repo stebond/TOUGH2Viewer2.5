@@ -581,7 +581,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonTough2fileActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-        String filePLY = FilePathString + "\\out.ply";
+        String filePLY = FilePathString + java.io.File.separator + "out.ply";
         int n_of_cells = Tough2Viewer.dataobj.VoroPPData .size();
         int total_vertex = 0;
         int total_faces = 0;

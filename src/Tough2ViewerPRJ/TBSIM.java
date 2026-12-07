@@ -96,7 +96,7 @@ public class TBSIM {
     double[][] tableZY;
 
     // Output file
-    String output_filename = "tbsim.out";
+    String output_filename = Tough2ViewerPRJ.AppFiles.work("tbsim.out");
     int nbdecimal = 4;
     int header=0;
     double eps=1.0e-25;
@@ -159,7 +159,7 @@ public class TBSIM {
 double[][] nscore=new double[1][1];
     try
     {
-        Map<String, Object> matrices = readMatrix("nscore.out",false);
+        Map<String, Object> matrices = readMatrix(Tough2ViewerPRJ.AppFiles.work("nscore.out"),false);
         nscore = (double[][])matrices.get("matrix");
 //        datacoord = matrices.get("datacoord");
     }catch (IOException e) {
@@ -249,7 +249,7 @@ octant = 1;
 ndata = 4;
 
 //% Output file
-output_filename = "tbsim_cu.out";
+output_filename = Tough2ViewerPRJ.AppFiles.work("tbsim_cu.out");
 nbdecimal = 3;
 header = 0;
     
@@ -345,7 +345,7 @@ header = 0;
     String[] header_str;
     try
     {
-        Map<String, Object> matrices = readMatrix("small_subset.txt",true);
+        Map<String, Object> matrices = readMatrix(Tough2ViewerPRJ.AppFiles.work("small_subset.txt"),true);
         locations = (double[][])matrices.get("matrix");
         header_str=(String[])matrices.get("header");
     }catch (IOException e) {
@@ -413,7 +413,7 @@ header = 0;
     ndata = 4;
 
     //% Output file
-    output_filename = "tbsim_scattered.out";
+    output_filename = Tough2ViewerPRJ.AppFiles.work("tbsim_scattered.out");
     nbdecimal = 3;
     header = 0;
     
@@ -441,7 +441,7 @@ header = 0;
     String[] header_str;
     try
     {
-        Map<String, Object> matrices = readMatrix("coords_sim.txt",true);
+        Map<String, Object> matrices = readMatrix(Tough2ViewerPRJ.AppFiles.work("coords_sim.txt"),true);
         locations = (double[][])matrices.get("matrix");
         header_str=(String[])matrices.get("header");
     }catch (IOException e) {
@@ -509,13 +509,13 @@ header = 0;
     ndata = 4;
 
     //% Output file
-    output_filename = "tbsim_scattered.out";
+    output_filename = Tough2ViewerPRJ.AppFiles.work("tbsim_scattered.out");
     nbdecimal = 3;
     header = 0;
     double[][] nscore=new double[1][1];
     try
     {
-        Map<String, Object> matrices = readMatrix("nscore.out",false);
+        Map<String, Object> matrices = readMatrix(Tough2ViewerPRJ.AppFiles.work("nscore.out"),false);
         nscore = (double[][])matrices.get("matrix");
 //        datacoord = matrices.get("datacoord");
     }catch (IOException e) {
@@ -3088,7 +3088,7 @@ public double kv(double v, double x) {
         return h * sum;
     }
     public void WriteDummyParametersFile() {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter("tbsim.par"))) {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(Tough2ViewerPRJ.AppFiles.work("tbsim.par")))) {
 
             writer.write("                  Parameters for TBSIM\n");
             writer.write("                  ********************\n");
@@ -4362,9 +4362,9 @@ public double[][] setdual(
                         for (int row = 0; row < m; row++) {
                             int idx = (int)intervalNumber[row][lineIdx]-1;
                             if(idx<0||idx>=slope.length){
-                                scriviMatriceSuFile(all_offset,"all_offset.txt");
-                                scriviMatriceSuFile(offset,"offset.txt");
-                                scriviMatriceSuFile(x_meno_offset,"all_offset.txt");
+                                scriviMatriceSuFile(all_offset,Tough2ViewerPRJ.AppFiles.work("all_offset.txt"));
+                                scriviMatriceSuFile(offset,Tough2ViewerPRJ.AppFiles.work("offset.txt"));
+                                scriviMatriceSuFile(x_meno_offset,Tough2ViewerPRJ.AppFiles.work("all_offset.txt"));
                                 int erroreqiu=0;
                             }
                             simu[row][k] += slope[idx] * position[row][lineIdx];

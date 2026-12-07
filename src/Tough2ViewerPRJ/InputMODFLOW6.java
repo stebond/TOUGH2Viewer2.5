@@ -370,7 +370,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
         try
         {
          // create file_hds output stream
-            fos = new FileOutputStream("d:/test.txt");
+            fos = new FileOutputStream(new java.io.File(System.getProperty("java.io.tmpdir"), "test.txt"));
            
          // create data output stream
             dos = new DataOutputStream(fos);
@@ -386,7 +386,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
          dos.flush();
          
          // create file_hds input stream
-         is = new FileInputStream("D:/test.txt");
+         is = new FileInputStream(new java.io.File(System.getProperty("java.io.tmpdir"), "test.txt"));
          
          // create new data input stream
          dis = new DataInputStream(is);

@@ -2940,21 +2940,21 @@ private void update_chart_FStatus()
             String LINEQ_string_path=LINEQ_File[0].toString();
             int n=LINEQ_string_path.lastIndexOf("LINEQ");
             String MESH_Sting_path=LINEQ_string_path.substring(0,n);
-            MESH_Sting_path=MESH_Sting_path+"\\MESH";
+            MESH_Sting_path=MESH_Sting_path+java.io.File.separator + "MESH";
             MESH_File=new File(MESH_Sting_path);
             MESH_array_file=read_file(MESH_File);
             String COFT_string_path=LINEQ_string_path.substring(0,n);
-            COFT_string_path=COFT_string_path+"\\COFT";
+            COFT_string_path=COFT_string_path+java.io.File.separator + "COFT";
             COFT_File[0]=new File(COFT_string_path);
             COFT_array_file[0]=read_file(COFT_File[0]);
             
             
             String FOFT_string_path=LINEQ_string_path.substring(0,n);
-            FOFT_string_path=FOFT_string_path+"\\FOFT";
+            FOFT_string_path=FOFT_string_path+java.io.File.separator + "FOFT";
             FOFT_File[0]=new File(FOFT_string_path);
             FOFT_array_file[0]=read_file(FOFT_File[0]);
             String GOFT_string_path=LINEQ_string_path.substring(0,n);
-            GOFT_string_path=FOFT_string_path+"\\GOFT";
+            GOFT_string_path=FOFT_string_path+java.io.File.separator + "GOFT";
             GOFT_File[0]=new File(GOFT_string_path);
             GOFT_array_file[0]=read_file(GOFT_File[0]);
             
@@ -2970,13 +2970,13 @@ private void update_chart_FStatus()
             update_chart_FOFT();
             update_chart_GOFT();
             String FFLOW_string_path=LINEQ_string_path.substring(0,n);
-            FFLOW_string_path=FFLOW_string_path+"\\FFLOW";
+            FFLOW_string_path=FFLOW_string_path+java.io.File.separator + "FFLOW";
             FFLOW_FILE[0]=new File(FFLOW_string_path);
             FFLOW_array_file[0]=read_file(FFLOW_FILE[0]);
             if(UpdateDataFFLOW()>0) update_chart_FFlow();
 
             String FSTATUS_string_path=LINEQ_string_path.substring(0,n);
-            FSTATUS_string_path=FSTATUS_string_path+"\\FStatus";
+            FSTATUS_string_path=FSTATUS_string_path+java.io.File.separator + "FStatus";
             FSTATUS_FILE=new File(FSTATUS_string_path);
             FSTATUS_array_file[0]=read_file(FSTATUS_FILE);
             if(UpdateDataFStatus()>1) update_chart_FStatus();
@@ -3193,20 +3193,20 @@ private void update_chart_FStatus()
 //            LINEQ_array_file=new ArrayList[n_folders_to_monitoring];
             for(int i=0;i<n_folders_to_monitoring;i++)
             {
-                LINEQ_File[i]=new File((String)SimulationPaths.get(i)+"\\LINEQ");
+                LINEQ_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "LINEQ");
                 LINEQ_array_file[i]=read_file(LINEQ_File[i]);
-                COFT_File[i]=new File((String)SimulationPaths.get(i)+"\\COFT");//MODIFY IN ARRAY!!!
+                COFT_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "COFT");//MODIFY IN ARRAY!!!
                 COFT_array_file[i]=read_file(COFT_File[i]);
-                FOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\FOFT");//MODIFY IN ARRAY!!!
+                FOFT_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "FOFT");//MODIFY IN ARRAY!!!
                 FOFT_array_file[i]=read_file(FOFT_File[i]);
-                GOFT_File[i]=new File((String)SimulationPaths.get(i)+"\\GOFT");//MODIFY IN ARRAY!!!
+                GOFT_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "GOFT");//MODIFY IN ARRAY!!!
                 GOFT_array_file[i]=read_file(GOFT_File[i]);
-                FFLOW_FILE[i]=new File((String)SimulationPaths.get(i)+"\\FFLOW");
+                FFLOW_FILE[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "FFLOW");
                 FFLOW_array_file[i]=read_file(FFLOW_FILE[i]);
                 
             }
             //this goes outside the loop...
-            String MESH_Sting_path=(String)SimulationPaths.get(0)+"\\MESH";
+            String MESH_Sting_path=(String)SimulationPaths.get(0)+java.io.File.separator + "MESH";
             MESH_File=new File(MESH_Sting_path);
             MESH_array_file=read_file(MESH_File);
             UpdateDataLINEQ();

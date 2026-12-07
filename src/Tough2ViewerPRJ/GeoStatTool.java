@@ -1581,7 +1581,7 @@ private void read2DVariabilityModelFromFile() {
         }
         
         
-        File outputFile = new File("SIMSPEC.png");
+        File outputFile = new File(Tough2ViewerPRJ.AppFiles.work("SIMSPEC.png"));
         try {
             ImageIO.write(img, "PNG", outputFile);
         } catch (Exception e) {
@@ -2549,7 +2549,7 @@ private void read2DVariabilityModelFromFile() {
 
         jTextField24.setText("sgsim.trn");
 
-        jTextField25.setText("histsmth.out");
+        jTextField25.setText(Tough2ViewerPRJ.AppFiles.work("histsmth.out"));
 
         jTextField26.setText("1  2");
 
@@ -2591,7 +2591,7 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel41.setText("file for simulation output");
 
-        jTextField35.setText("sgsim.out");
+        jTextField35.setText(Tough2ViewerPRJ.AppFiles.work("sgsim.out"));
 
         jLabel42.setText("number of realizations to generate");
 
@@ -2651,13 +2651,13 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel51.setText("file with LVM, EXDR, or COLC variable");
 
-        jTextField53.setText("ydata.dat");
+        jTextField53.setText(Tough2ViewerPRJ.AppFiles.work("ydata.dat"));
 
         jTextField54.setText("4");
 
         jLabel52.setText("column for secondary variable");
 
-        jTextField56.setText("cluster.dat");
+        jTextField56.setText(Tough2ViewerPRJ.AppFiles.work("cluster.dat"));
 
         jLabel56.setText("(space separated values)");
 
@@ -3455,7 +3455,7 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel77.setText("name of output file");
 
-        jTextField84.setText("tbsim.out");
+        jTextField84.setText(Tough2ViewerPRJ.AppFiles.work("tbsim.out"));
 
         jTextField85.setText("4");
 
@@ -4481,7 +4481,7 @@ private void read2DVariabilityModelFromFile() {
                 sim[i_sim].setVarModelParameters(varModelSpectral);
                 sim[i_sim].setSpecSimParam(seed+i_sim);
                 sim[i_sim].generateSimulation();
-                sim[i_sim].writeOutput("SpecSim2.out");
+                sim[i_sim].writeOutput(Tough2ViewerPRJ.AppFiles.work("SpecSim2.out"));
                 sim_array2D=sim[i_sim].GetSimulatedValues();
                 jTextField7.setText(Integer.toString(seed+i_sim));
             }
@@ -4877,7 +4877,7 @@ private void read2DVariabilityModelFromFile() {
         { 
           System.out.println("getCurrentDirectory(): " 
              +  chooser.getCurrentDirectory());
-          jTextField20.setText(chooser.getSelectedFile()+"\\");
+          jTextField20.setText(chooser.getSelectedFile()+java.io.File.separator);
           Tough2Viewer.dataobj.GeoStatToolSGSIMFolder=jTextField20.getText();
           Tough2Viewer.dataobj.write_tough2viewer_settings();
           System.out.println("getSelectedFile() : " 
@@ -5114,8 +5114,8 @@ private void read2DVariabilityModelFromFile() {
         double[][] results=myTBSIM.test();
         
         myTBSIM.WriteDummyParametersFile();
-        myTBSIM.ParameterWriteToFile("TBSIM2.par");
-        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
+        myTBSIM.ParameterReadFromFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
         jTextField3.setText(Double.toString(myTBSIM.dx));
         jTextField4.setText(Double.toString(myTBSIM.dy));
         jTextField16.setText(Double.toString(myTBSIM.dz));
@@ -5258,7 +5258,7 @@ private void read2DVariabilityModelFromFile() {
             if(myTBSIM.ntok<myTBSIM.simucoord.length)myTBSIM.ntok=myTBSIM.simucoord.length;
         }
         if(myTBSIM.nscore_transformData)myTBSIM.set_back_transform();
-        myTBSIM.ParameterWriteToFile("TBSIM_LASt_run.par");
+        myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM_LASt_run.par"));
 
         String prefix_str=jTextField88.getText();
         if(!myTBSIM.scattered)
@@ -5329,7 +5329,7 @@ private void read2DVariabilityModelFromFile() {
                 model_list5.addElement(sim_str);
             }
             myTBSIM.WriteDummyParametersFile();
-            myTBSIM.ParameterWriteToFile("TBSIM2.par");
+            myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
             //myTBSIM.ParameterReadFromFile("TBSIM2.par");
             jTextField3.setText(Double.toString(myTBSIM.dx));
             jTextField4.setText(Double.toString(myTBSIM.dy));
@@ -5400,8 +5400,8 @@ private void read2DVariabilityModelFromFile() {
         simu_coordinates=new double[results.length][3];
         
         myTBSIM.WriteDummyParametersFile();
-        myTBSIM.ParameterWriteToFile("TBSIM2.par");
-        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
+        myTBSIM.ParameterReadFromFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
          jTextField3.setText(Double.toString(myTBSIM.dx));
         jTextField4.setText(Double.toString(myTBSIM.dy));
         jTextField16.setText(Double.toString(myTBSIM.dz));
@@ -5808,8 +5808,8 @@ private void read2DVariabilityModelFromFile() {
             model_list5.addElement(sim_str);
         }
         myTBSIM.WriteDummyParametersFile();
-        myTBSIM.ParameterWriteToFile("TBSIM2.par");
-        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
+        myTBSIM.ParameterReadFromFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
         jTextField3.setText(Double.toString(myTBSIM.dx));
         jTextField4.setText(Double.toString(myTBSIM.dy));
         jTextField16.setText(Double.toString(myTBSIM.dx));
@@ -5832,7 +5832,7 @@ private void read2DVariabilityModelFromFile() {
         { 
           
           jTextField64.setText(chooser.getSelectedFile().getAbsolutePath());
-          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+java.io.File.separator;
           Tough2Viewer.dataobj.write_tough2viewer_settings();
           System.out.println("getSelectedFile() : " 
              +  chooser.getSelectedFile());
@@ -5993,7 +5993,7 @@ private void read2DVariabilityModelFromFile() {
         { 
           
           jTextField96.setText(chooser.getSelectedFile().getAbsolutePath());
-          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+java.io.File.separator;
           Tough2Viewer.dataobj.write_tough2viewer_settings();
           System.out.println("getSelectedFile() : " 
              +  chooser.getSelectedFile());
@@ -6020,7 +6020,7 @@ private void read2DVariabilityModelFromFile() {
         { 
           
           jTextField70.setText(chooser.getSelectedFile().getAbsolutePath());
-          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+"\\";
+          TBSiMWorkingFolder=chooser.getSelectedFile().getParent()+java.io.File.separator;
           Tough2Viewer.dataobj.write_tough2viewer_settings();
           System.out.println("getSelectedFile() : " 
              +  chooser.getSelectedFile());
@@ -6047,7 +6047,7 @@ private void read2DVariabilityModelFromFile() {
         { 
           System.out.println("getCurrentDirectory(): " 
              +  chooser.getCurrentDirectory());
-          jLabel95.setText(chooser.getSelectedFile()+"\\");
+          jLabel95.setText(chooser.getSelectedFile()+java.io.File.separator);
           TBSiMWorkingFolder=jLabel95.getText();
           Tough2Viewer.dataobj.GeoStatToolTBSIMFolder=jLabel95.getText();
           Tough2Viewer.dataobj.write_tough2viewer_settings();
@@ -6156,8 +6156,8 @@ private void read2DVariabilityModelFromFile() {
             model_list5.addElement(sim_str);
         }
         myTBSIM.WriteDummyParametersFile();
-        myTBSIM.ParameterWriteToFile("TBSIM2.par");
-        myTBSIM.ParameterReadFromFile("TBSIM2.par");
+        myTBSIM.ParameterWriteToFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
+        myTBSIM.ParameterReadFromFile(Tough2ViewerPRJ.AppFiles.work("TBSIM2.par"));
         jTextField3.setText(Double.toString(myTBSIM.dx));
         jTextField4.setText(Double.toString(myTBSIM.dy));
         jTextField16.setText(Double.toString(myTBSIM.dx));

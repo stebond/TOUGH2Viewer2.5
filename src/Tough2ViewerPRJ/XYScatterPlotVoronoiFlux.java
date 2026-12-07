@@ -525,7 +525,7 @@ private void jSlider1StateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRS
 }//GEN-LAST:event_jSlider1StateChanged
 private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
 
-    String strFilePath = "ExportedAllFluxData.txt";
+    String strFilePath = Tough2ViewerPRJ.AppFiles.work("ExportedAllFluxData.txt");
 
     //      dos.writeDouble(d);
     //      dos.close();
@@ -664,7 +664,7 @@ private void jCheckBox1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FI
 }//GEN-LAST:event_jCheckBox1ActionPerformed
 
 private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-    String strFilePath = "ExportedAllFluxData.txt";
+    String strFilePath = Tough2ViewerPRJ.AppFiles.work("ExportedAllFluxData.txt");
     String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
     final JFileChooser fc = new JFileChooser(FilePathString);
     String filename = "XYFlow_Single_value.dat";

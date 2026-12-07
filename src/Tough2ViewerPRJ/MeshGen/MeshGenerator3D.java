@@ -648,7 +648,7 @@ public void recompute_bounds()
 private void runvoro2mesh()throws IOException, InterruptedException {
             String executablePath = OutputFolder;
             
-            ProcessBuilder processBuilder = new ProcessBuilder("voro2mesh", "", "");
+            ProcessBuilder processBuilder = new ProcessBuilder(Tough2ViewerPRJ.OsUtil.resolveExecutable(executablePath, "voro2mesh"), "", "");
             File myPath=new File(executablePath);
             processBuilder.directory(myPath);
             Process process = processBuilder.start();

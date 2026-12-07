@@ -38,12 +38,45 @@ public final class AppFiles {
     }
 
     /**
-     * Returns the path of a program file, to be used wherever a file name was used.
+     * Folder where the program may write its own files when the application folder
+     * cannot be used (Linux and macOS): a "TOUGH2Viewer" folder in the user's home.
+     */
+    private static File dataDir() {
+        File dir = new File(System.getProperty("user.home"), "TOUGH2Viewer");
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            return new File(System.getProperty("java.io.tmpdir"));
+        }
+        return dir;
+    }
+
+    /**
+     * Returns the path of a program file (license, splash, ini files...), to be used
+     * wherever a file name was used. Files shipped with the application are read from
+     * the application folder; files that the program creates and updates (ini files,
+     * log) go to the user's folder on Linux and macOS, where the application folder
+     * (for example an app bundle) should not be modified.
      */
     public static String path(String name) {
         if (APP_DIR == null) {
             return name;
         }
-        return new File(APP_DIR, name).getPath();
+        File f = new File(APP_DIR, name);
+        if (OsUtil.isWindows() || f.exists()) {
+            return f.getPath();
+        }
+        return new File(dataDir(), name).getPath();
+    }
+
+    /**
+     * Returns the path of a working or output file that was written with a bare file
+     * name (relative to the current directory). On Windows and in the IDE the name is
+     * left unchanged; on Linux and macOS a packaged application may have an unusable
+     * current directory (for example "/" for a macOS app), so the user's folder is used.
+     */
+    public static String work(String name) {
+        if (APP_DIR == null || OsUtil.isWindows()) {
+            return name;
+        }
+        return new File(dataDir(), name).getPath();
     }
 }

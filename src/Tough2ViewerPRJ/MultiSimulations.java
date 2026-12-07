@@ -230,7 +230,7 @@ DefaultListModel model_list4;
                 .addContainerGap())
         );
 
-        jButton5.setText("notepad (windows)");
+        jButton5.setText("Open in text editor");
         jButton5.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton5ActionPerformed(evt);
@@ -342,7 +342,7 @@ DefaultListModel model_list4;
 
         jLabel3.setText("EXE Path");
 
-        jTextField1.setText("C:\\BIN\\");
+        jTextField1.setText(Tough2ViewerPRJ.OsUtil.isWindows() ? "C:\\BIN\\" : System.getProperty("user.home") + java.io.File.separator);
 
             jButton4.setText("Select another folder");
             jButton4.addActionListener(new java.awt.event.ActionListener() {
@@ -492,14 +492,14 @@ DefaultListModel model_list4;
            //INCON->no modifications
             for(int i_pmx=0;i_pmx<i1.length;i_pmx++)
             {
-                String folderName="\\Simulation_"+Integer.toString(i_pmx);
+                String folderName=java.io.File.separator + "Simulation_"+Integer.toString(i_pmx);
                 String currentFolder=absolute_job+folderName;
                 SimulationPaths.add(currentFolder);
                 File theDirJob = new File(currentFolder);
                 theDirJob.mkdirs();
                 ArrayList myMesh=ModifyMESH(i1[i_pmx],0);
                 myMesh=prepare_output(myMesh);
-                write_new_input_file(currentFolder+"\\"+filename,myMesh);
+                write_new_input_file(currentFolder+java.io.File.separator+filename,myMesh);
             }
         }
         else if(i2.length==i1.length&&!jCheckBox2.isSelected())
@@ -507,7 +507,7 @@ DefaultListModel model_list4;
            //per and por, one to one
             for(int i_pmx=0;i_pmx<i1.length;i_pmx++)
             {
-               String folderName="\\Simulation_"+Integer.toString(i_pmx);
+               String folderName=java.io.File.separator + "Simulation_"+Integer.toString(i_pmx);
                String currentFolder=absolute_job+folderName;
                SimulationPaths.add(currentFolder);
                File theDirJob = new File(currentFolder);
@@ -516,14 +516,14 @@ DefaultListModel model_list4;
                ArrayList new_input_file=prepare_output(myMesh);
                find_INCON_intervals(new_input_file);
                new_input_file=ModifyINCON(new_input_file,i2[i_pmx]);
-               write_new_input_file(currentFolder+"\\"+filename,new_input_file);
+               write_new_input_file(currentFolder+java.io.File.separator+filename,new_input_file);
             }
         }
         else if(i1.length==0)
         {
             for(int i_por=0;i_por<i2.length;i_por++)
             {
-                String folderName="\\Simulation_"+Integer.toString(i_por);
+                String folderName=java.io.File.separator + "Simulation_"+Integer.toString(i_por);
                 String currentFolder=absolute_job+folderName;
                 SimulationPaths.add(currentFolder);
                 File theDirJob = new File(currentFolder);
@@ -532,7 +532,7 @@ DefaultListModel model_list4;
                 ArrayList new_input_file=prepare_output(myMesh);
                 find_INCON_intervals(new_input_file);
                 new_input_file=ModifyINCON(new_input_file,i2[i_por]);
-                write_new_input_file(currentFolder+"\\"+filename,new_input_file);
+                write_new_input_file(currentFolder+java.io.File.separator+filename,new_input_file);
             }
        }
        else if((i1.length==1&&i2.length>1)||(i1.length>1&&i2.length==1))
@@ -542,7 +542,7 @@ DefaultListModel model_list4;
             {
                 for(int i_por=0;i_por<i2.length;i_por++)
                 {
-                    String folderName="\\Simulation_"+Integer.toString(j);
+                    String folderName=java.io.File.separator + "Simulation_"+Integer.toString(j);
                     String currentFolder=absolute_job+folderName;
                     SimulationPaths.add(currentFolder);
                     File theDirJob = new File(currentFolder);
@@ -551,7 +551,7 @@ DefaultListModel model_list4;
                     ArrayList new_input_file=prepare_output(myMesh);
                     find_INCON_intervals(new_input_file);
                     new_input_file=ModifyINCON(new_input_file,i2[i_por]);
-                    write_new_input_file(currentFolder+"\\"+filename,new_input_file);
+                    write_new_input_file(currentFolder+java.io.File.separator+filename,new_input_file);
                     j++;
                 }
             }
@@ -563,7 +563,7 @@ DefaultListModel model_list4;
             {
                 for(int i_por=0;i_por<i2.length;i_por++)
                 {
-                    String folderName="\\Simulation_"+Integer.toString(j);
+                    String folderName=java.io.File.separator + "Simulation_"+Integer.toString(j);
                     String currentFolder=absolute_job+folderName;
                     SimulationPaths.add(currentFolder);
                     File theDirJob = new File(currentFolder);
@@ -572,7 +572,7 @@ DefaultListModel model_list4;
                     ArrayList new_input_file=prepare_output(myMesh);
                     find_INCON_intervals(new_input_file);
                     new_input_file=ModifyINCON(new_input_file,i2[i_por]);
-                    write_new_input_file(currentFolder+"\\"+filename,new_input_file);
+                    write_new_input_file(currentFolder+java.io.File.separator+filename,new_input_file);
                     j++;
                 }
             }
@@ -586,54 +586,31 @@ DefaultListModel model_list4;
             model_list3.add(i, SimulationPaths_str[i]);
         }
          jList3.setModel(model_list3);  
-         absolute_job=FilePath+job_folder_name+"\\FolderList.dat";
-         String absolute_notes_path=FilePath+job_folder_name+"\\notes.txt";
+         absolute_job=FilePath+job_folder_name+java.io.File.separator + "FolderList.dat";
+         String absolute_notes_path=FilePath+job_folder_name+java.io.File.separator + "notes.txt";
          write_new_input_file(absolute_job,SimulationPaths);
          append_notes(absolute_notes_path,jTextArea1.getText());
         
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
-       String thePath=(String)SimulationPaths.get(0)+"\\";
+       String thePath=(String)SimulationPaths.get(0)+java.io.File.separator;
         try {
-
-         // create a new array of 2 strings
-         String[] cmdArray = new String[2];
-
-         // first argument is the program we want to open
-         cmdArray[0] = "notepad.exe";
-
-         // second argument is a txt file we want to open with notepad
-         cmdArray[1] = thePath+filename;
-
-         // print a message
-         System.out.println("Executing notepad.exe and opening example.txt");
-
-         // create a process and execute cmdArray and currect environment
-         Process process = Runtime.getRuntime().exec(cmdArray,null);
-
-         // print another message
-         System.out.println("example.txt should now open.");
-      } catch (Exception ex) {
-         ex.printStackTrace();
-      }
+            Tough2ViewerPRJ.OsUtil.openInTextEditor(new File(thePath+filename));
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
     }//GEN-LAST:event_jButton5ActionPerformed
     private void serial_implementation()
     {
         String exe_file=jTextField2.getText();
         String path_bin=jTextField1.getText();
         String command=exe_file+"<"+filename+">"+filename+".out";
-        String executable="T2V_RUN.bat";
+        String executable=Tough2ViewerPRJ.OsUtil.scriptName("T2V_RUN");
         try {
-            FileOutputStream fos = new FileOutputStream(path_bin+executable, false);
-            PrintStream ps;
-            ps = new PrintStream(fos);
-            String out=command;
-            ps.println(out);
-            ps.close();
-            fos.close();
+            Tough2ViewerPRJ.OsUtil.writeScript(new File(path_bin, executable), command);
         } catch (IOException e) {
-            String error = "Generating T2V_run.bat file -> Unable to write file";
+            String error = "Generating the T2V_RUN script file -> Unable to write file";
             Tough2Viewer.toLogFile(error);
             JOptionPane.showMessageDialog(null, error);
             JOptionPane.showMessageDialog(null, e.getMessage());
@@ -655,16 +632,13 @@ DefaultListModel model_list4;
 String exe_file = jTextField2.getText();
     String path_bin = jTextField1.getText();
     String command = exe_file + "<" + filename + ">" + filename + ".out";
-    String executable = "T2V_RUN.bat";
+    String executable = Tough2ViewerPRJ.OsUtil.scriptName("T2V_RUN");
 
     // --- Batch creation ---
-    try (FileOutputStream fos = new FileOutputStream(path_bin + executable, false);
-         PrintStream ps = new PrintStream(fos)) {
-
-        ps.println(command);
-
+    try {
+        Tough2ViewerPRJ.OsUtil.writeScript(new File(path_bin, executable), command);
     } catch (IOException e) {
-        String error = "Generating T2V_run.bat file -> Unable to write file";
+        String error = "Generating the T2V_RUN script file -> Unable to write file";
         Tough2Viewer.toLogFile(error);
         JOptionPane.showMessageDialog(null, error);
         JOptionPane.showMessageDialog(null, e.getMessage());
@@ -694,7 +668,7 @@ String exe_file = jTextField2.getText();
         e.printStackTrace();
     }
 
-    JOptionPane.showMessageDialog(null, "Simulazioni completate!");
+    JOptionPane.showMessageDialog(null, "Simulations completed!");
 
     }
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
@@ -727,7 +701,7 @@ String exe_file = jTextField2.getText();
         jList3.setModel(model_list3); 
     }//GEN-LAST:event_jButton4ActionPerformed
     private void runsimulation(String WorkingPath,String executable,String parameters)throws IOException, InterruptedException {
-        ProcessBuilder processBuilder = new ProcessBuilder(executable, "", "");
+        ProcessBuilder processBuilder = Tough2ViewerPRJ.OsUtil.scriptProcess(new File(jTextField1.getText(), executable));
         File myPath=new File(WorkingPath);
         processBuilder.directory(myPath);
         Process process = processBuilder.start();

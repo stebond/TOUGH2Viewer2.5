@@ -953,7 +953,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
                 int n_flow_var = Tough2Viewer.dataobj.get_number_of_flux_variables();
                 int n_of_cells = Tough2Viewer.dataobj.get_nxyz();
                 for (int i_t = 0; i_t < n_times; i_t++) {
-                    String FilePath = Tough2Viewer.dataobj.get_WorkingPath() + "\\";
+                    String FilePath = Tough2Viewer.dataobj.get_WorkingPath() + java.io.File.separator;
                     String Filename = FilePath + "Flow_Data_" + Integer.toString(i_t) + ".dat";
                     //Open an output stream
                     try {

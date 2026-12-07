@@ -192,7 +192,7 @@ public class SGSIM {
 
         // Get the name of the parameter file - try the default name if no input:
         
-        str = AbsolutePath+"sgsim.par";
+        str = AbsolutePath+"SGSIM.PAR";
         
 
         File file = new File(str);

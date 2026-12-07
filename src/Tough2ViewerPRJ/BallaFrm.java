@@ -458,7 +458,7 @@ public class BallaFrm extends javax.swing.JFrame {
         String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
         final JFileChooser fc = new JFileChooser(FilePathString);
         String filename = "Balla.dat";
-        String SuggestedFileName = FilePathString + "\\" + filename;
+        String SuggestedFileName = FilePathString + java.io.File.separator + filename;
         File suggestedFile = new File(SuggestedFileName);
         fc.setSelectedFile(suggestedFile);
         int returnVal = fc.showSaveDialog(this);

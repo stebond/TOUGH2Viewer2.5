@@ -2173,8 +2173,8 @@ public void pickUpBlock(int x, int y) {
             int the_clicked_block = (int) selected_blocks.get(0);
             String FileNameMesh = "MESH_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat";
             String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-            String File_out_mesh = FilePathString + "\\" + FileNameMesh;
-            String File_out_tough2viewerdat = FilePathString + "\\" + "Tough2Viewer_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat";
+            String File_out_mesh = FilePathString + java.io.File.separator + FileNameMesh;
+            String File_out_tough2viewerdat = FilePathString + java.io.File.separator + "Tough2Viewer_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat";
             try {
                 FileOutputStream fos = new FileOutputStream(File_out_mesh, false);
                 FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);
@@ -2718,7 +2718,7 @@ public void pickUpBlock(int x, int y) {
                 String stringa = formatter.format(data);
                 String fileName = "SnapShot" + stringa + ".png";
                 String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-                String SuggestedFileName = FilePathString + "\\" + fileName;
+                String SuggestedFileName = FilePathString + java.io.File.separator + fileName;
                 try {
                     File file = new File(SuggestedFileName);
                     ImageIO.write(bImage, "png", file);
@@ -2807,7 +2807,7 @@ public void pickUpBlock(int x, int y) {
                 //var_name=var_name.replace('.', '_');
                 String fileName = "SnapShot" + stringadata + "_" + suffix + "_" + var_name + ".png";
                 String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-                String SuggestedFileName = FilePathString + "\\" + fileName;
+                String SuggestedFileName = FilePathString + java.io.File.separator + fileName;
                 try {
                     File file = new File(SuggestedFileName);
                     ImageIO.write(bImage, "png", file);

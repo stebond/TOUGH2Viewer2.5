@@ -164,8 +164,8 @@ public class SpecSim2 {
     }
     public static void main(String[] args) {
         args=new String[2];
-        args[0]="FILE.PAR";
-        args[1]="SPECSIM.CSV";
+        args[0]=Tough2ViewerPRJ.AppFiles.work("FILE.PAR");
+        args[1]=Tough2ViewerPRJ.AppFiles.work("SPECSIM.CSV");
         if (args.length < 2) {
             System.out.println("Usage: java SpecSim2 <input file> <output file>");
             return;

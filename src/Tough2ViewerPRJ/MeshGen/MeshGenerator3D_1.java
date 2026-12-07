@@ -653,7 +653,7 @@ public void recompute_bounds()
 private void runvoro2mesh()throws IOException, InterruptedException {
             String executablePath = OutputFolder;
             
-            ProcessBuilder processBuilder = new ProcessBuilder("voro2mesh", "", "");
+            ProcessBuilder processBuilder = new ProcessBuilder(Tough2ViewerPRJ.OsUtil.resolveExecutable(executablePath, "voro2mesh"), "", "");
             File myPath=new File(executablePath);
             processBuilder.directory(myPath);
             Process process = processBuilder.start();
@@ -822,7 +822,7 @@ private void runvoro2mesh()throws IOException, InterruptedException {
        try {
             Runtime runTime = Runtime.getRuntime();
             
-            String executablePath = OutputFolder+"/voro2mesh.exe";
+            String executablePath = Tough2ViewerPRJ.OsUtil.resolveExecutable(OutputFolder, "voro2mesh");
             
             Process process = runTime.exec(executablePath);
         } catch (IOException e) {

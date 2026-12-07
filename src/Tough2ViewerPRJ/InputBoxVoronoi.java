@@ -616,7 +616,7 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
                 URLConnection urlC = url.openConnection();
                 InputStream is = url.openStream();
                 FileOutputStream fos = null;
-                fos = new FileOutputStream(filesToDownload[i]);
+                fos = new FileOutputStream(Tough2ViewerPRJ.AppFiles.work(filesToDownload[i]));
                 int oneChar, count = 0;
                 while ((oneChar = is.read()) != -1) {
                     fos.write(oneChar);

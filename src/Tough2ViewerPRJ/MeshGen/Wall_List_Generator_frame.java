@@ -207,7 +207,7 @@ public class Wall_List_Generator_frame extends javax.swing.JDialog {
         double z0=Double.parseDouble((String)jTextField3.getText());
         double radius=Double.parseDouble((String)jTextField4.getText());
         int number_of_cuttingwalls = Integer.parseInt((String)jTextField5.getText());;
-        String filename=myOutputFolder+"\\wallsList.dat";
+        String filename=myOutputFolder+java.io.File.separator + "wallsList.dat";
         double delta_tetha = 360.0 / number_of_cuttingwalls;
         try {
             FileOutputStream fos = new FileOutputStream(filename, false);
