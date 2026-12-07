@@ -1222,7 +1222,7 @@ public class PlotXYvari extends javax.swing.JFrame {
 
         plot.setRenderer(renderer);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_advanced_A);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_advanced_A);
 
         panelchart1.setSize(jPanel1.getSize());
         panelchart1.setVisible(true);
@@ -1403,7 +1403,7 @@ public class PlotXYvari extends javax.swing.JFrame {
         plot.setRenderer(0, renderer1);
         plot.setRenderer(1, renderer2);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_advanced_B);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_advanced_B);
 
         panelchart1.setSize(jPanel4.getSize());
         panelchart1.setVisible(true);
@@ -1698,7 +1698,7 @@ public class PlotXYvari extends javax.swing.JFrame {
         plot.setRenderer(0, renderer1);
        
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_advanced_C);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_advanced_C);
 
         panelchart1.setSize(jPanel7.getSize());
         panelchart1.setVisible(true);

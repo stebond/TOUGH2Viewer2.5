@@ -322,7 +322,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                     false);
         }
 
-        panelchart1 = new ChartPanel(chart);
+        panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
         Dimension d = jPanel4.getSize();
         if (d.width > 80) {
             d.width = (int) d.width - 10;
@@ -384,7 +384,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                     false);
         }
 
-        panelchart1 = new ChartPanel(chart);
+        panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
         Dimension d = jPanel4.getSize();
         if (d.width > 80) {
             d.width = (int) d.width - 10;

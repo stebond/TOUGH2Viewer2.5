@@ -1033,7 +1033,7 @@ public class GENER_frm extends javax.swing.JFrame {
         
         
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_advanced_A);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_advanced_A);
 
         panelchart1.setSize(jPanel2.getSize());
         panelchart1.setVisible(true);

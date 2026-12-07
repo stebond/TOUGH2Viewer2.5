@@ -1046,7 +1046,7 @@ private void read2DVariabilityModelFromFile() {
             classes[i]=(double)i*(max_sim-min_sim)/(double)(n_class-1)+min_sim;
         }
         JFreeChart chartHisto = getHistogramChart("Histogram", frequency,classes);
-        ChartPanel panelchart1 = new ChartPanel(chartHisto);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chartHisto);
         panelchart1.setSize(jPanel9.getSize());
         panelchart1.setVisible(true);
         graphPanel.removeAll();
@@ -1139,7 +1139,7 @@ private void read2DVariabilityModelFromFile() {
         }
         
         JFreeChart chartHisto = getHistogramChart("Histogram", frequency,classes);
-        ChartPanel panelchart1 = new ChartPanel(chartHisto);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chartHisto);
         panelchart1.setSize(graphPanel.getSize());
         panelchart1.setVisible(true);
         graphPanel.removeAll();
@@ -1184,7 +1184,7 @@ private void read2DVariabilityModelFromFile() {
             classes[i]=(double)i*(max_sim-min_sim)/(double)(n_class-1)+min_sim;
         }
         JFreeChart chartHisto = getHistogramChart("Histogram", frequency,classes);
-        ChartPanel panelchart1 = new ChartPanel(chartHisto);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chartHisto);
         panelchart1.setSize(graphPanel.getSize());
         panelchart1.setVisible(true);
         graphPanel.removeAll();
@@ -1331,7 +1331,7 @@ private void read2DVariabilityModelFromFile() {
         plot.mapDatasetToRangeAxis(0, 0);
 //        plot.mapDatasetToRangeAxis(1, 1);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_map);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_map);
         panelchart1.setSize(myPanel.getSize());
         panelchart1.setVisible(true);
         myPanel.removeAll();
@@ -1446,7 +1446,7 @@ private void read2DVariabilityModelFromFile() {
         plot.mapDatasetToRangeAxis(0, 0);
 //        plot.mapDatasetToRangeAxis(1, 1);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_Vario);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_Vario);
         panelchart1.setSize(myPanel.getSize());
         panelchart1.setVisible(true);
         myPanel.removeAll();
@@ -1536,7 +1536,7 @@ private void read2DVariabilityModelFromFile() {
         plot.setBackgroundPaint(Tough2Viewer.dataobj.PlotAreaColor);
         plot.mapDatasetToRangeAxis(0, 0);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_Vario);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_Vario);
         panelchart1.setSize(myPanel.getSize());
         panelchart1.setVisible(true);
         myPanel.removeAll();

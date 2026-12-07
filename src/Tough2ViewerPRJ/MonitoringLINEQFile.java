@@ -1043,7 +1043,7 @@ private void update_chart_LINEQ()
             plot.setRangeAxis(yAxis);
         }
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_LINEQ);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_LINEQ);
         panelchart1.setSize(jPanel6.getSize());
         panelchart1.setVisible(true);
         jPanel6.removeAll();
@@ -1160,7 +1160,7 @@ private void update_chart_LINEQ()
             plot.setRangeAxis(yAxis);
         }
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_COFT);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_COFT);
         panelchart1.setSize(jPanel_COFT.getSize());
         panelchart1.setVisible(true);
         jPanel_COFT.removeAll();
@@ -1307,7 +1307,7 @@ private void update_chart_LINEQ()
         
         
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_FOFT);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_FOFT);
 
         panelchart1.setSize(jPanel_FOFT.getSize());
         panelchart1.setVisible(true);
@@ -1449,7 +1449,7 @@ private void update_chart_LINEQ()
         
         
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_GOFT);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_GOFT);
 
         panelchart1.setSize(jPanel_GOFT.getSize());
         panelchart1.setVisible(true);
@@ -1573,7 +1573,7 @@ private void update_chart_FOFT1()
         }
         if(!jCheckBox17.isSelected())chart_FOFT.removeLegend();
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_FOFT);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_FOFT);
         panelchart1.setSize(jPanel_FOFT.getSize());
         panelchart1.setVisible(true);
         jPanel_FOFT.removeAll();
@@ -1726,7 +1726,7 @@ private void update_chart_FOFT1()
         
         
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_FFlow);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_FFlow);
 
         panelchart1.setSize(jPanelFFLOW.getSize());
         panelchart1.setVisible(true);
@@ -1880,7 +1880,7 @@ private void update_chart_FStatus()
         
         
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_FStatus);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_FStatus);
 
         panelchart1.setSize(jPanelFStatus.getSize());
         panelchart1.setVisible(true);

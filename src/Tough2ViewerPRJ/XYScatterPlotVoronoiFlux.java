@@ -234,7 +234,7 @@ public class XYScatterPlotVoronoiFlux extends javax.swing.JFrame {
 
             plot.setRenderer(renderer);
             Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-            ChartPanel panelchart1 = new ChartPanel(chart);
+            ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
 
             panelchart1.setSize(jPanel1.getSize());
             panelchart1.setVisible(true);

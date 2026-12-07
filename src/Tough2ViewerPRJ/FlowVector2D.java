@@ -97,8 +97,8 @@ public class FlowVector2D extends javax.swing.JFrame {
         if (init_completed) {
             JFreeChart chart1;
             chart1 = createChart(createDataset());
-            ChartPanel panelchart1 = new ChartPanel(chart1);
-            panelchart1 = new ChartPanel(chart1);
+            ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart1);
+            panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart1);
             panelchart1.setSize(jPanel1.getSize());
             panelchart1.setVisible(true);
             jPanel1.removeAll();

@@ -279,7 +279,7 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
             plot.setRenderer(renderer);
 
             ChartPanel panelchart1;
-            panelchart1 = new ChartPanel(chart);
+            panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
             Dimension d = jPanel1.getSize();
             if (d.width > 80) {
                 d.width = (int) d.width - 10;

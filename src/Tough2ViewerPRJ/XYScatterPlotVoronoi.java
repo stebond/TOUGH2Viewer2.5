@@ -495,7 +495,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
             plot.setRenderer(renderer);
 
             ChartPanel panelchart1;
-            panelchart1 = new ChartPanel(chart);
+            panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
             Dimension d = jPanel1.getSize();
             if (d.width > 80) {
                 d.width = (int) d.width - 10;
@@ -591,7 +591,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
 
         plot.setRenderer(renderer);
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
-        ChartPanel panelchart1 = new ChartPanel(chart_advanced);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart_advanced);
 
         panelchart1.setSize(jPanel5.getSize());
         panelchart1.setVisible(true);

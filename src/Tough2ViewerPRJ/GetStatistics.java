@@ -166,7 +166,7 @@ public class GetStatistics extends javax.swing.JDialog {
         //
 
         plot.setRenderer(renderer);
-        ChartPanel panelchart1 = new ChartPanel(chart);
+        ChartPanel panelchart1 = new Tough2ViewerPRJ.T2VChartPanel(chart);
 
         panelchart1.setSize(jPanel1.getSize());
         panelchart1.setVisible(true);
@@ -239,7 +239,7 @@ public class GetStatistics extends javax.swing.JDialog {
         Tough2Viewer.dataobj.ScientificNotationAxis(plot);
 
         chart.getXYPlot().setForegroundAlpha(0.75f);
-        ChartPanel panelchart = new ChartPanel(chart);
+        ChartPanel panelchart = new Tough2ViewerPRJ.T2VChartPanel(chart);
 
         Dimension mydim = new Dimension();
         jPanel1.getSize(mydim);
