@@ -836,17 +836,32 @@ public class EditT4Frame extends JFrame {
             return sb.toString();
         }
 
+        private JTextArea note(String text) {
+            JTextArea t = new JTextArea(text);
+            t.setLineWrap(true);
+            t.setWrapStyleWord(true);
+            t.setEditable(false);
+            t.setOpaque(false);
+            t.setFocusable(false);
+            t.setBorder(null);
+            t.setName("note");
+            t.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
+            return t;
+        }
+
         MultiEditor() {
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(4, 6, 4, 6);
-            c.anchor = GridBagConstraints.WEST;
-            c.gridy = 0;
-            c.gridx = 0;
-            c.gridwidth = 3;
+            c.insets = new Insets(4, 8, 4, 8);
+            c.anchor = GridBagConstraints.NORTHWEST;
+            c.fill = GridBagConstraints.HORIZONTAL;
+            c.weightx = 1;
+            int row = 0;
             String mod = eosModule();
-            p.add(new JLabel("<html><b>MULTI is an obsolete block.</b> TOUGH4 defines the flow system in the MODDE block"
-                    + (mod.isEmpty() ? "" : " (this model: " + mod + ")") + ". MULTI is read only to run TOUGH3 input files and to set NKIN.</html>"), c);
-            c.gridwidth = 1;
+            c.gridy = row++;
+            c.gridx = 0;
+            c.gridwidth = 2;
+            p.add(note("MULTI is an obsolete block. TOUGH4 defines the flow system in the MODDE block"
+                    + (mod.isEmpty() ? "" : " (this model: " + mod + ")") + ". MULTI is read only to run TOUGH3 input files and to set NKIN."), c);
             DocumentListener dl = new DocumentListener() {
                 public void insertUpdate(DocumentEvent e) {
                     edited();
@@ -864,13 +879,21 @@ public class EditT4Frame extends JFrame {
                 f[i] = new JTextField(6);
                 f[i].getDocument().addDocumentListener(dl);
                 f[i].setToolTipText(tips[i]);
-                c.gridy = i + 1;
+                c.gridwidth = 1;
+                c.gridy = row;
                 c.gridx = 0;
+                c.weightx = 0;
+                c.fill = GridBagConstraints.NONE;
                 p.add(new JLabel(labels[i]), c);
                 c.gridx = 1;
+                c.weightx = 1;
                 p.add(f[i], c);
-                c.gridx = 2;
-                p.add(new JLabel("<html>" + tips[i] + "</html>"), c);
+                row++;
+                c.gridy = row++;
+                c.gridx = 0;
+                c.gridwidth = 2;
+                c.fill = GridBagConstraints.HORIZONTAL;
+                p.add(note(tips[i]), c);
             }
             JButton same = new JButton("NKIN = NK");
             same.setToolTipText("Use the default: the INCON data have the same number of components as NK");
@@ -879,10 +902,12 @@ public class EditT4Frame extends JFrame {
                     f[4].setText(f[0].getText().trim());
                 }
             });
-            c.gridy = 6;
-            c.gridx = 1;
+            c.gridy = row++;
+            c.gridx = 0;
+            c.gridwidth = 1;
+            c.fill = GridBagConstraints.NONE;
             p.add(same, c);
-            c.gridy = 7;
+            c.gridy = row;
             c.weighty = 1;
             p.add(Box.createVerticalGlue(), c);
         }
@@ -1335,7 +1360,7 @@ public class EditT4Frame extends JFrame {
 
     /** Sets the size of the text of the component and of all its children (monospaced for the data fields). */
     private void applyFonts(java.awt.Component c) {
-        boolean mono = (c instanceof JTextField) || (c instanceof JTable) || (c instanceof JTextArea && c != helpArea)
+        boolean mono = (c instanceof JTextField) || (c instanceof JTable) || (c instanceof JTextArea && c != helpArea && !"note".equals(c.getName()))
                 || (c instanceof JLabel && "ruler".equals(c.getName()));
         Font f = c.getFont();
         if (f != null) {
