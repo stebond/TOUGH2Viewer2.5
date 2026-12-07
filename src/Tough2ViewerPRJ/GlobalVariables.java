@@ -6566,6 +6566,16 @@ public boolean read_TOUGHREACT_file(File file) {
         mesh_file_is_loaded = true;
         return true;
     }
+    /** TOUGH4 input file (INFILE) that has been read to get the grid; null if none. It is edited by the EditT4 menu. */
+    File t4InputFile = null;
+
+    void setT4InputFile(File f) {
+        t4InputFile = f;
+        if (Tough2Viewer.tough2viewerGUI != null) {
+            Tough2Viewer.tough2viewerGUI.updateEditT4Menu();
+        }
+    }
+
     public boolean read_MESH_file_T4(ArrayList MESH_Array, int gridtype, int formatype)//structured:gridtype=0;unstructured:gridtype=1;voro++=2
     {
         boolean read_index = false;

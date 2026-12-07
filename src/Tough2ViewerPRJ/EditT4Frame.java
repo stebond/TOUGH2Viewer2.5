@@ -1,0 +1,1419 @@
+package Tough2ViewerPRJ;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.event.ChangeEvent;
+import javax.swing.event.ChangeListener;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
+import javax.swing.event.TableModelEvent;
+import javax.swing.event.TableModelListener;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * Simple editor of a TOUGH4 input file (INFILE).
+ * <p>
+ * Left: the blocks of the file. Right: a short explanation of the selected block, a guided form
+ * (for the blocks that have one) and the raw text of the block. Blocks that are not modified are
+ * saved exactly as they were read.
+ */
+public class EditT4Frame extends JFrame {
+
+    private static final int MAX_RAW_LINES = 20000;
+    private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+
+    private final T4Input input;
+    private final File sourceFile;
+    private final DefaultListModel<String> listModel = new DefaultListModel<String>();
+    private final JList<String> list = new JList<String>(listModel);
+    private final JTextArea helpArea = new JTextArea();
+    private final JTabbedPane tabs = new JTabbedPane();
+    private final JPanel guidedHolder = new JPanel(new BorderLayout());
+    private final JTextArea rawArea = new JTextArea();
+    private final JLabel statusLabel = new JLabel(" ");
+    private T4Input.Block cur = null;
+    private GuidedEditor guided = null;
+    private boolean guidedDirty = false;
+    private boolean rawDirty = false;
+    private boolean loading = false;
+    private boolean rawTooLarge = false;
+    private boolean fileModified = false;
+
+    // ------------------------------------------------------------------ help texts
+    private static final Map<String, String[]> INFO = new LinkedHashMap<String, String[]>();
+
+    private static void info(String kw, String title, String help) {
+        INFO.put(kw, new String[]{title, help});
+    }
+
+    static {
+        info("TITLE", "Title", "First line of the file: a free text that describes the simulation. It is only printed in the output files.");
+        info("ROCKS", "Rock types (materials)",
+                "Defines the materials (domains) of the model. One record per material, closed by a blank line.\n"
+                + "Main record: name (5 characters), NAD, DROK = grain density (kg/m3), POR = porosity, PER(1-3) = absolute permeability along the three axes (m2), CWET = wet heat conductivity (W/m/C), SPHT = grain specific heat (J/kg/C).\n"
+                + "NAD = number of additional records: 1 = compressibility, expansivity, dry conductivity...; 2 = also relative permeability (IRP) and capillary pressure (ICP) functions of that material.\n"
+                + "The name given here is the one used in the ELEME block to assign the material to each block. Special names: SEED (permeability modifiers), REFCO, GEOTH, QLOSS. A very large DROK (1.0E50) gives a constant-temperature boundary.");
+        info("MODDE", "Model design",
+                "Defines the problem to solve (it replaces MULTI). Place it before PARAM.\n"
+                + "Record 1: module (EOS1, EOS3, EOS7, ECO2, TMVOC, EWASG...), type of initial conditions (blank = default), cubic equation of state (PR, RK, SRK; EOS7 and EWASG only).\n"
+                + "Record 2: length of the element names (3 to 10, default 5).\n"
+                + "Record 3: five switches: non-isothermal, diffusion, brine/salt/second water, wellbore model, two-phase ECO2.");
+        info("START", "START", "Optional keyword: the initial conditions are read from the ELEME/INCON data and the porosity of the INCON elements can be taken from ROCKS. The following lines are usually only comments.");
+        info("PARAM", "Computation parameters",
+                "Controls the run. Records:\n"
+                + "PARAM.1: NOITE (max Newton-Raphson iterations), KDATA (printout level), MCYC (max time steps), MSEC (max CPU seconds), MCYPR (printout every n steps) and the 24 option switches MOP(1-24).\n"
+                + "PARAM.2: TSTART, TIMAX (end time, s), DELTEN (initial time step; -N means that N step sizes follow), DELTMX (max time step), ELST, GF (gravity, m/s2), REDLT, SCALE.\n"
+                + "PARAM.3: convergence and solver parameters (RE1, RE2, WUP, WNR, DFAC, FOR, AMRES, ...). PARAM.4/5: default initial conditions (primary variables) of the blocks.\n"
+                + "The fixed format has columns of fixed width: use the ruler of the 'Raw text' tab.");
+        info("RPCAP", "Relative permeability and capillary pressure",
+                "Functions used by all the materials that have no data in ROCKS.1.2 and ROCKS.1.3.\n"
+                + "Record 1: IRP (function of relative permeability, Appendix A of the manual) and parameters RP(1-10).\n"
+                + "Record 2: ICP (function of capillary pressure, Appendix B) and parameters CP(1-13).");
+        info("ELEME", "Elements (grid blocks)",
+                "One record per grid block: name, number of additional blocks (NSEQ, NADD), material (MA12, name defined in ROCKS), volume VOLX (m3), heat exchange area AHTX (m2), permeability modifier PMX and the coordinates X, Y, Z of the block center (m). Closed by a blank line.\n"
+                + "Usually generated by a mesh generator: edit it with care and use the raw text.");
+        info("CONNE", "Connections between blocks",
+                "One record per connection: the names of the two elements, ISOT (1, 2, 3 = permeability direction), D1 and D2 (distances from the centers to the interface, m), AREAX (interface area, m2), BETAX (cosine of the angle with gravity), SIGX (radiation factor). Closed by a blank line.");
+        info("INCON", "Initial conditions",
+                "Element-specific initial conditions: for every element one record with the name, porosity and optional permeabilities, followed by the primary variables (their meaning depends on the EOS module). Overrides the default conditions of PARAM.5. Closed by a blank line.");
+        info("INDOM", "Initial conditions by domain", "Initial conditions assigned to all the elements of a material (domain), instead of element by element.");
+        info("GENER", "Sinks and sources",
+                "Wells and sources. One record per source: element, source name, number of table points (LTAB), TYPE (COM1, HEAT, MASS, DELV, ...), ITAB, GX (rate: positive = injection, negative = production), EX (enthalpy, J/kg) ... Optional tables of rate versus time follow. Closed by a blank line.");
+        info("TIMES", "Printout times",
+                "Additional times (s) at which the results are printed.\n"
+                + "Record 1: ITI (number of listed times), ITE (total number of times, default ITI), DELAF (max time step after the last time), TINTER (time increment for the times from ITI to ITE).\n"
+                + "Next records: the ITI times in ascending order, 20 values per line at most.");
+        info("OUTPU", "Output variables", "Selects the variables to be printed (it overrides the default set of KDATA). Number of variables, then one line per variable: name (PRESSURE, TEMPERATURE, SATURATION, MASS FRACTION...) and two optional integers (phase, component).");
+        info("SOLVR", "Linear solver",
+                "Linear equation solver. Free format with six values: library (1 AMGCL, 2 PETSC, 3 FASP, 4 VIENNACL, 5 TRILINOS, 6 AMGX, 7 ROCALUTION), method (GM = GMRES, BC = BiCGSTAB), preconditioner (JA Jacobi, IL ILU, CP AMG-CPR, AS additive Schwarz, DC domain decomposition, AM AMG, DR CPR-DRS), RITMAX (not used), CLOSUR (convergence criterion, 1e-12 to 1e-6), maximum number of iterations.");
+        info("SELEC", "Selection of options", "Integer parameters IE(1-16) and real parameters FE used by the EOS modules and by some program options. Individual values can also be set with lines such as IE(17)=2.");
+        info("MOMOP", "More options (obsolete)", "26 integer switches MOP2(1-26). Obsolete in TOUGH4: use SELEC (IE(101)-IE(126)).");
+        info("MULTI", "Number of components (obsolete)", "Obsolete: use MODDE. It is needed only to run a TOUGH3 input file in TOUGH4 and to set NKIN.");
+        info("DIFFU", "Diffusion coefficients", "Diffusion coefficients of the components in the gas and in the aqueous phases.");
+        info("FOFT ", "Time series of elements", "Elements for which the time evolution of the variables is written to a file.");
+        info("COFT ", "Time series of connections", "Connections for which the time evolution of the flows is written to a file.");
+        info("GOFT ", "Time series of sources", "Sinks/sources for which the time evolution of the rates is written to a file.");
+        info("ROFT ", "Time series of rocks", "Time series of the variables averaged over a material.");
+        info("ENDCY", "End of the data", "Closes the input data: the lines that follow are ignored.");
+        info("ENDFI", "End of the file", "Closes the input data: the lines that follow are ignored.");
+        info("TIMBC", "Time-dependent boundary conditions", "Table of time-dependent boundary conditions (pressure, temperature...).");
+        info("CHEMP", "Chemical properties", "Properties of the chemical components (TMVOC and EOS7).");
+        info("MESHM", "Mesh maker", "Internal mesh generation (rectilinear or radial grids).");
+        info("TRACR", "Tracers", "Tracer parameters.");
+        info("WELLB", "Wellbore", "Parameters of the wellbore model.");
+        info("HYSTE", "Hysteresis", "Parameters of the hysteresis of relative permeability and capillary pressure.");
+        info("GASES", "Gases", "Gas components.");
+        info("BIODG", "Biodegradation", "Biodegradation parameters.");
+        info("SPAVA", "Spatially variable data", "Values of the parameters that vary in space.");
+    }
+
+    private static String titleOf(String kw) {
+        String[] i = INFO.get(kw);
+        return i == null ? "" : i[0];
+    }
+
+    // ------------------------------------------------------------------ helpers for fixed format
+    static String get(String line, int a, int b) {
+        if (line.length() <= a) {
+            return "";
+        }
+        return line.substring(a, Math.min(b, line.length())).trim();
+    }
+
+    static String put(String line, int a, int b, String val, boolean right, String name) {
+        val = val.trim();
+        if (val.length() > b - a) {
+            throw new IllegalArgumentException(name + ": at most " + (b - a) + " characters (" + val + ")");
+        }
+        StringBuilder sb = new StringBuilder(line);
+        while (sb.length() < b) {
+            sb.append(' ');
+        }
+        StringBuilder pad = new StringBuilder();
+        int n = (b - a) - val.length();
+        if (right) {
+            for (int i = 0; i < n; i++) {
+                pad.append(' ');
+            }
+            pad.append(val);
+        } else {
+            pad.append(val);
+            for (int i = 0; i < n; i++) {
+                pad.append(' ');
+            }
+        }
+        sb.replace(a, b, pad.toString());
+        int end = sb.length();
+        while (end > 0 && sb.charAt(end - 1) == ' ') {
+            end--;
+        }
+        return sb.substring(0, end);
+    }
+
+    static void check(String v, char kind, String name) {
+        v = v.trim();
+        if (v.isEmpty() || kind == 's') {
+            return;
+        }
+        try {
+            if (kind == 'i') {
+                Integer.parseInt(v);
+            } else if (kind == 'c') {
+                if (v.length() != 1 || !Character.isDigit(v.charAt(0))) {
+                    throw new NumberFormatException();
+                }
+            } else {
+                Double.parseDouble(v.replace('d', 'e').replace('D', 'E'));
+            }
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + ": '" + v + "' is not a valid " + (kind == 'i' ? "integer" : kind == 'c' ? "digit" : "number"));
+        }
+    }
+
+    // ------------------------------------------------------------------ guided editors
+    interface GuidedEditor {
+
+        JComponent component();
+
+        /** Loads the data of the block; false if the block cannot be edited with this form. */
+        boolean load(T4Input.Block b);
+
+        /** Writes the data of the form in the block. */
+        void commit(T4Input.Block b);
+    }
+
+    private static class Spec {
+
+        final int line;
+        final String name;
+        final int from, to;
+        final char kind;
+        final boolean right;
+        final String desc;
+        JTextField tf;
+        String orig = "";
+
+        Spec(int line, String name, int from, int to, char kind, String desc) {
+            this.line = line;
+            this.name = name;
+            this.from = from;
+            this.to = to;
+            this.kind = kind;
+            this.right = kind != 's';
+            this.desc = desc;
+        }
+    }
+
+    private static class Section {
+
+        final String title;
+        final List<Spec> specs = new ArrayList<Spec>();
+
+        Section(String title) {
+            this.title = title;
+        }
+
+        Section add(Spec s) {
+            specs.add(s);
+            return this;
+        }
+    }
+
+    /** Form for the records of fixed format: one text field for every column range. */
+    private static class FixedForm implements GuidedEditor {
+
+        final List<Section> sections = new ArrayList<Section>();
+        final JPanel panel = new JPanel(new BorderLayout());
+        final JTextArea tail = new JTextArea();
+        final int tailFrom;
+        final String tailTitle;
+        final Runnable changed;
+        boolean loading = false;
+        final int minLines;
+
+        FixedForm(Runnable changed, int minLines, int tailFrom, String tailTitle) {
+            this.changed = changed;
+            this.minLines = minLines;
+            this.tailFrom = tailFrom;
+            this.tailTitle = tailTitle;
+        }
+
+        FixedForm section(Section s) {
+            sections.add(s);
+            return this;
+        }
+
+        FixedForm build() {
+            JPanel box = new JPanel();
+            box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+            DocumentListener dl = new DocumentListener() {
+                public void insertUpdate(DocumentEvent e) {
+                    fire();
+                }
+
+                public void removeUpdate(DocumentEvent e) {
+                    fire();
+                }
+
+                public void changedUpdate(DocumentEvent e) {
+                    fire();
+                }
+            };
+            for (Section s : sections) {
+                JPanel p = new JPanel(new GridBagLayout());
+                p.setBorder(BorderFactory.createTitledBorder(s.title));
+                GridBagConstraints c = new GridBagConstraints();
+                c.insets = new Insets(1, 4, 1, 4);
+                c.anchor = GridBagConstraints.WEST;
+                int row = 0;
+                for (Spec sp : s.specs) {
+                    sp.tf = new JTextField(sp.kind == 'c' ? 2 : 10);
+                    sp.tf.setFont(MONO);
+                    sp.tf.setToolTipText(sp.desc);
+                    sp.tf.getDocument().addDocumentListener(dl);
+                    c.gridy = row++;
+                    c.gridx = 0;
+                    JLabel l = new JLabel(sp.name);
+                    l.setToolTipText(sp.desc);
+                    p.add(l, c);
+                    c.gridx = 1;
+                    p.add(sp.tf, c);
+                    c.gridx = 2;
+                    c.weightx = 1;
+                    JLabel d = new JLabel("<html><small>" + sp.desc + "</small></html>");
+                    p.add(d, c);
+                    c.weightx = 0;
+                }
+                box.add(p);
+            }
+            if (tailFrom >= 0) {
+                JPanel p = new JPanel(new BorderLayout());
+                p.setBorder(BorderFactory.createTitledBorder(tailTitle));
+                tail.setFont(MONO);
+                tail.setRows(8);
+                tail.getDocument().addDocumentListener(dl);
+                p.add(new JScrollPane(tail), BorderLayout.CENTER);
+                box.add(p);
+            }
+            panel.add(new JScrollPane(box), BorderLayout.CENTER);
+            return this;
+        }
+
+        void fire() {
+            if (!loading) {
+                changed.run();
+            }
+        }
+
+        public JComponent component() {
+            return panel;
+        }
+
+        public boolean load(T4Input.Block b) {
+            if (b.lines.size() < minLines) {
+                return false;
+            }
+            for (int i = 0; i < minLines; i++) {
+                if (b.lines.get(i).contains(",") || b.lines.get(i).contains("//")) {
+                    return false;//free format: not handled by this form
+                }
+            }
+            loading = true;
+            for (Section s : sections) {
+                for (Spec sp : s.specs) {
+                    String v = get(b.lines.get(sp.line), sp.from, sp.to);
+                    sp.orig = v;
+                    sp.tf.setText(v);
+                }
+            }
+            if (tailFrom >= 0) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = tailFrom; i < b.lines.size(); i++) {
+                    sb.append(b.lines.get(i)).append("\n");
+                }
+                tail.setText(sb.toString());
+                tail.setCaretPosition(0);
+            }
+            loading = false;
+            return true;
+        }
+
+        public void commit(T4Input.Block b) {
+            List<String> lines = new ArrayList<String>(b.lines);
+            for (Section s : sections) {
+                for (Spec sp : s.specs) {
+                    String v = sp.tf.getText().trim();
+                    if (v.equals(sp.orig)) {
+                        continue;
+                    }
+                    check(v, sp.kind, sp.name);
+                    lines.set(sp.line, put(lines.get(sp.line), sp.from, sp.to, v, sp.right, sp.name));
+                }
+            }
+            if (tailFrom >= 0) {
+                while (lines.size() > tailFrom) {
+                    lines.remove(lines.size() - 1);
+                }
+                String t = tail.getText();
+                if (!t.isEmpty()) {
+                    for (String l : t.split("\r?\n", -1)) {
+                        lines.add(l);
+                    }
+                    if (lines.size() > 0 && lines.get(lines.size() - 1).isEmpty() && t.endsWith("\n")) {
+                        lines.remove(lines.size() - 1);
+                    }
+                }
+            }
+            b.lines = lines;
+            for (Section s : sections) {
+                for (Spec sp : s.specs) {
+                    sp.orig = sp.tf.getText().trim();
+                }
+            }
+        }
+    }
+
+    private static final String[] MOP_DESC = {
+        "Short printout for non-converged iterations (nonzero)",
+        "Debug printout: time stepping",
+        "Debug printout: mass accumulation and flux",
+        "Unused",
+        "Debug printout: equation of state",
+        "Unused",
+        "Print the input data (nonzero)",
+        "Reduces the fracture-matrix interface area when ISOT < 0",
+        "Composition of the produced fluid (MASS option): 0 relative mobilities, 1 same as the producing element",
+        "Heat conductivity vs. saturation: 0 square root of Sl, 1 linear in Sl",
+        "Interface mobility/permeability: 0 upstream, 1 mobility averaged, 2 permeability harmonic, 3 both, 4 both harmonic",
+        "Time-dependent sinks/sources: 0 linear interpolation, 1 step function, 2 rigorous rate conservation",
+        "INCON/SAVE: 0 standard, 1 writes the user initial conditions to SAVE, 2 reads hysteresis parameters",
+        "Void",
+        "Heat exchange with confining beds: 0 off, 1 or 2 linear, 5 or 6 radial wellbore-formation",
+        "Automatic time stepping: 0 saturation change, 1 iteration count, >1 doubles the step if converged within MOP(16) iterations (2-4 recommended)",
+        "After linear solver failure: 0 reduce the time step, >0 do not reduce",
+        "Interface density: 0 upstream, >0 averaged",
+        "Primary variable conversion switch (EOS3, EOS4, EOS6)",
+        "EOS4: 1 suppresses the vapor pressure lowering",
+        "Void", "Void", "Void",
+        "Diffusive flux weighting: 0 harmonic coupled, 1 harmonic separate for gas and liquid"
+    };
+
+    private FixedForm paramForm() {
+        FixedForm f = new FixedForm(changedCallback, 2, 2, "Other PARAM records: PARAM.2.1 (time steps if DELTEN < 0), PARAM.3 (RE1, RE2, U, WUP, WNR, DFAC, FOR, AMRES, ...), PARAM.4 and PARAM.5 (default initial conditions)");
+        Section a = new Section("PARAM.1 - computation control (format 2I2, 3I4, 24I1, 3E10.4, 2I5)");
+        a.add(new Spec(0, "NOITE", 0, 2, 'i', "Maximum number of Newton-Raphson iterations per time step (default 8)"));
+        a.add(new Spec(0, "KDATA", 2, 4, 'i', "Printout level: 0/1 elements, 2 adds connections, 3 adds sources/sinks; +10 prints at every iteration"));
+        a.add(new Spec(0, "MCYC", 4, 8, 'i', "Maximum number of time steps"));
+        a.add(new Spec(0, "MSEC", 8, 12, 'i', "Maximum CPU seconds of the run (blank = infinite)"));
+        a.add(new Spec(0, "MCYPR", 12, 16, 'i', "Printout every MCYPR time steps"));
+        a.add(new Spec(0, "DIFFU0", 40, 50, 'd', "Base gas-phase diffusion coefficient (not used)"));
+        a.add(new Spec(0, "TEXP", 50, 60, 'd', "Temperature exponent of the gas-phase diffusion"));
+        a.add(new Spec(0, "BE", 60, 70, 'd', "Optional: if not zero it replaces the vapor-diffusion parameter group"));
+        a.add(new Spec(0, "SAVE_Fq", 70, 75, 'i', "A SAVE file is written every SAVE_Fq time steps"));
+        a.add(new Spec(0, "TimeS_Fq", 75, 80, 'i', "Time series are written every TimeS_Fq time steps (default 1)"));
+        f.section(a);
+        Section m = new Section("Option switches MOP(1) - MOP(24)  (one digit each)");
+        for (int i = 0; i < 24; i++) {
+            m.add(new Spec(0, "MOP(" + (i + 1) + ")", 16 + i, 17 + i, 'c', MOP_DESC[i]));
+        }
+        f.section(m);
+        Section t = new Section("PARAM.2 - time and run control (format 4E10.4, A5, 5X, 3E10.4)");
+        t.add(new Spec(1, "TSTART", 0, 10, 'd', "Start time (s), default 0"));
+        t.add(new Spec(1, "TIMAX", 10, 20, 'd', "Stop time (s), default infinite"));
+        t.add(new Spec(1, "DELTEN", 20, 30, 'd', "Initial time step (s); -N (with the decimal point) means that N step sizes follow in PARAM.2.1"));
+        t.add(new Spec(1, "DELTMX", 30, 40, 'd', "Maximum time step (s), default infinite"));
+        t.add(new Spec(1, "ELST", 40, 45, 's', "Name of an element to follow during the run"));
+        t.add(new Spec(1, "GF", 50, 60, 'd', "Gravitational acceleration (m/s2); blank or zero = no gravity"));
+        t.add(new Spec(1, "REDLT", 60, 70, 'd', "Time step reduction factor after a failure (default 4)"));
+        t.add(new Spec(1, "SCALE", 70, 80, 'd', "Mesh size scale factor (default 1)"));
+        f.section(t);
+        return f.build();
+    }
+
+    private FixedForm timesForm() {
+        FixedForm f = new FixedForm(changedCallback, 1, 1, "TIMES.2 ...: printout times (s) in ascending order, up to 20 values per line");
+        Section a = new Section("TIMES.1 (format 2I5, 2E10.4)");
+        a.add(new Spec(0, "ITI", 0, 5, 'i', "Number of times listed in the following records"));
+        a.add(new Spec(0, "ITE", 5, 10, 'i', "Total number of printout times (>= ITI, max 100); default ITI"));
+        a.add(new Spec(0, "DELAF", 10, 20, 'd', "Maximum time step after all the prescribed times (default infinite)"));
+        a.add(new Spec(0, "TINTER", 20, 30, 'd', "Time increment for the times with index from ITI to ITE"));
+        f.section(a);
+        return f.build();
+    }
+
+    /** Title: the first line of the file. */
+    private class TitleEditor implements GuidedEditor {
+
+        final JTextField tf = new JTextField();
+        final JPanel p = new JPanel(new BorderLayout());
+        String orig = "";
+
+        TitleEditor() {
+            p.setBorder(BorderFactory.createTitledBorder("Title of the simulation"));
+            tf.setFont(MONO);
+            p.add(tf, BorderLayout.NORTH);
+            tf.getDocument().addDocumentListener(new DocumentListener() {
+                public void insertUpdate(DocumentEvent e) {
+                    fire();
+                }
+
+                public void removeUpdate(DocumentEvent e) {
+                    fire();
+                }
+
+                public void changedUpdate(DocumentEvent e) {
+                    fire();
+                }
+            });
+        }
+
+        void fire() {
+            if (!loading) {
+                changedCallback.run();
+            }
+        }
+
+        public JComponent component() {
+            return p;
+        }
+
+        public boolean load(T4Input.Block b) {
+            tf.setText(b.lines.isEmpty() ? "" : b.lines.get(0));
+            orig = tf.getText();
+            return true;
+        }
+
+        public void commit(T4Input.Block b) {
+            if (tf.getText().equals(orig)) {
+                return;
+            }
+            if (b.lines.isEmpty()) {
+                b.lines.add(tf.getText());
+            } else {
+                b.lines.set(0, tf.getText());
+            }
+            orig = tf.getText();
+        }
+    }
+
+    /** MODDE: module, element name length and the five switches. */
+    private class ModdeEditor implements GuidedEditor {
+
+        final JPanel p = new JPanel(new GridBagLayout());
+        final JComboBox<String> module = new JComboBox<String>(new String[]{"EOS1", "EOS2", "EOS3", "EOS4", "EOS6", "EOS7", "EOS7C", "EOS7CA", "EOS9", "ECO2", "EWASG", "TMVOC", "T4WELL"});
+        final JComboBox<String> init = new JComboBox<String>(new String[]{"", "EOS1", "EOS3", "EOS7", "EOS7R", "EOS7CA", "ECO2N", "ECO2M", "ECO2NV2", "2LINES", "3LINES", "4LINES"});
+        final JComboBox<String> cubic = new JComboBox<String>(new String[]{"", "PR", "RK", "SRK"});
+        final JSpinner nameLen = new JSpinner(new SpinnerNumberModel(5, 3, 10, 1));
+        final JCheckBox[] sw = {new JCheckBox("Non-isothermal (n_isoth)"), new JCheckBox("Diffusion (af_diff)"),
+            new JCheckBox("Brine (EOS7) / salt (ECO2) / second water (EOS1) (hBSW)"), new JCheckBox("Wellbore model (hWBM)"),
+            new JCheckBox("ECO2 in two phases (r2PH)")};
+        int[] idx = new int[3];
+        int nBool = 3;
+        String origState = "";
+
+        String state() {
+            StringBuilder sb = new StringBuilder();
+            sb.append(module.getSelectedItem()).append('|').append(init.getSelectedItem()).append('|').append(cubic.getSelectedItem()).append('|').append(nameLen.getValue());
+            for (JCheckBox c : sw) {
+                sb.append('|').append(c.isSelected());
+            }
+            return sb.toString();
+        }
+
+        ModdeEditor() {
+            module.setEditable(true);
+            init.setEditable(true);
+            cubic.setEditable(true);
+            GridBagConstraints c = new GridBagConstraints();
+            c.insets = new Insets(3, 6, 3, 6);
+            c.anchor = GridBagConstraints.WEST;
+            row(c, 0, "Module (ModuleName)", module, "EOS module to run");
+            row(c, 1, "Initial conditions (InitCType)", init, "Type of initial conditions; blank = default");
+            row(c, 2, "Cubic EOS (EOSTypeS)", cubic, "PR (default), RK or SRK: only EOS7 and EWASG");
+            row(c, 3, "Element name length", nameLen, "From 3 to 10 characters (default 5)");
+            for (int i = 0; i < 5; i++) {
+                c.gridx = 0;
+                c.gridy = 4 + i;
+                c.gridwidth = 2;
+                p.add(sw[i], c);
+            }
+            c.gridy = 9;
+            c.weighty = 1;
+            p.add(Box.createVerticalGlue(), c);
+            java.awt.event.ActionListener al = new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    if (!loading) {
+                        changedCallback.run();
+                    }
+                }
+            };
+            module.addActionListener(al);
+            init.addActionListener(al);
+            cubic.addActionListener(al);
+            for (JCheckBox s : sw) {
+                s.addActionListener(al);
+            }
+            nameLen.addChangeListener(new ChangeListener() {
+                public void stateChanged(ChangeEvent e) {
+                    if (!loading) {
+                        changedCallback.run();
+                    }
+                }
+            });
+        }
+
+        void row(GridBagConstraints c, int r, String label, JComponent comp, String tip) {
+            c.gridy = r;
+            c.gridx = 0;
+            c.gridwidth = 1;
+            p.add(new JLabel(label), c);
+            c.gridx = 1;
+            comp.setToolTipText(tip);
+            p.add(comp, c);
+            c.gridx = 2;
+            p.add(new JLabel("<html><small>" + tip + "</small></html>"), c);
+        }
+
+        public JComponent component() {
+            return p;
+        }
+
+        String[] tokens(String line) {
+            int k = line.indexOf("//");
+            if (k >= 0) {
+                line = line.substring(0, k);
+            }
+            return line.split("[,;]", -1);
+        }
+
+        public boolean load(T4Input.Block b) {
+            int n = 0;
+            for (int i = 0; i < b.lines.size() && n < 3; i++) {
+                String l = b.lines.get(i);
+                int k = l.indexOf("//");
+                String data = (k >= 0 ? l.substring(0, k) : l).trim();
+                if (data.isEmpty()) {
+                    continue;
+                }
+                idx[n++] = i;
+            }
+            if (n < 3) {
+                return false;
+            }
+            try {
+                String[] t1 = tokens(b.lines.get(idx[0]));
+                module.setSelectedItem(t1[0].trim());
+                init.setSelectedItem(t1.length > 1 ? t1[1].trim() : "");
+                cubic.setSelectedItem(t1.length > 2 ? t1[2].trim() : "");
+                nameLen.setValue(Integer.parseInt(tokens(b.lines.get(idx[1]))[0].trim()));
+                String[] t3 = tokens(b.lines.get(idx[2]));
+                List<String> bools = new ArrayList<String>();
+                for (String s : t3) {
+                    if (!s.trim().isEmpty()) {
+                        bools.add(s.trim());
+                    }
+                }
+                nBool = Math.max(3, bools.size());
+                boolean[] def = {false, false, true, false, false};
+                for (int i = 0; i < 5; i++) {
+                    if (i < bools.size()) {
+                        String s = bools.get(i).toLowerCase();
+                        if (!s.equals("true") && !s.equals("false")) {
+                            return false;
+                        }
+                        sw[i].setSelected(s.equals("true"));
+                    } else {
+                        sw[i].setSelected(def[i]);
+                    }
+                }
+            } catch (RuntimeException e) {
+                return false;
+            }
+            origState = state();
+            return true;
+        }
+
+        public void commit(T4Input.Block b) {
+            if (state().equals(origState)) {
+                return;//nothing changed: the lines (and their comments) stay as they are
+            }
+            String m = String.valueOf(module.getSelectedItem()).trim().toUpperCase();
+            if (m.isEmpty()) {
+                throw new IllegalArgumentException("MODDE: the module name is empty");
+            }
+            String in = String.valueOf(init.getSelectedItem()).trim();
+            String cu = String.valueOf(cubic.getSelectedItem()).trim();
+            b.lines.set(idx[0], m + ", " + in + (cu.isEmpty() ? "," : ", " + cu) + "    // module, initial conditions, cubic EOS");
+            b.lines.set(idx[1], nameLen.getValue() + "    // length of the element names");
+            int nb = nBool;
+            if (sw[3].isSelected() || sw[4].isSelected()) {
+                nb = 5;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < nb; i++) {
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                sb.append(sw[i].isSelected() ? "true" : "false");
+            }
+            sb.append("    // non-isothermal, diffusion, brine/salt/water2, wellbore, two-phase ECO2");
+            b.lines.set(idx[2], sb.toString());
+            origState = state();
+        }
+    }
+
+    /** SOLVR: free format, six values. */
+    private class SolvrEditor implements GuidedEditor {
+
+        final JPanel p = new JPanel(new GridBagLayout());
+        final JComboBox<String> lib = new JComboBox<String>(new String[]{"AMGCL", "PETSC", "FASP", "VIENNACL", "TRILINOS", "AMGX", "ROCALUTION"});
+        final JComboBox<String> method = new JComboBox<String>(new String[]{"GM", "BC"});
+        final JComboBox<String> pcm = new JComboBox<String>(new String[]{"JA", "IL", "CP", "AS", "DC", "AM", "DR", "JACOB", "ILU"});
+        final JTextField closur = new JTextField(10);
+        final JTextField maxIt = new JTextField(10);
+        int line = 0;
+        String origState = "";
+
+        String state() {
+            return lib.getSelectedItem() + "|" + method.getSelectedItem() + "|" + pcm.getSelectedItem() + "|" + closur.getText() + "|" + maxIt.getText();
+        }
+
+        SolvrEditor() {
+            lib.setEditable(true);
+            method.setEditable(true);
+            pcm.setEditable(true);
+            GridBagConstraints c = new GridBagConstraints();
+            c.insets = new Insets(3, 6, 3, 6);
+            c.anchor = GridBagConstraints.WEST;
+            row(c, 0, "Matrix solver library", lib, "AMGCL, PETSC, FASP, VIENNACL, TRILINOS, AMGX, ROCALUTION (or the number 1-7)");
+            row(c, 1, "Solving method", method, "GM = GMRES, BC = BiCGSTAB");
+            row(c, 2, "Preconditioner (PCM)", pcm, "JA Jacobi, IL ILU, CP AMG-CPR (AMGCL, FASP), AS additive Schwarz, DC domain decomposition, AM AMG, DR CPR-DRS (AMGCL)");
+            row(c, 3, "CLOSUR", closur, "Convergence criterion of the iterations: from 1e-12 to 1e-6 (default 1e-6)");
+            row(c, 4, "Maximum iterations", maxIt, "Maximum number of iterations of the linear solver");
+            c.gridy = 5;
+            c.weighty = 1;
+            p.add(Box.createVerticalGlue(), c);
+            java.awt.event.ActionListener al = new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    if (!loading) {
+                        changedCallback.run();
+                    }
+                }
+            };
+            lib.addActionListener(al);
+            method.addActionListener(al);
+            pcm.addActionListener(al);
+            DocumentListener dl = new DocumentListener() {
+                public void insertUpdate(DocumentEvent e) {
+                    al.actionPerformed(null);
+                }
+
+                public void removeUpdate(DocumentEvent e) {
+                    al.actionPerformed(null);
+                }
+
+                public void changedUpdate(DocumentEvent e) {
+                    al.actionPerformed(null);
+                }
+            };
+            closur.getDocument().addDocumentListener(dl);
+            maxIt.getDocument().addDocumentListener(dl);
+        }
+
+        void row(GridBagConstraints c, int r, String label, JComponent comp, String tip) {
+            c.gridy = r;
+            c.gridx = 0;
+            p.add(new JLabel(label), c);
+            c.gridx = 1;
+            comp.setToolTipText(tip);
+            p.add(comp, c);
+            c.gridx = 2;
+            p.add(new JLabel("<html><small>" + tip + "</small></html>"), c);
+        }
+
+        public JComponent component() {
+            return p;
+        }
+
+        public boolean load(T4Input.Block b) {
+            for (int i = 0; i < b.lines.size(); i++) {
+                String l = b.lines.get(i);
+                if (l.trim().isEmpty() || l.startsWith("//")) {
+                    continue;
+                }
+                int k = l.indexOf("//");
+                String[] t = (k >= 0 ? l.substring(0, k) : l).split(",", -1);
+                if (t.length < 6) {
+                    return false;
+                }
+                line = i;
+                lib.setSelectedItem(t[0].trim());
+                method.setSelectedItem(t[1].trim());
+                pcm.setSelectedItem(t[2].trim());
+                closur.setText(t[4].trim());
+                maxIt.setText(t[5].trim());
+                origState = state();
+                return true;
+            }
+            return false;
+        }
+
+        public void commit(T4Input.Block b) {
+            if (state().equals(origState)) {
+                return;
+            }
+            check(closur.getText(), 'd', "CLOSUR");
+            check(maxIt.getText(), 'i', "Maximum iterations");
+            b.lines.set(line, String.valueOf(lib.getSelectedItem()).trim() + ", " + String.valueOf(method.getSelectedItem()).trim() + ", "
+                    + String.valueOf(pcm.getSelectedItem()).trim() + ", , " + closur.getText().trim() + ", " + maxIt.getText().trim());
+            origState = state();
+        }
+    }
+
+    /** ROCKS: one row for every material (main record). The additional records are kept as they are. */
+    private class RocksEditor implements GuidedEditor {
+
+        final String[] cols = {"Name", "NAD", "DROK (kg/m3)", "POR", "PER(1) (m2)", "PER(2) (m2)", "PER(3) (m2)", "CWET (W/m/C)", "SPHT (J/kg/C)", "Extra records"};
+        final int[][] pos = {{0, 5}, {5, 10}, {10, 20}, {20, 30}, {30, 40}, {40, 50}, {50, 60}, {60, 70}, {70, 80}};
+        final DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int r, int c) {
+                return c != 1 && c != 9;
+            }
+        };
+        final JTable table = new JTable(model);
+        final JPanel p = new JPanel(new BorderLayout());
+        final List<String> origLines = new ArrayList<String>();
+        final List<List<String>> extras = new ArrayList<List<String>>();
+        final List<String[]> origCells = new ArrayList<String[]>();
+        List<String> tail = new ArrayList<String>();
+
+        RocksEditor() {
+            p.add(new JScrollPane(table), BorderLayout.CENTER);
+            JPanel bt = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            JButton add = new JButton("Add material");
+            JButton del = new JButton("Remove selected");
+            bt.add(add);
+            bt.add(del);
+            bt.add(new JLabel("<html><small>Materials with additional records (NAD &gt; 0: compressibility, relative permeability, capillary pressure...) keep them: edit them in the raw text.</small></html>"));
+            p.add(bt, BorderLayout.SOUTH);
+            add.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    origLines.add("");
+                    extras.add(new ArrayList<String>());
+                    origCells.add(new String[]{"", "", "", "", "", "", "", "", ""});
+                    model.addRow(new Object[]{"NEWRK", "0", "2650.", ".10", "1.E-13", "1.E-13", "1.E-13", "2.5", "1000.", "0"});
+                    changedCallback.run();
+                }
+            });
+            del.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    int r = table.getSelectedRow();
+                    if (r >= 0) {
+                        if (table.isEditing()) {
+                            table.getCellEditor().stopCellEditing();
+                        }
+                        model.removeRow(r);
+                        origLines.remove(r);
+                        extras.remove(r);
+                        origCells.remove(r);
+                        changedCallback.run();
+                    }
+                }
+            });
+            model.addTableModelListener(new TableModelListener() {
+                public void tableChanged(TableModelEvent e) {
+                    if (!loading && e.getType() == TableModelEvent.UPDATE) {
+                        changedCallback.run();
+                    }
+                }
+            });
+            table.setFont(MONO);
+        }
+
+        public JComponent component() {
+            return p;
+        }
+
+        int extraCount(List<String> lines, int mainIdx, int nad) {
+            if (nad <= 0) {
+                return 0;
+            }
+            if (nad == 1) {
+                return 1;
+            }
+            //NAD >= 2: ROCKS.1.1, ROCKS.1.2 (+1.2.1), ROCKS.1.3 (+1.3.1), ROCKS.1.4 (+1.4.1)
+            int n = 3;
+            int irp = 0, icp = 0;
+            int a = mainIdx + 2;//ROCKS.1.2
+            int cIdx = mainIdx + 3;//ROCKS.1.3 if no 1.2.1
+            if (a >= lines.size()) {
+                return -1;
+            }
+            try {
+                irp = Integer.parseInt(get(lines.get(a), 0, 5));
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+            if (irp == 12 || irp == 41) {
+                n++;
+                cIdx++;
+            }
+            if (cIdx >= lines.size()) {
+                return -1;
+            }
+            try {
+                icp = Integer.parseInt(get(lines.get(cIdx), 0, 5));
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+            if (icp == 12 || icp == 41) {
+                n++;
+            }
+            if (irp == 40 && icp == 40) {
+                int s = mainIdx + n + 1;
+                if (s >= lines.size()) {
+                    return -1;
+                }
+                try {
+                    int nsg = Integer.parseInt(lines.get(s).trim().split("[ ,]+")[0]);
+                    n += 1 + nsg;
+                } catch (NumberFormatException e) {
+                    return -1;
+                }
+            }
+            return n;
+        }
+
+        public boolean load(T4Input.Block b) {
+            origLines.clear();
+            extras.clear();
+            origCells.clear();
+            model.setRowCount(0);
+            tail = new ArrayList<String>();
+            int i = 0;
+            List<String> lines = b.lines;
+            while (i < lines.size() && !lines.get(i).trim().isEmpty()) {
+                String l = lines.get(i);
+                if (l.startsWith("//") || l.contains(",")) {
+                    return false;
+                }
+                int nad;
+                try {
+                    String s = get(l, 5, 10);
+                    nad = s.isEmpty() ? 0 : Integer.parseInt(s);
+                } catch (NumberFormatException e) {
+                    return false;
+                }
+                int ne = extraCount(lines, i, nad);
+                if (ne < 0 || i + ne >= lines.size()) {
+                    return false;
+                }
+                List<String> ex = new ArrayList<String>(lines.subList(i + 1, i + 1 + ne));
+                String[] cells = new String[9];
+                Object[] row = new Object[10];
+                for (int c = 0; c < 9; c++) {
+                    cells[c] = get(l, pos[c][0], pos[c][1]);
+                    row[c] = cells[c];
+                }
+                if (cells[1].isEmpty()) {
+                    row[1] = "0";
+                }
+                row[9] = String.valueOf(ne);
+                origLines.add(l);
+                extras.add(ex);
+                origCells.add(cells);
+                model.addRow(row);
+                i += 1 + ne;
+            }
+            for (; i < lines.size(); i++) {
+                tail.add(lines.get(i));
+            }
+            return true;
+        }
+
+        public void commit(T4Input.Block b) {
+            if (table.isEditing()) {
+                table.getCellEditor().stopCellEditing();
+            }
+            List<String> out = new ArrayList<String>();
+            for (int r = 0; r < model.getRowCount(); r++) {
+                String l = origLines.get(r);
+                String[] oc = origCells.get(r);
+                for (int c = 0; c < 9; c++) {
+                    String v = String.valueOf(model.getValueAt(r, c)).trim();
+                    if (c == 1) {
+                        continue;//NAD cannot be edited here
+                    }
+                    if (v.equals(oc[c])) {
+                        continue;
+                    }
+                    String name = cols[c] + " of the material " + (r + 1);
+                    if (c == 0) {
+                        if (v.isEmpty()) {
+                            throw new IllegalArgumentException("ROCKS: the name of the material " + (r + 1) + " is empty");
+                        }
+                    } else {
+                        check(v, 'd', name);
+                    }
+                    l = put(l, pos[c][0], pos[c][1], v, c != 0, name);
+                }
+                out.add(l);
+                out.addAll(extras.get(r));
+            }
+            if (tail.isEmpty()) {
+                out.add("");//blank record that closes ROCKS
+            } else {
+                out.addAll(tail);
+            }
+            b.lines = out;
+            for (int r = 0; r < model.getRowCount(); r++) {
+                origLines.set(r, out.get(indexOfRow(r)));
+            }
+        }
+
+        int indexOfRow(int r) {
+            int k = 0;
+            for (int i = 0; i < r; i++) {
+                k += 1 + extras.get(i).size();
+            }
+            return k;
+        }
+    }
+
+    // ------------------------------------------------------------------ frame
+    private final Runnable changedCallback = new Runnable() {
+        public void run() {
+            if (!loading) {
+                guidedDirty = true;
+            }
+        }
+    };
+
+    public EditT4Frame(File f) throws java.io.IOException {
+        super("Edit TOUGH4 input - " + f.getName());
+        this.sourceFile = f;
+        this.input = T4Input.read(f);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                closeWindow();
+            }
+        });
+        buildGui();
+        for (T4Input.Block b : input.blocks) {
+            listModel.addElement(label(b));
+        }
+        if (listModel.size() > 0) {
+            list.setSelectedIndex(input.blocks.size() > 1 ? 1 : 0);
+        }
+        setSize(1100, 760);
+        setLocationRelativeTo(null);
+    }
+
+    private String label(T4Input.Block b) {
+        String kw = b.keyword.trim();
+        String t = titleOf(b.keyword);
+        return kw + (t.isEmpty() ? "" : "  -  " + t) + "  (" + b.lines.size() + " lines)";
+    }
+
+    private void buildGui() {
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        list.setCellRenderer(new DefaultListCellRenderer());
+        list.addListSelectionListener(new ListSelectionListener() {
+            public void valueChanged(ListSelectionEvent e) {
+                if (!e.getValueIsAdjusting() && !loading) {
+                    selectBlock(list.getSelectedIndex());
+                }
+            }
+        });
+        JScrollPane ls = new JScrollPane(list);
+        ls.setPreferredSize(new Dimension(300, 100));
+        ls.setBorder(BorderFactory.createTitledBorder("Blocks of the file"));
+
+        helpArea.setEditable(false);
+        helpArea.setLineWrap(true);
+        helpArea.setWrapStyleWord(true);
+        helpArea.setBackground(new Color(255, 255, 225));
+        helpArea.setRows(8);
+        JScrollPane hs = new JScrollPane(helpArea);
+        hs.setBorder(BorderFactory.createTitledBorder("What is this block?"));
+
+        rawArea.setFont(MONO);
+        rawArea.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) {
+                rawChanged();
+            }
+
+            public void removeUpdate(DocumentEvent e) {
+                rawChanged();
+            }
+
+            public void changedUpdate(DocumentEvent e) {
+                rawChanged();
+            }
+        });
+        JScrollPane rs = new JScrollPane(rawArea);
+        rs.setColumnHeaderView(new JLabel(ruler()));
+        ((JLabel) rs.getColumnHeader().getView()).setFont(MONO);
+
+        tabs.addTab("Guided form", guidedHolder);
+        tabs.addTab("Raw text (columns of 10 characters)", rs);
+        tabs.addChangeListener(new ChangeListener() {
+            int last = 0;
+
+            public void stateChanged(ChangeEvent e) {
+                if (loading) {
+                    last = tabs.getSelectedIndex();
+                    return;
+                }
+                int now = tabs.getSelectedIndex();
+                if (!commitCurrent(last)) {
+                    loading = true;
+                    tabs.setSelectedIndex(last);
+                    loading = false;
+                    return;
+                }
+                refreshViews(false);
+                last = now;
+            }
+        });
+
+        JPanel right = new JPanel(new BorderLayout());
+        right.add(hs, BorderLayout.NORTH);
+        right.add(tabs, BorderLayout.CENTER);
+        JSplitPane sp = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, ls, right);
+        sp.setDividerLocation(300);
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton check = new JButton("Check");
+        check.setToolTipText("Looks for the most common problems of the input file");
+        check.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                checkInput();
+            }
+        });
+        JButton save = new JButton("Save as...");
+        save.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                save();
+            }
+        });
+        JButton close = new JButton("Close");
+        close.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                closeWindow();
+            }
+        });
+        bottom.add(check);
+        bottom.add(save);
+        bottom.add(close);
+        bottom.add(statusLabel);
+
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(sp, BorderLayout.CENTER);
+        getContentPane().add(bottom, BorderLayout.SOUTH);
+    }
+
+    private static String ruler() {
+        StringBuilder t = new StringBuilder("<html><pre style='margin:0'>");
+        StringBuilder a = new StringBuilder();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 160; i++) {
+            a.append(i % 10 == 0 ? String.valueOf((i / 10) % 10) : " ");
+            b.append(i % 10);
+        }
+        t.append(a).append("\n").append(b).append("</pre></html>");
+        return t.toString();
+    }
+
+    private void rawChanged() {
+        if (!loading) {
+            rawDirty = true;
+        }
+    }
+
+    /** Writes in the block the changes of the tab that was active (index 0 = form, 1 = raw text). */
+    private boolean commitCurrent(int tab) {
+        if (cur == null) {
+            return true;
+        }
+        try {
+            if (tab == 0 && guidedDirty && guided != null) {
+                guided.commit(cur);
+                guidedDirty = false;
+                fileModified = true;
+            } else if (tab == 1 && rawDirty && !rawTooLarge) {
+                String t = rawArea.getText();
+                List<String> l = new ArrayList<String>();
+                if (!t.isEmpty()) {
+                    for (String s : t.split("\r?\n", -1)) {
+                        l.add(s);
+                    }
+                    if (t.endsWith("\n")) {
+                        l.remove(l.size() - 1);
+                    }
+                }
+                cur.lines = l;
+                rawDirty = false;
+                fileModified = true;
+            }
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Invalid value", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        int i = input.blocks.indexOf(cur);
+        if (i >= 0) {
+            listModel.set(i, label(cur));
+        }
+        return true;
+    }
+
+    private void selectBlock(int i) {
+        if (i < 0) {
+            return;
+        }
+        if (cur != null && !commitCurrent(tabs.getSelectedIndex())) {
+            loading = true;
+            list.setSelectedIndex(input.blocks.indexOf(cur));
+            loading = false;
+            return;
+        }
+        cur = input.blocks.get(i);
+        guidedDirty = false;
+        rawDirty = false;
+        refreshViews(true);
+    }
+
+    private void refreshViews(boolean newBlock) {
+        loading = true;
+        String[] info = INFO.get(cur.keyword);
+        helpArea.setText(info == null ? cur.keyword + ": block without a guided description. Edit it in the raw text. See the TOUGH4 user manual." : info[1]);
+        helpArea.setCaretPosition(0);
+        //raw text
+        rawTooLarge = cur.lines.size() > MAX_RAW_LINES;
+        if (rawTooLarge) {
+            rawArea.setText("The block has " + cur.lines.size() + " lines and it is not shown here: it will be saved without changes.");
+            rawArea.setEditable(false);
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (String l : cur.lines) {
+                sb.append(l).append("\n");
+            }
+            rawArea.setText(sb.toString());
+            rawArea.setEditable(true);
+            rawArea.setCaretPosition(0);
+        }
+        //guided form
+        guidedHolder.removeAll();
+        guided = createGuided(cur.keyword);
+        boolean ok = guided != null && !rawTooLarge && guided.load(cur);
+        if (ok) {
+            guidedHolder.add(guided.component(), BorderLayout.CENTER);
+            tabs.setEnabledAt(0, true);
+        } else {
+            guided = null;
+            JLabel l = new JLabel("<html><br>&nbsp;&nbsp;" + (INFO.containsKey(cur.keyword) && createGuided(cur.keyword) != null
+                    ? "The block uses a format that the guided form does not handle (free format or unusual records)."
+                    : "This block has no guided form.") + " Use the 'Raw text' tab.</html>");
+            guidedHolder.add(l, BorderLayout.NORTH);
+        }
+        guidedHolder.revalidate();
+        guidedHolder.repaint();
+        if (!ok) {
+            tabs.setSelectedIndex(1);
+        } else if (newBlock) {
+            tabs.setSelectedIndex(0);
+        }
+        loading = false;
+        guidedDirty = false;
+        rawDirty = false;
+    }
+
+    private GuidedEditor createGuided(String kw) {
+        if (kw.equals("TITLE")) {
+            return new TitleEditor();
+        }
+        if (kw.equals("PARAM")) {
+            return paramForm();
+        }
+        if (kw.equals("TIMES")) {
+            return timesForm();
+        }
+        if (kw.equals("MODDE")) {
+            return new ModdeEditor();
+        }
+        if (kw.equals("SOLVR")) {
+            return new SolvrEditor();
+        }
+        if (kw.equals("ROCKS")) {
+            return new RocksEditor();
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ check and save
+    private void checkInput() {
+        if (!commitCurrent(tabs.getSelectedIndex())) {
+            return;
+        }
+        List<String> w = new ArrayList<String>();
+        for (String k : new String[]{"ROCKS", "MODDE", "PARAM", "ELEME", "CONNE"}) {
+            if (input.find(k) == null) {
+                w.add("The block " + k + " is missing.");
+            }
+        }
+        T4Input.Block en = input.find("ENDCY");
+        if (en == null && input.find("ENDFI") == null) {
+            w.add("The block ENDCY (or ENDFI) that closes the data is missing.");
+        }
+        int im = input.blocks.indexOf(input.find("MODDE"));
+        int ip = input.blocks.indexOf(input.find("PARAM"));
+        if (im >= 0 && ip >= 0 && im > ip) {
+            w.add("MODDE must be placed before PARAM.");
+        }
+        T4Input.Block ro = input.find("ROCKS");
+        T4Input.Block el = input.find("ELEME");
+        if (ro != null && el != null) {
+            Set<String> names = new HashSet<String>();
+            for (int i = 0; i < ro.lines.size(); i++) {
+                String l = ro.lines.get(i);
+                if (l.trim().isEmpty()) {
+                    break;
+                }
+                if (!l.startsWith("//") && get(l, 0, 5).length() > 0 && Character.isLetterOrDigit(l.charAt(0))) {
+                    names.add(get(l, 0, 5));
+                }
+            }
+            Set<String> unknown = new HashSet<String>();
+            for (String l : el.lines) {
+                if (l.trim().isEmpty()) {
+                    break;
+                }
+                if (l.length() >= 20 && !l.contains(",") && !l.startsWith("//")) {
+                    String m = get(l, 15, 20);
+                    if (!m.isEmpty() && !names.contains(m)) {
+                        unknown.add(m);
+                    }
+                }
+            }
+            if (!unknown.isEmpty()) {
+                w.add("ELEME uses materials that are not defined in ROCKS: " + unknown);
+            }
+        }
+        T4Input.Block pa = input.find("PARAM");
+        if (pa != null && pa.lines.size() >= 2 && !pa.lines.get(0).contains(",")) {
+            String s = get(pa.lines.get(1), 10, 20);
+            if (s.isEmpty()) {
+                w.add("PARAM.2: TIMAX (end time) is empty: the simulation does not have an end time.");
+            }
+        }
+        JOptionPane.showMessageDialog(this, w.isEmpty() ? "No problem found." : "Problems found:\n- " + join(w, "\n- "),
+                "Check of the input", w.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    private static String join(List<String> l, String sep) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < l.size(); i++) {
+            if (i > 0) {
+                sb.append(sep);
+            }
+            sb.append(l.get(i));
+        }
+        return sb.toString();
+    }
+
+    private boolean save() {
+        if (!commitCurrent(tabs.getSelectedIndex())) {
+            return false;
+        }
+        JFileChooser fc = new JFileChooser(sourceFile.getParentFile());
+        fc.setDialogTitle("Save the TOUGH4 input file");
+        fc.setSelectedFile(new File(sourceFile.getParentFile(), sourceFile.getName() + "_edited"));
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return false;
+        }
+        File out = fc.getSelectedFile();
+        if (out.exists()) {
+            if (out.equals(sourceFile)) {
+                if (JOptionPane.showConfirmDialog(this, "This is the file that was loaded. Overwrite it?", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                    return false;
+                }
+            } else if (JOptionPane.showConfirmDialog(this, out.getName() + " already exists. Overwrite it?", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return false;
+            }
+        }
+        try {
+            input.write(out);
+            fileModified = false;
+            statusLabel.setText("Saved: " + out.getAbsolutePath());
+            return true;
+        } catch (java.io.IOException ex) {
+            JOptionPane.showMessageDialog(this, "The file cannot be written:\n" + ex.getMessage(), "Save error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    private void closeWindow() {
+        if (fileModified || guidedDirty || rawDirty) {
+            int r = JOptionPane.showConfirmDialog(this, "The input has been modified and not saved. Close without saving?", "Close", JOptionPane.YES_NO_OPTION);
+            if (r != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        dispose();
+    }
+
+    /** Opens the editor for a TOUGH4 input file. */
+    public static void open(final File f) {
+        java.awt.EventQueue.invokeLater(new Runnable() {
+            public void run() {
+                try {
+                    new EditT4Frame(f).setVisible(true);
+                } catch (java.io.IOException ex) {
+                    JOptionPane.showMessageDialog(null, "The file cannot be read:\n" + f.getAbsolutePath() + "\n" + ex.getMessage(), "Edit TOUGH4 input", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+    }
+}

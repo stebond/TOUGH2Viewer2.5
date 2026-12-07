@@ -52,9 +52,33 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
     /**
      * Creates new form TOUGH2ViewerGUI
      */
+    private javax.swing.JMenuItem jMenuItemEditT4;
+
+    /** Adds the item that opens the TOUGH4 input editor; the menu is enabled when a TOUGH4 input file has been read. */
+    private void createEditT4Menu() {
+        jMenuItemEditT4 = new javax.swing.JMenuItem("Edit the TOUGH4 input file...");
+        jMenuItemEditT4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                File f = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
+                if (f != null) {
+                    EditT4Frame.open(f);
+                }
+            }
+        });
+        jMenu2.add(jMenuItemEditT4);
+        jMenu2.setEnabled(false);
+    }
+
+    /** Enables the EditT4 menu only if a TOUGH4 input file has been read. */
+    public void updateEditT4Menu() {
+        boolean on = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.t4InputFile != null;
+        jMenu2.setEnabled(on);
+    }
+
     public TOUGH2ViewerGUI() {
       
         initComponents();
+        createEditT4Menu();
 
         jLabel12.setText("          ");
         jLabel13.setText("          ");
@@ -132,6 +156,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem11 = new javax.swing.JMenuItem();
         jMenuItem9 = new javax.swing.JMenuItem();
         jMenuItemExit = new javax.swing.JMenuItem();
+        jMenuItem13 = new javax.swing.JMenuItem();
         jMenuView = new javax.swing.JMenu();
         jMenuItem3DBlocModel = new javax.swing.JMenuItem();
         jMenuItem3DFlowVector = new javax.swing.JMenuItem();
@@ -156,6 +181,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem12 = new javax.swing.JMenuItem();
         jMenu1 = new javax.swing.JMenu();
         jMenuItemAbout = new javax.swing.JMenuItem();
+        jMenu2 = new javax.swing.JMenu();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("TOUGH2Viewer 2.5");
@@ -443,6 +469,9 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItemExit);
 
+        jMenuItem13.setText("jMenuItem13");
+        jMenuFile.add(jMenuItem13);
+
         jMenuBar1.add(jMenuFile);
 
         jMenuView.setText("View");
@@ -620,6 +649,9 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenu1.add(jMenuItemAbout);
 
         jMenuBar1.add(jMenu1);
+
+        jMenu2.setText("EditT4");
+        jMenuBar1.add(jMenu2);
 
         setJMenuBar(jMenuBar1);
 
@@ -914,10 +946,6 @@ public void showInputBoxBOAST() {
         showOptionBox();
     }//GEN-LAST:event_jMenuItemOptionActionPerformed
 
-    private void jMenuItemOpenStructuredGridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemOpenStructuredGridActionPerformed
-        showInputBoxRegular();
-    }//GEN-LAST:event_jMenuItemOpenStructuredGridActionPerformed
-
     private void jMenuItemAboutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemAboutActionPerformed
         showAboutBox();
     }//GEN-LAST:event_jMenuItemAboutActionPerformed
@@ -929,23 +957,6 @@ public void showInputBoxBOAST() {
     private void jMenuItem3DBlocModelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3DBlocModelActionPerformed
         showModel3DVoronoi();
     }//GEN-LAST:event_jMenuItem3DBlocModelActionPerformed
-
-    private void jMenuFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuFileActionPerformed
-
-    }//GEN-LAST:event_jMenuFileActionPerformed
-
-    private void jMenuItemOpenUnstructuredGridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemOpenUnstructuredGridActionPerformed
-        showInputBoxVoronoi();
-    }//GEN-LAST:event_jMenuItemOpenUnstructuredGridActionPerformed
-
-    private void jMenuItemImportSurphaceFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemImportSurphaceFileActionPerformed
-        if (importShape == null) {
-
-            importShape = new ImportShapeFrame();
-
-        }
-        importShape.setVisible(true);
-    }//GEN-LAST:event_jMenuItemImportSurphaceFileActionPerformed
 
     private void jMenuItem3DIsoSurfaceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3DIsoSurfaceActionPerformed
         try {
@@ -975,10 +986,6 @@ public void showInputBoxBOAST() {
         showCountourPlot();
     }//GEN-LAST:event_jMenuItem2DCountourPlotActionPerformed
 
-    private void jMenuItemExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemExitActionPerformed
-        System.exit(1);
-    }//GEN-LAST:event_jMenuItemExitActionPerformed
-
     private void jMenuItem2DFlowVectorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem2DFlowVectorActionPerformed
         show2DFlowVector();
     }//GEN-LAST:event_jMenuItem2DFlowVectorActionPerformed
@@ -986,20 +993,6 @@ public void showInputBoxBOAST() {
     private void jMenuBallaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuBallaActionPerformed
         showBalla();
     }//GEN-LAST:event_jMenuBallaActionPerformed
-
-    private void jMenuItemUnsctructuredVplusplusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemUnsctructuredVplusplusActionPerformed
-        showInputBoxVoroplusplus();
-    }//GEN-LAST:event_jMenuItemUnsctructuredVplusplusActionPerformed
-
-    private void jMenuItemImportWellsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemImportWellsActionPerformed
-        showInputBoxWells();        // TODO add your handling code here:
-    }//GEN-LAST:event_jMenuItemImportWellsActionPerformed
-
-    private void jMenuMeshGeneratorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuMeshGeneratorActionPerformed
-        MeshGenerator3D pipppo = new MeshGenerator3D();
-        pipppo.setVisible(true);
-
-    }//GEN-LAST:event_jMenuMeshGeneratorActionPerformed
 
     private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
         if (Tough2Viewer.dataobj.get_dataLoaded()) {
@@ -1016,10 +1009,6 @@ public void showInputBoxBOAST() {
         plotVAR = new PlotXYvari();
         plotVAR.setVisible(true);
     }//GEN-LAST:event_jMenuItem2ActionPerformed
-
-    private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
-        showMODFLOW6() ;
-    }//GEN-LAST:event_jMenuItem3ActionPerformed
 
     private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
         plotVAR2 = new PlotXYvari1();
@@ -1041,22 +1030,9 @@ public void showInputBoxBOAST() {
         gener.setVisible(true);
     }//GEN-LAST:event_jMenuItem7ActionPerformed
 
-    private void jMenuItem8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem8ActionPerformed
-         showInputBoxBOAST();
-    }//GEN-LAST:event_jMenuItem8ActionPerformed
-
-    private void jMenuItem9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9ActionPerformed
-       VoronoiModel3D = null;
-    }//GEN-LAST:event_jMenuItem9ActionPerformed
-
     private void jMenuItem10ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem10ActionPerformed
         showModel3DVoronoi_beta();
     }//GEN-LAST:event_jMenuItem10ActionPerformed
-
-    private void jMenuItem11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem11ActionPerformed
-        myMonitoringLINEQFile=new MonitoringLINEQFile();
-        myMonitoringLINEQFile.setVisible(true);
-    }//GEN-LAST:event_jMenuItem11ActionPerformed
 
     private void jMenuGeostatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuGeostatActionPerformed
        GeoStatTool myGeostatTool=new GeoStatTool();
@@ -1067,6 +1043,61 @@ public void showInputBoxBOAST() {
        MultiSimulations myMultiSim=new MultiSimulations();
        myMultiSim.setVisible(true);
     }//GEN-LAST:event_jMenuItem12ActionPerformed
+
+    private void jMenuFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuFileActionPerformed
+
+    }//GEN-LAST:event_jMenuFileActionPerformed
+
+    private void jMenuItemExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemExitActionPerformed
+        System.exit(1);
+    }//GEN-LAST:event_jMenuItemExitActionPerformed
+
+    private void jMenuItem9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9ActionPerformed
+        VoronoiModel3D = null;
+    }//GEN-LAST:event_jMenuItem9ActionPerformed
+
+    private void jMenuItem11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem11ActionPerformed
+        myMonitoringLINEQFile=new MonitoringLINEQFile();
+        myMonitoringLINEQFile.setVisible(true);
+    }//GEN-LAST:event_jMenuItem11ActionPerformed
+
+    private void jMenuMeshGeneratorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuMeshGeneratorActionPerformed
+        MeshGenerator3D pipppo = new MeshGenerator3D();
+        pipppo.setVisible(true);
+    }//GEN-LAST:event_jMenuMeshGeneratorActionPerformed
+
+    private void jMenuItemImportWellsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemImportWellsActionPerformed
+        showInputBoxWells();        // TODO add your handling code here:
+    }//GEN-LAST:event_jMenuItemImportWellsActionPerformed
+
+    private void jMenuItemImportSurphaceFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemImportSurphaceFileActionPerformed
+        if (importShape == null) {
+
+            importShape = new ImportShapeFrame();
+
+        }
+        importShape.setVisible(true);
+    }//GEN-LAST:event_jMenuItemImportSurphaceFileActionPerformed
+
+    private void jMenuItem8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem8ActionPerformed
+        showInputBoxBOAST();
+    }//GEN-LAST:event_jMenuItem8ActionPerformed
+
+    private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
+        showMODFLOW6() ;
+    }//GEN-LAST:event_jMenuItem3ActionPerformed
+
+    private void jMenuItemUnsctructuredVplusplusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemUnsctructuredVplusplusActionPerformed
+        showInputBoxVoroplusplus();
+    }//GEN-LAST:event_jMenuItemUnsctructuredVplusplusActionPerformed
+
+    private void jMenuItemOpenUnstructuredGridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemOpenUnstructuredGridActionPerformed
+        showInputBoxVoronoi();
+    }//GEN-LAST:event_jMenuItemOpenUnstructuredGridActionPerformed
+
+    private void jMenuItemOpenStructuredGridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemOpenStructuredGridActionPerformed
+        showInputBoxRegular();
+    }//GEN-LAST:event_jMenuItemOpenStructuredGridActionPerformed
 
     /**
      * @param args the command line arguments
@@ -1136,6 +1167,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JLabel jLabel9;
     public javax.swing.JLabel jLabelInfo;
     public javax.swing.JMenu jMenu1;
+    public javax.swing.JMenu jMenu2;
     public javax.swing.JMenuItem jMenuBalla;
     public javax.swing.JMenuBar jMenuBar1;
     public javax.swing.JMenu jMenuFile;
@@ -1144,6 +1176,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem10;
     public javax.swing.JMenuItem jMenuItem11;
     public javax.swing.JMenuItem jMenuItem12;
+    public javax.swing.JMenuItem jMenuItem13;
     public javax.swing.JMenuItem jMenuItem2;
     public javax.swing.JMenuItem jMenuItem2DCountourPlot;
     public javax.swing.JMenuItem jMenuItem2DFlowVector;

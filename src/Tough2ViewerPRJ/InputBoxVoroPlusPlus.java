@@ -471,6 +471,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             
             if (Tough2Viewer.dataobj.read_MESH_file_T4(MESH_file, 2,format_type))//2:VORO++ mesh
             {
+                Tough2Viewer.dataobj.setT4InputFile(file);
 
                 jBtnMesh.setEnabled(false);
                 jButtonTough2file.setEnabled(true);

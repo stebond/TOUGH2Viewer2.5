@@ -1102,6 +1102,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
             if(Tough2Viewer.dataobj.read_MESH_file_T4(MESH_file,0,format_type)){
                 jButtonReadData4.setEnabled(true);
                 jButton7.setEnabled(true);
+                Tough2Viewer.dataobj.setT4InputFile(file);
                 jTextField4.setText(FilePath);
                 FilePathString = FilePath;
                 FileName1.setEnabled(false);
