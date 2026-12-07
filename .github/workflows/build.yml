@@ -90,7 +90,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: app-input
           path: input
@@ -154,14 +154,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           pattern: Tough2Viewer-*
           merge-multiple: true
           path: release
 
       # The program downloads this small file from the latest release to check for updates
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           name: app-input
           path: app-input
