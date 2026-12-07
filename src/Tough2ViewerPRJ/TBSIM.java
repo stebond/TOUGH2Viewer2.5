@@ -5094,138 +5094,162 @@ public void ParameterWriteToFile(String filename) {
                 line.append("% ").append(comment).append("\n");
                 return line.toString();
     }
-    public void ParameterReadFromFile(String filename) {
-    try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
-        String line;
-        int lineIndex = 0;
-        int modelIndex = 0;
-
-        while ((line = reader.readLine()) != null) {
-            // Skip empty lines and header
-            
-            if (line.trim().isEmpty() || line.contains("START OF PARAMETERS:") || line.contains("Parameters for TBSIM")||line.contains("*****")) {
-                continue;
-            }
-
-
-            // Remove comment
-            int commentPos = line.indexOf('%');
-            if (commentPos != -1) {
-                line = line.substring(0, commentPos).trim();
-            }
-
-            if (line.isEmpty()) continue;
-
-            String[] tokens = line.split("\\s+");
-
-            switch (lineIndex) {
-                case 0: scattered = tokens[0].equals("1"); break;
-                case 1: fileWithCoordinates = tokens[0]; break;
-                case 2:
-                    coord_colx =(int)Double.parseDouble(tokens[0]);
-                    coord_coly = (int)Double.parseDouble(tokens[1]);
-                    coord_colz =(int)Double.parseDouble(tokens[2]);
-                    break;
-                case 3:
-                    x0 = Double.parseDouble(tokens[0]);
-                    y0 = Double.parseDouble(tokens[1]);
-                    z0 = Double.parseDouble(tokens[2]);
-                    break;
-                case 4:
-                    nx = Integer.parseInt(tokens[0]);
-                    ny = Integer.parseInt(tokens[1]);
-                    nz = Integer.parseInt(tokens[2]);
-                    break;
-                case 5:
-                    dx = Double.parseDouble(tokens[0]);
-                    dy = Double.parseDouble(tokens[1]);
-                    dz = Double.parseDouble(tokens[2]);
-                    break;
-                case 6:
-                    nd[0] = Integer.parseInt(tokens[0]);
-                    nd[1] = Integer.parseInt(tokens[1]);
-                    nd[2] = Integer.parseInt(tokens[2]);
-                    break;
-                case 7: fileWithCondiotiningData = tokens[0]; 
-                    
-                    break;
-                case 8:
-                    nst_coord_colx = Integer.parseInt(tokens[0]);
-                    nst_coord_coly = Integer.parseInt(tokens[1]);
-                    nst_coord_colz = Integer.parseInt(tokens[2]);
-                    break;
-                case 9: yvariable_col = Integer.parseInt(tokens[0]); break;
-                case 10:
-                    limits[0] = Double.parseDouble(tokens[0]);
-                    limits[1] = Double.parseDouble(tokens[1]);
-                    break;
-                case 11: 
-                    fileWith_nscore_transorm=tokens[0];
-                    break;
-                case 12:
-                    zmin = Double.parseDouble(tokens[0]);
-                    zmax = Double.parseDouble(tokens[1]);
-                    break;
-                case 13:
-                    tail[0] = Integer.parseInt(tokens[0]);
-                    tail[1] = Integer.parseInt(tokens[1]);
-                    break;
-                case 14:
-                    int nStruct = Integer.parseInt(tokens[0]);
-                    nugget = Double.parseDouble(tokens[1]);
-                    model = new double[nStruct][7];
-                    cc = new double[nStruct];
-                    b = new double[nStruct];
-                    nlines = new int[nStruct];
-                    break;
-                default:
-                    int structStart = 15;
-                    if (lineIndex >= structStart && modelIndex < model.length) {
-                        model[modelIndex][0] = Double.parseDouble(tokens[0]);
-                        cc[modelIndex] = Double.parseDouble(tokens[1]);
-                        for (int i = 0; i < 6; i++) {
-                            model[modelIndex][i + 1] = Double.parseDouble(tokens[i + 2]);
-                        }
-                        b[modelIndex] = Double.parseDouble(tokens[8]);
-                        nlines[modelIndex] = Integer.parseInt(tokens[9]);
-                        modelIndex++;
-                    } else {
-                        int offset = structStart + model.length;
-                        switch (lineIndex - offset) {
-                            case 0: nrealiz = Integer.parseInt(tokens[0]); break;
-                            case 1: seed = Integer.parseInt(tokens[0]); break;
-                            case 2:
-                                radius[0] = Double.parseDouble(tokens[0]);
-                                radius[1] = Double.parseDouble(tokens[1]);
-                                radius[2] = Double.parseDouble(tokens[2]);
-                                break;
-                            case 3:
-                                angles[0] = Double.parseDouble(tokens[0]);
-                                angles[1] = Double.parseDouble(tokens[1]);
-                                angles[2] = Double.parseDouble(tokens[2]);
-                                break;
-                            case 4: octant = Integer.parseInt(tokens[0]); break;
-                            case 5: ndata = Integer.parseInt(tokens[0]); break;
-                            case 6: output_filename = tokens[0]; break;
-                            case 7: nbdecimal = Integer.parseInt(tokens[0]); break;
-                            case 8: header = Integer.parseInt(tokens[0]); break;
-                            case 9: ntok = Integer.parseInt(tokens[0]); break;
-                        }
-                    }
-                    break;
-            }
-
-            lineIndex++;
-        }
-
-        System.out.println("Parameters read successfully from: " + filename);
-    } catch (IOException e) {
-        System.err.println("Error reading file: " + e.getMessage());
-        Tough2ViewerPRJ.ErrorReporter.report(e);
+    private static int parInt(String t) {
+        return (int) Math.round(parDbl(t));
     }
-}
-    
-    
+
+    private static double parDbl(String t) {
+        // Fortran style exponents (1.0D3) and a decimal comma are accepted
+        return Double.parseDouble(t.replace('D', 'E').replace('d', 'e').replace(',', '.'));
+    }
+
+    /**
+     * Reads a TBSIM parameter file. Returns false (after telling the user which
+     * line is wrong) when the file cannot be read completely.
+     */
+    public boolean ParameterReadFromFile(String filename) {
+        int lineNumber = 0;
+        String line = "";
+        try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+            int lineIndex = 0;
+            int modelIndex = 0;
+
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                // Skip empty lines and header
+                if (line.trim().isEmpty() || line.contains("START OF PARAMETERS:") || line.contains("Parameters for TBSIM") || line.contains("*****")) {
+                    continue;
+                }
+                // Remove comment
+                int commentPos = line.indexOf('%');
+                if (commentPos != -1) {
+                    line = line.substring(0, commentPos);
+                }
+                // Leading and trailing blanks must go in every case (not only when there is a comment)
+                line = line.trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                String[] tokens = line.split("[\\s,]+");
+                // After the last parameter the file only lists the available model types
+                if (lineIndex >= 15 + (model == null ? 0 : model.length) + 10) {
+                    break;
+                }
+
+                switch (lineIndex) {
+                    case 0: scattered = tokens[0].equals("1"); break;
+                    case 1: fileWithCoordinates = line; break; // names may contain blanks
+                    case 2:
+                        coord_colx = parInt(tokens[0]);
+                        coord_coly = parInt(tokens[1]);
+                        coord_colz = parInt(tokens[2]);
+                        break;
+                    case 3:
+                        x0 = parDbl(tokens[0]);
+                        y0 = parDbl(tokens[1]);
+                        z0 = parDbl(tokens[2]);
+                        break;
+                    case 4:
+                        nx = parInt(tokens[0]);
+                        ny = parInt(tokens[1]);
+                        nz = parInt(tokens[2]);
+                        break;
+                    case 5:
+                        dx = parDbl(tokens[0]);
+                        dy = parDbl(tokens[1]);
+                        dz = parDbl(tokens[2]);
+                        break;
+                    case 6:
+                        nd[0] = parInt(tokens[0]);
+                        nd[1] = parInt(tokens[1]);
+                        nd[2] = parInt(tokens[2]);
+                        break;
+                    case 7: fileWithCondiotiningData = line; break;
+                    case 8:
+                        nst_coord_colx = parInt(tokens[0]);
+                        nst_coord_coly = parInt(tokens[1]);
+                        nst_coord_colz = parInt(tokens[2]);
+                        break;
+                    case 9: yvariable_col = parInt(tokens[0]); break;
+                    case 10:
+                        limits[0] = parDbl(tokens[0]);
+                        limits[1] = parDbl(tokens[1]);
+                        break;
+                    case 11: fileWith_nscore_transorm = line; break;
+                    case 12:
+                        zmin = parDbl(tokens[0]);
+                        zmax = parDbl(tokens[1]);
+                        break;
+                    case 13:
+                        tail[0] = parInt(tokens[0]);
+                        tail[1] = parInt(tokens[1]);
+                        break;
+                    case 14:
+                        int nStruct = parInt(tokens[0]);
+                        if (nStruct < 1) {
+                            throw new NumberFormatException("number of structures must be at least 1");
+                        }
+                        nugget = parDbl(tokens[1]);
+                        model = new double[nStruct][7];
+                        cc = new double[nStruct];
+                        b = new double[nStruct];
+                        nlines = new int[nStruct];
+                        break;
+                    default:
+                        if (modelIndex < model.length) {
+                            model[modelIndex][0] = parDbl(tokens[0]);
+                            cc[modelIndex] = parDbl(tokens[1]);
+                            for (int i = 0; i < 6; i++) {
+                                model[modelIndex][i + 1] = parDbl(tokens[i + 2]);
+                            }
+                            b[modelIndex] = parDbl(tokens[8]);
+                            nlines[modelIndex] = parInt(tokens[9]);
+                            modelIndex++;
+                        } else {
+                            int rel = lineIndex - (15 + model.length);
+                            switch (rel) {
+                                case 0: nrealiz = parInt(tokens[0]); break;
+                                case 1: seed = parInt(tokens[0]); break;
+                                case 2:
+                                    radius[0] = parDbl(tokens[0]);
+                                    radius[1] = parDbl(tokens[1]);
+                                    radius[2] = parDbl(tokens[2]);
+                                    break;
+                                case 3:
+                                    angles[0] = parDbl(tokens[0]);
+                                    angles[1] = parDbl(tokens[1]);
+                                    angles[2] = parDbl(tokens[2]);
+                                    break;
+                                case 4: octant = parInt(tokens[0]); break;
+                                case 5: ndata = parInt(tokens[0]); break;
+                                case 6: output_filename = line; break;
+                                case 7: nbdecimal = parInt(tokens[0]); break;
+                                case 8: header = parInt(tokens[0]); break;
+                                case 9: ntok = parInt(tokens[0]); break;
+                            }
+                        }
+                        break;
+                }
+                lineIndex++;
+            }
+            if (model == null || lineIndex < 15 + model.length + 10) {
+                throw new NumberFormatException("the file is incomplete: " + lineIndex + " parameter lines were found");
+            }
+            System.out.println("Parameters read successfully from: " + filename);
+            return true;
+        } catch (IOException e) {
+            System.err.println("Error reading file: " + e.getMessage());
+            Tough2ViewerPRJ.ErrorReporter.report(e);
+            javax.swing.JOptionPane.showMessageDialog(null, "The parameter file could not be read.\n" + e.getMessage(),
+                    "TBSIM parameters", javax.swing.JOptionPane.ERROR_MESSAGE);
+        } catch (RuntimeException e) {
+            String msg = "The parameter file is not valid (line " + lineNumber + "):\n" + line + "\n" + e.getMessage();
+            System.err.println(msg);
+            javax.swing.JOptionPane.showMessageDialog(null, msg, "TBSIM parameters", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+        return false;
+    }
+
     private  final double EULER_GAMMA = 0.5772156649015328606;
 
     /**

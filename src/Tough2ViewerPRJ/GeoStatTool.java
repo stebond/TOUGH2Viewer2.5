@@ -392,6 +392,16 @@ private void read2DVariabilityModelFromFile() {
         myTBSIM.nd[0]=n_block_subs_x;
         myTBSIM.nd[1]=n_block_subs_y;
         myTBSIM.nd[2]=n_block_subs_z;
+        parts = jTextField97.getText().trim().split("\\s+");
+        if (parts.length >= 3) {
+            try {
+                myTBSIM.nst_coord_colx = Integer.parseInt(parts[0]);
+                myTBSIM.nst_coord_coly = Integer.parseInt(parts[1]);
+                myTBSIM.nst_coord_colz = Integer.parseInt(parts[2]);
+            } catch (NumberFormatException ex) {
+                // keep the default columns
+            }
+        }
         String varColumn=jTextField67.getText();
         parts = varColumn.trim().split("\\s+");
         myTBSIM.yvariable_col=Integer.parseInt(parts[0]);
@@ -468,8 +478,12 @@ private void read2DVariabilityModelFromFile() {
         }  
     }
     public void updateGUIFromTBSIM(TBSIM myTBSIM) {
-    jRadioButton1.setSelected(myTBSIM.scattered);
+    // The radio buttons belong to button groups: the one to select must be set explicitly
+    jRadioButton1.setSelected(!myTBSIM.scattered);
+    jRadioButton2.setSelected(myTBSIM.scattered);
+    jRadioButton3.setSelected(!myTBSIM.conditioned);
     jRadioButton4.setSelected(myTBSIM.conditioned);
+    jTextField97.setText(myTBSIM.nst_coord_colx + " " + myTBSIM.nst_coord_coly + " " + myTBSIM.nst_coord_colz);
     jTextField64.setText(myTBSIM.fileWithCoordinates);
     jTextField65.setText(myTBSIM.coord_colx + " " + myTBSIM.coord_coly + " " + myTBSIM.coord_colz);
     jTextField66.setText(myTBSIM.nd[0] + " " + myTBSIM.nd[1] + " " + myTBSIM.nd[2]);
@@ -487,7 +501,7 @@ private void read2DVariabilityModelFromFile() {
     jTextField6.setText(String.valueOf(myTBSIM.ny));
     jTextField17.setText(String.valueOf(myTBSIM.nz));
 
-    jCheckBox4.setSelected(myTBSIM.nscore_transformData);
+    // The normal score option is not stored in the parameter file: the check box is left as it is
     jTextField70.setText(myTBSIM.fileWith_nscore_transorm);
     jTextField71.setText(String.valueOf(myTBSIM.zmin));
     jTextField72.setText(String.valueOf(myTBSIM.zmax));
@@ -512,12 +526,17 @@ private void read2DVariabilityModelFromFile() {
     jTextField87.setText(String.valueOf(myTBSIM.nugget));
     jTextField96.setText(myTBSIM.fileWithCondiotiningData);
     int nst=myTBSIM.model.length;
+    if (nst > jComboBox2.getItemCount() - 1) {
+        JOptionPane.showMessageDialog(this, "The file has " + nst + " structures: only the first "
+                + (jComboBox2.getItemCount() - 1) + " are shown.", "TBSIM parameters", JOptionPane.WARNING_MESSAGE);
+        nst = jComboBox2.getItemCount() - 1;
+    }
     jComboBox2.setSelectedIndex(nst-1);
     // Update jTable2 with model parameters
     DefaultTableModel modelTable = (DefaultTableModel) jTable2.getModel();
     modelTable.setRowCount(0); // Clear existing rows
 
-    for (int i = 0; i < myTBSIM.model.length; i++) {
+    for (int i = 0; i < nst; i++) {
         Object[] row = new Object[10];
         row[0] = String.valueOf((int) myTBSIM.model[i][0]);
         row[1] = String.valueOf(myTBSIM.cc[i]);
@@ -5358,8 +5377,11 @@ private void read2DVariabilityModelFromFile() {
             File selectedFile = fileChooser.getSelectedFile();
             System.out.println("Selected file: " + selectedFile.getAbsolutePath());
             TBSIM myTBSIM=new TBSIM();
-            myTBSIM.ParameterReadFromFile(selectedFile.getAbsolutePath());
-            updateGUIFromTBSIM(myTBSIM);
+            if (myTBSIM.ParameterReadFromFile(selectedFile.getAbsolutePath())) {
+                // The file does not say whether the simulation is conditioned: search radii of zero mean unconditioned
+                myTBSIM.conditioned = myTBSIM.radius[0] > myTBSIM.eps;
+                updateGUIFromTBSIM(myTBSIM);
+            }
         } else {
             System.out.println("File selection cancelled.");
             
