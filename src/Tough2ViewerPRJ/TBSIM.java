@@ -3534,16 +3534,68 @@ public double[] setDual(
         inv[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det;
         return inv;
     }
+  /**
+   * Covariance C(h) of the nested model (without the nugget effect) between two
+   * points whose separation vector in the x-y plane is (dist_x, dist_y).
+   * Every structure is evaluated with its own ranges and angles: the vector is
+   * rotated and scaled by the ranges (same matrix used by the simulation) and the
+   * covariance function of the structure (cova) is applied to its length.
+   * The model fields (model, cc, b) must be set.
+   */
   double computeCovariance2Points(double dist_x,double dist_y)
   {
       double covariance=0.0;
-      
-      
-      
-      
-      
-      
+      for (int s = 0; s < model.length; s++) {
+          double[][] R = setrot(s);
+          double rx = R[0][0] * dist_x + R[0][1] * dist_y;
+          double ry = R[1][0] * dist_x + R[1][1] * dist_y;
+          double rz = R[2][0] * dist_x + R[2][1] * dist_y;
+          double hRed = Math.sqrt(rx * rx + ry * ry + rz * rz);
+          double[][] C = cova(model[s][0], new double[][]{{hRed}}, b[s]);
+          covariance += cc[s] * C[0][0];
+      }
       return covariance;
+  }
+
+  /**
+   * Variogram gamma(h) = nugget + sum(cc) - C(h) of the model, for h > 0.
+   * gamma(0) is 0 by definition (the nugget effect is a jump at the origin).
+   */
+  public double computeVariogram2Points(double dist_x, double dist_y)
+  {
+      if (dist_x == 0.0 && dist_y == 0.0) {
+          return 0.0;
+      }
+      double sill = nugget;
+      for (int s = 0; s < cc.length; s++) {
+          sill += cc[s];
+      }
+      return sill - computeCovariance2Points(dist_x, dist_y);
+  }
+
+  /**
+   * Values to draw the variogram model in the four directions 0, 90, 45 and 135
+   * degrees (columns 0 to 3), at nh lags 0, 1, ..., nh-1 of the grid cell size.
+   * The lag along the diagonals is the diagonal of the cell.
+   *
+   * @param nh number of lags
+   * @param dx cell size along x
+   * @param dy cell size along y
+   * @return array [2][nh][4]: [0] = distance h, [1] = variogram gamma(h)
+   */
+  public double[][][] getVariogramCurves2D(int nh, double dx, double dy)
+  {
+      int[][] dir = {{1, 0}, {0, 1}, {1, 1}, {-1, 1}};
+      double[][][] out = new double[2][nh][4];
+      for (int k = 0; k < 4; k++) {
+          for (int i = 0; i < nh; i++) {
+              double distX = i * dx * dir[k][0];
+              double distY = i * dy * dir[k][1];
+              out[0][i][k] = Math.sqrt(distX * distX + distY * distY);
+              out[1][i][k] = computeVariogram2Points(distX, distY);
+          }
+      }
+      return out;
   }
     
 

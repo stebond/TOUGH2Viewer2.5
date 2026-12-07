@@ -85,6 +85,7 @@ public class GeoStatTool extends javax.swing.JFrame {
     double x_min,y_min,z_min,x_max,y_max,z_max;
     public GeoStatTool() {
         initComponents();
+        jButton24.setToolTipText("Draw the variogram of the model defined in the table, in the directions 0, 90, 45 and 135 degrees");
         addComboBoxToTheTable();
         Tough2Viewer.dataobj.read_tough2viewer_settings();
         jList1.setModel(model_list1);
@@ -648,46 +649,15 @@ private void read2DVariabilityModelFromFile() {
         }
     }
      private void update_VarModelArray2D_TBSim(){
-        int nx=Integer.parseInt(jTextField5.getText());
-        int ny=Integer.parseInt(jTextField6.getText());
         double dx=Double.parseDouble(jTextField3.getText());
         double dy=Double.parseDouble(jTextField4.getText());
-        int nh=nx/2;
-        varioModel_data=new double[nh][4];
-        h_array=new double[nh][4];
-        //VarioExp_nc=new double[nh][4];
-        int[][] h_vect=new int[4][2];
-        h_vect[0][0]=1;
-        h_vect[0][1]=0;
-        h_vect[1][0]=0;
-        h_vect[1][1]=1;
-        h_vect[2][0]=1;
-        h_vect[2][1]=1;
-        h_vect[3][0]=-1;
-        h_vect[3][1]=1;
+        int nx=Integer.parseInt(jTextField5.getText());
+        int nh=Math.max(10, nx/2);
         TBSIM myTBSIM=new TBSIM();
         GetTBSIM_parametersFromGUI(myTBSIM);
-        
-        varModelSpectral=createVarModel();
-        double xmin=Double.parseDouble(jTextField1.getText());
-        double ymin=Double.parseDouble(jTextField2.getText());
-       
-        int seed=Integer.parseInt(jTextField7.getText());
-        
-        
-        for(int k=0;k<4;k++)
-        {
-            for(int i_h=0;i_h<nh;i_h++)
-            {
-                double dist_x=i_h*dx* h_vect[k][0];
-                double dist_y=i_h*dy* h_vect[k][1];
-                double h=Math.sqrt(dist_x*dist_x+dist_y*dist_y);
-                h_array[i_h][k]=h;
-                varioModel_data[i_h][k]=1.0-myTBSIM.computeCovariance2Points(dist_x, dist_y);
-                
-                
-            }
-        }
+        double[][][] curves=myTBSIM.getVariogramCurves2D(nh, dx, dy);
+        h_array=curves[0];
+        varioModel_data=curves[1];
     }
     private void update_VarioExperimentalArrayGridded3D()
     {
@@ -1469,9 +1439,14 @@ private void read2DVariabilityModelFromFile() {
         panelchart1.setSize(myPanel.getSize());
         panelchart1.setVisible(true);
         myPanel.removeAll();
-        myPanel.repaint();
+        if (!(myPanel.getLayout() instanceof BorderLayout)) {
+            // some panels are created empty with a GroupLayout (NetBeans): the chart needs a BorderLayout
+            myPanel.setLayout(new BorderLayout());
+        }
         myPanel.add(panelchart1, BorderLayout.CENTER);
         myPanel.setVisible(true);
+        myPanel.revalidate();
+        myPanel.repaint();
         myPanel.getParent().validate();
         myPanel.repaint();
     }
@@ -6270,7 +6245,13 @@ private void read2DVariabilityModelFromFile() {
     }//GEN-LAST:event_jButton37ActionPerformed
 
     private void jButton24ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton24ActionPerformed
-        update_VarModelArray2D_TBSim();
+        try {
+            update_VarModelArray2D_TBSim();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "The variogram model cannot be drawn.\nCheck the grid size, the cell size and the variogram structures.\n" + ex.getMessage(),
+                    "Variogram model", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         update_chart_Vario_2D(varioModel_data,h_array,jPanel28);
     }//GEN-LAST:event_jButton24ActionPerformed
 
