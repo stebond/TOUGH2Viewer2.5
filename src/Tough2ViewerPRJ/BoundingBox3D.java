@@ -94,7 +94,7 @@ public class BoundingBox3D extends Shape3D {
     }
 
     private LineArray myLineArray(Point3f[] myPoint) {
-        int dimension = 6 * (myPoint.length - 1);
+        int dimension = 2 * (myPoint.length - 1);
         LineArray line2 = new LineArray(dimension, LineArray.COORDINATES);
         Point3f[] lineVerts = new Point3f[(myPoint.length - 1) * 2];
         for (int i = 0; i < myPoint.length - 1; i++) {

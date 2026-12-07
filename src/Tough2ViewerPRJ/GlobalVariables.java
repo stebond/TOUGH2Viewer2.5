@@ -7203,213 +7203,131 @@ public boolean read_TOUGHREACT_file(File file) {
         }
         return file_array;
     }
+    /** Static BOAST properties added to the viewer as variables (from the input file). */
+    static final String[] BOAST_STATIC_NAMES = {"Porosity (input)", "Kx", "Ky", "Kz", "Rock region", "PVT region", "Depth of block center"};
+    static final String[] BOAST_STATIC_UM = {"-", "md", "md", "md", "-", "-", "ft"};
+
+    /** Input data of the BOAST model that is loaded (null if none). */
+    BoastInput boastInput = null;
+    /** Last BOAST output file read (null if none). */
+    File boastOutputFile = null;
+
+    /** Value of the static BOAST variable "var" for the block with index i_b (i-major, k fastest). */
+    float boastStaticValue(int var, int i_b) {
+        BoastInput in = boastInput;
+        int k = i_b % in.nz;
+        int j = (i_b / in.nz) % in.ny;
+        int i = i_b / (in.nz * in.ny);
+        switch (var) {
+            case 0:
+                return in.phi[i][j][k];
+            case 1:
+                return in.kx[i][j][k];
+            case 2:
+                return in.ky[i][j][k];
+            case 3:
+                return in.kz[i][j][k];
+            case 4:
+                return in.irock[i][j][k];
+            case 5:
+                return in.ipvt[i][j][k];
+            default:
+                return in.mid[i][j][k];
+        }
+    }
+
+    /**
+     * Reads the BOAST input file (.SIM): grid, depths, porosity, permeability and
+     * rock regions. All the input options of BOAST 3 are supported.
+     */
     public boolean read_BOAST_file(File file, int gridtype, int formatype)//structured:gridtype=0;unstructured:gridtype=1;voro++=2
     {
-        boolean read_index = false;
-        String FilePath = file.getAbsolutePath();
-        String FilePathString = file.getPath();
-
-        set_WorkingPath(FilePath);
-        float xmin_l = 1.0e20f;
-        float xmax_l = -1.0e20f;
-        float ymin_l = 1.0e20f;
-        float ymax_l = -1.0e20f;
-        float zmin_l = 1.0e20f;
-        float zmax_l = -1.0e20f;
-        int KDX = -1;
-        int KDY = -1;
-        int KDZ = -1;
-        int KDZNET = -1;
-        double[] dx = new double[1];
-        double[] dy = new double[1];
-        double[] dz = new double[1];
-        double[] dznet = new double[1];
-        double Z_top = 0.0f;
-        FileInputStream fis;
-        BufferedInputStream bis;
-        DataInputStream dis;
-        String linea;
-        //scanning the file to see how many blocks it consists of....
-        ArrayList TotalLine = new ArrayList();
+        BoastInput in;
         try {
-            fis = new FileInputStream(file);
-            bis = new BufferedInputStream(fis);
-            dis = new DataInputStream(bis);
-            linea = (String) dis.readLine();
-
-            int selected_index = formatype;//get the option selected in the GUI
-            while (dis.available() != 0) {
-                linea = (String) dis.readLine();
-                if (linea.contains("GRID DATA")) {
-                    linea = (String) dis.readLine();
-                    String[] nx_ny_nz = JoeStringUtils1.parseSpace(linea);
-                    nx = Integer.parseInt(nx_ny_nz[0]);
-                    ny = Integer.parseInt(nx_ny_nz[1]);
-                    nz = Integer.parseInt(nx_ny_nz[2]);
-                    dx = new double[nx];
-                    dy = new double[ny];
-                    dz = new double[nz];
-                    dznet = new double[nz];
-                }
-                int nxyz_temp = nx * ny * nz;
-                //ELEME block data elaboration
-
-                set_nxyz(nxyz_temp);
-                XoYoZoArrayCreate(nxyz_temp);
-                dimXArrayCreate(nxyz_temp);
-                dimYArrayCreate(nxyz_temp);
-                dimZArrayCreate(nxyz_temp);
-                BlockNamesArrayCreate(nxyz_temp);
-                RockTypeArrayCreate(nxyz_temp);
-                BlockVolume = new double[nxyz_temp];
-                Block_n_conne = new float[nxyz_temp];
-                AHTX = new double[nxyz_temp];
-                if (gridtype == 1) {
-                    //initializations as in read_IN_file
-                    XoYoZoArrayCreate(nxyz);
-                    dimZArrayCreate(nxyz);
-                    BlockNamesArrayCreate(nxyz);
-                    RockTypeArrayCreate(nxyz);
-                    voronoiGeometryBox = new ArrayList[nxyz];
-                }
-                //
-                //
-                if (linea.contains("GRID BLOCK LENGTHS")) {
-
-                    linea = (String) dis.readLine();
-                    String[] KDXKDYKDZKDZNET = JoeStringUtils1.parseSpace(linea);
-                    KDX = Integer.parseInt(KDXKDYKDZKDZNET[0]);
-                    KDY = Integer.parseInt(KDXKDYKDZKDZNET[1]);
-                    KDZ = Integer.parseInt(KDXKDYKDZKDZNET[2]);
-                    KDZNET = Integer.parseInt(KDXKDYKDZKDZNET[3]);
-                    if (KDX == -1) {
-                        linea = (String) dis.readLine();
-                        double dx_tmp = Float.parseFloat(linea);
-                        for (int i = 0; i < nx; i++) {
-                            dx[i] = dx_tmp;
-                        }
-
-                    } else {
-                        //message and exit
-                    }
-                    if (KDY == -1) {
-                        linea = (String) dis.readLine();
-                        double dy_tmp = Float.parseFloat(linea);
-                        for (int j = 0; j < ny; j++) {
-                            dy[j] = dy_tmp;
-                        }
-                    } else {
-                        //message and exit
-                    }
-                    if (KDZ == -1) {
-                        linea = (String) dis.readLine();
-                        double dz_tmp = Float.parseFloat(linea);
-                        for (int k = 0; k < nz; k++) {
-                            dz[k] = dz_tmp;
-                        }
-
-                    } else if (KDZ == 0) {
-                        linea = (String) dis.readLine();
-                        String[] values_dz = JoeStringUtils1.parseSpace(linea);
-                        for (int k = 0; k < nz; k++) {
-                            dz[k] = Double.parseDouble(values_dz[k]);
-                        }
-                    }
-                    if (KDZNET == -1) {
-                        linea = (String) dis.readLine();
-                        double dz_tmp = Float.parseFloat(linea);
-                        for (int k = 0; k < nz; k++) {
-                            dznet[k] = dz_tmp;
-                        }
-
-                    } else if (KDZNET == 0) {
-                        linea = (String) dis.readLine();
-                        String[] values_dz = JoeStringUtils1.parseSpace(linea);
-                        for (int k = 0; k < nz; k++) {
-                            dznet[k] = Double.parseDouble(values_dz[k]);
-                        }
-                    }
-                }
-                if (linea.contains("CONSTANT DEPTH TO TOP OF LAYER ONE")) {
-                    linea = (String) dis.readLine();//0  0.0      <---- KEL, ALPHA
-                    linea = (String) dis.readLine();//8325.
-                    Z_top = Double.parseDouble(linea);
-                }
-
-            }
-
-            fis.close();
-            bis.close();
-            dis.close();
-        } catch (FileNotFoundException e) {
-            Tough2ViewerPRJ.ErrorReporter.report(e);
+            in = BoastInput.read(file);
         } catch (IOException e) {
+            final String msg = "The BOAST input file could not be read.\n" + e.getMessage();
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    JOptionPane.showMessageDialog(null, msg, "TOUGH2Viewer - BOAST input file", JOptionPane.ERROR_MESSAGE);
+                }
+            });
             Tough2ViewerPRJ.ErrorReporter.report(e);
+            return false;
         }
-        double[] xo_tmp = new double[nx];
-        double[] yo_tmp = new double[ny];
-        double[] zo_tmp = new double[nz];
+        boastInput = in;
+        boastOutputFile = null;
+        String dir = file.getAbsoluteFile().getParent();
+        set_WorkingPath(dir == null ? "" : dir + File.separator);
 
-        for (int i = 0; i < nx; i++) {
-            if (i == 0) {
-                xo_tmp[i] = dx[i] / 2.0;
-            } else {
-                xo_tmp[i] = xo_tmp[i - 1] + dx[i - 1] / 2.0 + dx[i] / 2.0;
-            }
+        nx = in.nx;
+        ny = in.ny;
+        nz = in.nz;
+        int nxyz_temp = nx * ny * nz;
+        set_nxyz(nxyz_temp);
+        XoYoZoArrayCreate(nxyz_temp);
+        dimXArrayCreate(nxyz_temp);
+        dimYArrayCreate(nxyz_temp);
+        dimZArrayCreate(nxyz_temp);
+        BlockNamesArrayCreate(nxyz_temp);
+        RockTypeArrayCreate(nxyz_temp);
+        rocksnames.clear();
+        BlockVolume = new double[nxyz_temp];
+        Block_n_conne = new float[nxyz_temp];
+        AHTX = new double[nxyz_temp];
 
-        }
+        float xmin_l = 1.0e20f, xmax_l = -1.0e20f;
+        float ymin_l = 1.0e20f, ymax_l = -1.0e20f;
+        float zmin_l = 1.0e20f, zmax_l = -1.0e20f;
+        // the block centers follow the sizes of the blocks of the same row (x), column (y)
         for (int j = 0; j < ny; j++) {
-            if (j == 0) {
-                yo_tmp[j] = dy[j] / 2.0;
-            } else {
-                yo_tmp[j] = yo_tmp[j - 1] + dy[j - 1] / 2.0 + dy[j] / 2.0;
+            for (int k = 0; k < nz; k++) {
+                double acc = 0.0;
+                for (int i = 0; i < nx; i++) {
+                    double d = in.dx[i][j][k];
+                    set_Xo((float) (acc + d / 2.0), (i * ny + j) * nz + k);
+                    acc += d;
+                }
             }
         }
-        for (int k = 0; k < nz; k++) {
-            if (k == 0) {
-                zo_tmp[k] = -Z_top - dz[k] / 2.0;
-            } else {
-                zo_tmp[k] = zo_tmp[k - 1] - dz[k - 1] / 2.0 - dz[k] / 2.0;
+        for (int i = 0; i < nx; i++) {
+            for (int k = 0; k < nz; k++) {
+                double acc = 0.0;
+                for (int j = 0; j < ny; j++) {
+                    double d = in.dy[i][j][k];
+                    set_Yo((float) (acc + d / 2.0), (i * ny + j) * nz + k);
+                    acc += d;
+                }
             }
         }
-
         int i_b = 0;
         for (int i = 0; i < nx; i++) {
             for (int j = 0; j < ny; j++) {
                 for (int k = 0; k < nz; k++) {
-
-                    Float xo = (float) xo_tmp[i];
-                    Float yo = (float) yo_tmp[j];
-                    Float zo = (float) zo_tmp[k];
-                    Double volume_f;
-                    Double area_f;
-
-                    volume_f = dx[i] * dy[j] * dz[k];
-                    area_f = dx[i] * dy[j];
-                    set_Xo(xo, i_b);
-                    set_Yo(yo, i_b);
+                    float xo = (float) get_Xo(i_b);
+                    float yo = (float) get_Yo(i_b);
+                    float zo = -in.mid[i][j][k];
                     set_Zo(zo, i_b);
-
                     xmin_l = min(xo, xmin_l);
                     xmax_l = max(xo, xmax_l);
                     ymin_l = min(yo, ymin_l);
                     ymax_l = max(yo, ymax_l);
                     zmin_l = min(zo, zmin_l);
                     zmax_l = max(zo, zmax_l);
-                    String blockName = "12345";
-                    String blockMaterialType = "NONE1";
-                    set_BlockName(blockName, i_b);
-                    set_rock_type(blockMaterialType, i_b);
-                    BlockVolume[i_b] = volume_f;
-                    AHTX[i_b] = area_f;
-                    DimBlockX_Right[i_b] = (float) (dx[i] / 2.0);
-                    DimBlockX_Left[i_b] = (float) (dx[i] / 2.0);
-                    DimBlockY_Front[i_b] = (float) (dy[j] / 2.0);
-                    DimBlockY_Back[i_b] = (float) (dy[j] / 2.0);
-                    DimBlockZ_Bottom[i_b] = (float) (dz[k] / 2.0);
-                    DimBlockZ_Top[i_b] = (float) (dz[k] / 2.0);
+                    set_BlockName("I" + (i + 1) + "J" + (j + 1) + "K" + (k + 1), i_b);
+                    // blocks with zero porosity are inactive in BOAST
+                    boolean inactive = in.phi[i][j][k] <= 0.0f;
+                    set_rock_type(inactive ? "INACTIVE" : "ROCK" + in.irock[i][j][k], i_b);
+                    double dxv = in.dx[i][j][k], dyv = in.dy[i][j][k], dzv = in.dz[i][j][k];
+                    BlockVolume[i_b] = dxv * dyv * dzv;
+                    AHTX[i_b] = dxv * dyv;
+                    DimBlockX_Right[i_b] = (float) (dxv / 2.0);
+                    DimBlockX_Left[i_b] = (float) (dxv / 2.0);
+                    DimBlockY_Front[i_b] = (float) (dyv / 2.0);
+                    DimBlockY_Back[i_b] = (float) (dyv / 2.0);
+                    DimBlockZ_Bottom[i_b] = (float) (dzv / 2.0);
+                    DimBlockZ_Top[i_b] = (float) (dzv / 2.0);
                     i_b++;
-
                 }
             }
         }
@@ -7426,6 +7344,11 @@ public boolean read_TOUGHREACT_file(File file) {
         Tough2Viewer.dataobj.ymax_node = ymax;
         Tough2Viewer.dataobj.zmax_node = zmax;
         initializeRockType();
+        // inactive blocks are hidden at the beginning (the rock type can be shown again)
+        int inactiveIndex = rocksnames.indexOf("INACTIVE");
+        if (inactiveIndex >= 0 && rocktype_visible != null && inactiveIndex < rocktype_visible.length) {
+            rocktype_visible[inactiveIndex] = false;
+        }
         mesh_file_is_loaded = true;
         return true;
     }
@@ -10495,113 +10418,100 @@ public boolean read_TOUGHREACT_file(File file) {
     
     
     
-    boolean readDataFile_boast(File file, JProgressBar myProgressBar) {
-        boolean readOK = false;
-        int timestep = 0;
-        //start to read file
-        FileInputStream fis;
-        BufferedInputStream bis;
-        DataInputStream dis;
-        String linea;
-        String[] VariableNames = {"Porosity fraction", "PRESSURE", "OIL SATURATION", "GAS SATURATION", "Kro", "Krg", "BUBBLE POINT PRESSURE"};
-        String[] UMString = {"Number", "PSI", "Number", "Number", "Number", "number", "PSI"};
-
-        myProgressBar.setValue(10);
-        ArrayList values = new ArrayList();
-        ArrayList timestep_tmp = new ArrayList();
-        int n_var = 7;//(porosity fraction,pressure, soil, sgs,kro,krg,BUBBLE POINT PRESSURE DISTRIBUTION,
-
-        try {
-            fis = new FileInputStream(file);
-            bis = new BufferedInputStream(fis);
-            dis = new DataInputStream(bis);
-
-            while (dis.available() != 0) {
-                linea = (String) dis.readLine();
-                int trovato;
-                String chiave = "Elapsed time (days)          =";
-                trovato = linea.lastIndexOf(chiave);
-                if (trovato >= 0) {
-                    float time = Float.parseFloat(linea.substring(41));
-                    timestep_tmp.add(time);
-                    double[][][][] data_values = new double[nx][ny][nz][n_var];
-                    for (int i_var = 0; i_var < n_var; i_var++) {
-
-                        boolean continueread = true;
-                        while (continueread) {
-                            linea = (String) dis.readLine();
-                            if (linea.contains("K =  1")) {
-                                continueread = false;
-                            }
-                        }
-
-                        for (int k = 0; k < nz; k++) {
-                            linea = (String) dis.readLine();
-                            for (int j = 0; j < ny; j++) {
-                                linea = (String) dis.readLine();
-
-                                String[] values_line = JoeStringUtils1.parseSpace(linea);
-                                for (int i = 0; i < nx; i++) {
-                                    data_values[i][j][k][i_var] = Double.parseDouble(values_line[i + 1]);
-                                }
-                                linea = (String) dis.readLine();
-
-                            }
-                            linea = (String) dis.readLine();
-                            linea = (String) dis.readLine();
-                        }
-                    }
-                    values.add(data_values);
+    boolean readDataFile_boast(File file, final JProgressBar myProgressBar) {
+        if (boastInput == null || nxyz == 0) {
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    JOptionPane.showMessageDialog(null, "Open the BOAST input file (.SIM) first, then the output file (.OUT).",
+                            "TOUGH2Viewer - BOAST output file", JOptionPane.WARNING_MESSAGE);
                 }
-
-            }
-
-            fis.close();
-            bis.close();
-            dis.close();
-            myProgressBar.setValue(50);
-            set_number_of_variables(n_var);
-            dataArrayCreate(nxyz, timestep_tmp.size());
-            for (int i = 0; i < timestep_tmp.size(); i++) {
-                float time_i = (float) timestep_tmp.get(i);
-                Tough2Viewer.dataobj.set_Times(i, (float) time_i);
-            }
-
-            for (int i_t = 0; i_t < values.size(); i_t++) {
-                double[][][][] value_tmp = (double[][][][]) values.get(i_t);
-
-                for (int i_var = 0; i_var < n_var; i_var++) {
-                    int i_b = 0;
-                    for (int i = 0; i < nx; i++) {
-                        for (int j = 0; j < ny; j++) {
-                            for (int k = 0; k < nz; k++) {
-
-                                set_dataArray(i_b, i_t, i_var, (float) value_tmp[i][j][k][i_var]);
-                                i_b++;
-                            }
-                        }
-                    }
-                }
-            }
-
-            set_VariableNames(VariableNames);
-            set_variables_UM(UMString);
-            Tough2Viewer.dataobj.time_UM = " days";
-            Tough2Viewer.dataobj.set_dataLoaded(true);
-            Tough2Viewer.dataobj.set_voronoi(true);
-            Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
-            Tough2Viewer.dataobj.set_INIT_ROI();
-            readOK = true;
-            myProgressBar.setValue(100);
-        } catch (FileNotFoundException e) {
-            //e.printStackTrace();
-            String error = "File not found";
-            JOptionPane.showMessageDialog(null, error);
-        } catch (IOException e) {
-            String error = "IOException";
-            JOptionPane.showMessageDialog(null, error);
+            });
+            return false;
         }
-        return readOK;
+        BoastOutput.Result res;
+        try {
+            res = BoastOutput.read(file, nx, ny, nz, new BoastOutput.Progress() {
+                public void update(final int percent) {
+                    javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                        public void run() {
+                            myProgressBar.setValue(Math.min(80, percent * 8 / 10));
+                        }
+                    });
+                }
+            });
+        } catch (IOException e) {
+            final String msg = "The BOAST output file could not be read.\n" + e.getMessage();
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    JOptionPane.showMessageDialog(null, msg, "TOUGH2Viewer - BOAST output file", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+            Tough2ViewerPRJ.ErrorReporter.report(e);
+            return false;
+        }
+        if (res.times.length == 0) {
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    JOptionPane.showMessageDialog(null,
+                            "No maps (pressure, saturations, ...) were found in this file.\n"
+                            + "Check that it is the BOAST output file (.OUT) of the model that is loaded,\n"
+                            + "and that the maps were requested in the input file (IPmap, ISOmap, ...).",
+                            "TOUGH2Viewer - BOAST output file", JOptionPane.WARNING_MESSAGE);
+                }
+            });
+            return false;
+        }
+        int nOut = res.names.length;
+        int nStatic = BOAST_STATIC_NAMES.length;
+        int n_var = nOut + nStatic;
+        String[] VariableNames = new String[n_var];
+        String[] UMString = new String[n_var];
+        for (int v = 0; v < nOut; v++) {
+            VariableNames[v] = res.names[v];
+            UMString[v] = res.units[v];
+        }
+        for (int v = 0; v < nStatic; v++) {
+            VariableNames[nOut + v] = BOAST_STATIC_NAMES[v];
+            UMString[nOut + v] = BOAST_STATIC_UM[v];
+        }
+        myProgressBar.setValue(85);
+        set_number_of_variables(n_var);
+        int nt = res.times.length;
+        dataArrayCreate(nxyz, nt);
+        for (int t = 0; t < nt; t++) {
+            Tough2Viewer.dataobj.set_Times(t, res.times[t]);
+        }
+        for (int t = 0; t < nt; t++) {
+            for (int v = 0; v < nOut; v++) {
+                float[] a = res.values[t][v];
+                for (int b = 0; b < nxyz; b++) {
+                    set_dataArray(b, t, v, a[b]);
+                }
+            }
+            for (int v = 0; v < nStatic; v++) {
+                for (int b = 0; b < nxyz; b++) {
+                    set_dataArray(b, t, nOut + v, boastStaticValue(v, b));
+                }
+            }
+        }
+        set_VariableNames(VariableNames);
+        set_variables_UM(UMString);
+        Tough2Viewer.dataobj.time_UM = " days";
+        Tough2Viewer.dataobj.set_dataLoaded(true);
+        Tough2Viewer.dataobj.set_voronoi(true);
+        Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+        Tough2Viewer.dataobj.set_INIT_ROI();
+        boastOutputFile = file;
+        myProgressBar.setValue(100);
+        if (res.skippedMaps > 0) {
+            final String msg = res.skippedMaps + " map(s) of the output file could not be read completely and were skipped.";
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    JOptionPane.showMessageDialog(null, msg, "TOUGH2Viewer - BOAST output file", JOptionPane.WARNING_MESSAGE);
+                }
+            });
+        }
+        return true;
     }
 
     private boolean isDouble(String input) {

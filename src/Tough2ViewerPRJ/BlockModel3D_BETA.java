@@ -148,6 +148,14 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
     private int totalshape=0;
     private TransformGroup BoxTrans[];
     private BoundingBox3D BoundingBox;
+    // Scene tree (eye icons) and visibility of the objects it controls
+    private SceneTreeSupport sceneTree;
+    private Switch posSwitchBound;
+    private BitSet posMaskBound;
+    private boolean boundVisible = true;
+    private Switch posSwitchBlocks;
+    private BitSet posMaskBlocks;
+    private boolean blocksVisible = true;
     //ArrayList myLocalData;
     KeyboardInput keyboard;
     MouseInput1BM3DB mouse;
@@ -165,7 +173,8 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         // Initialize the GUI components
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
-        this.setTitle("VoronoiModelBlock3D_BETA");
+        customizeFrame();
+        this.setTitle("3D Block Model (beta)");
         
         // Create Canvas3D and SimpleUniverse; add canvas to drawing panel
         //Default values:
@@ -246,6 +255,7 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         jPanel1.addKeyListener(keyboard);
         selected_blocks = new ArrayList();
         initcompleted = true;
+        sceneTree = new SceneTreeSupport(jTree1, createSceneTreeHost());
         
     }
 
@@ -523,7 +533,25 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         posSwitchBox.setChildMask(posMaskBox);
         // Throw everything into a single group
         group = new Group();
-        group.addChild(posSwitchBox);
+        // The blocks are wrapped in a switch so that the whole model can be hidden from the scene tree
+        posSwitchBlocks = new Switch(Switch.CHILD_MASK);
+        posSwitchBlocks.setCapability(Switch.ALLOW_SWITCH_READ);
+        posSwitchBlocks.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        posSwitchBlocks.addChild(posSwitchBox);
+        posMaskBlocks = new BitSet();
+        posMaskBlocks.set(0, blocksVisible);
+        posSwitchBlocks.setChildMask(posMaskBlocks);
+        group.addChild(posSwitchBlocks);
+        // Outline of the model (the "Bound" of the scene tree)
+        posSwitchBound = new Switch(Switch.CHILD_MASK);
+        posSwitchBound.setCapability(Switch.ALLOW_SWITCH_READ);
+        posSwitchBound.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        BoundingBox = new BoundingBox3D(xmin, ymin, zmin, xmax, ymax, zmax, 1.0f);
+        posSwitchBound.addChild(BoundingBox);
+        posMaskBound = new BitSet();
+        posMaskBound.set(0, boundVisible);
+        posSwitchBound.setChildMask(posMaskBound);
+        group.addChild(posSwitchBound);
         Point3f center = new Point3f(xmin - .02f, ymin - 0.02f, 0.0f);
 
         posSwitchAxis = new Switch(Switch.CHILD_MASK);  //
@@ -2043,6 +2071,7 @@ public void pickUpBlock(int x, int y) {
         }
         posSwitchPolyShapes.setChildMask(posMaskPolyShapes);
         posSwitchSurfaceShapes.setChildMask(posMaskSurfaceShapes);
+        refreshSceneTree();
     }
         public void repaint_shapes() {
         int num_shapes = PolyShape3D.length;
@@ -2072,6 +2101,7 @@ public void pickUpBlock(int x, int y) {
         ModelScene = createSceneGraphModel();
         ModelUniverse.addBranchGraph(ModelScene);//12-06-04 (line removed)
         repaint_model();
+        rebuildSceneTree();
 
     }
        public void update_block_Info(int position) {
@@ -2335,8 +2365,165 @@ public void pickUpBlock(int x, int y) {
             posMaskAxis.clear(0);
         }
         posSwitchAxis.setChildMask(posMaskAxis);
+        refreshSceneTree();
     }
-     public void repaint_model() {
+
+    // ---------------------------------------------------------------------
+    // Scene tree: visibility of the objects (eye icons)
+    // ---------------------------------------------------------------------
+    public void setBoundVisible(boolean visible) {
+        boundVisible = visible;
+        posMaskBound.set(0, visible);
+        posSwitchBound.setChildMask(posMaskBound);
+    }
+
+    public void setBlocksVisible(boolean visible) {
+        blocksVisible = visible;
+        posMaskBlocks.set(0, visible);
+        posSwitchBlocks.setChildMask(posMaskBlocks);
+    }
+
+    private void refreshSceneTree() {
+        if (sceneTree != null) {
+            sceneTree.refresh();
+        }
+    }
+
+    private void rebuildSceneTree() {
+        if (sceneTree != null) {
+            sceneTree.rebuild();
+        }
+    }
+
+    private SceneTreeSupport.Host createSceneTreeHost() {
+        return new SceneTreeSupport.Host() {
+            public boolean isBoundVisible() {
+                return boundVisible;
+            }
+
+            public void setBoundVisible(boolean visible) {
+                BlockModel3D_BETA.this.setBoundVisible(visible);
+            }
+
+            public boolean isAxisVisible() {
+                return posMaskAxis != null && posMaskAxis.get(0);
+            }
+
+            public void setAxisVisible(boolean visible) {
+                Tough2Viewer.dataobj.axis3dvisible = visible;
+                setAxisVisibility(visible);
+            }
+
+            public boolean isBlocksVisible() {
+                return blocksVisible;
+            }
+
+            public void setBlocksVisible(boolean visible) {
+                BlockModel3D_BETA.this.setBlocksVisible(visible);
+            }
+
+            public int getSurfaceCount() {
+                return Tough2Viewer.dataobj.Surfaces_Data.size();
+            }
+
+            public String getSurfaceName(int index) {
+                return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).get_file_name();
+            }
+
+            public boolean isSurfaceVisible(int index) {
+                return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).isSurfaceVisible();
+            }
+
+            public void setSurfaceVisible(int index, boolean visible) {
+                ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).set_isSurfaceVisible(visible);
+                repaint_shapes2();
+            }
+
+            public boolean isPolylineVisible(int index) {
+                return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).isPolyVisible();
+            }
+
+            public void setPolylineVisible(int index, boolean visible) {
+                ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).set_isPolyVisible(visible);
+                repaint_shapes2();
+            }
+        };
+    }
+
+    /**
+     * Layout of the window, set here (and not in the generated code of the form)
+     * so that it survives a regeneration by the NetBeans form editor: the tool bar
+     * on top, the slider at the bottom and the scene tree + 3D panel filling
+     * the rest of the window.
+     */
+    private void customizeFrame() {
+        java.awt.Container cp = getContentPane();
+        cp.removeAll();
+        cp.setLayout(new java.awt.BorderLayout());
+
+        jToolBar3.setFloatable(false);
+        jToolBar3.add(jButtonOptions);
+        javax.swing.JScrollPane toolScroll = new javax.swing.JScrollPane(jToolBar3,
+                javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
+                javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        toolScroll.setBorder(null);
+        toolScroll.setPreferredSize(new Dimension(100, jToolBar3.getPreferredSize().height + 14));
+        cp.add(toolScroll, java.awt.BorderLayout.NORTH);
+
+        jSplitPane1.setDividerLocation(220);
+        jSplitPane1.setResizeWeight(0.0);
+        jSplitPane1.setContinuousLayout(true);
+        jSplitPane1.setOneTouchExpandable(true);
+        jScrollPane1.setMinimumSize(new Dimension(120, 100));
+        drawingPanel.setPreferredSize(new Dimension(900, 650));
+        drawingPanel.setMinimumSize(new Dimension(200, 200));
+        cp.add(jSplitPane1, java.awt.BorderLayout.CENTER);
+        cp.add(jPanel1, java.awt.BorderLayout.SOUTH);
+
+        applyToolTips();
+
+        pack();
+        java.awt.Dimension screen = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+        setSize(Math.min(1400, (int) (screen.width * 0.92)), Math.min(900, (int) (screen.height * 0.9)));
+        setLocationRelativeTo(null);
+    }
+
+    /** Clear, descriptive tool tips for all the buttons of the tool bar. */
+    private void applyToolTips() {
+        jBtnTop.setToolTipText("Top view (looking down the Z axis)");
+        jBtnBottom.setToolTipText("Bottom view (looking up the Z axis)");
+        jBtnRight.setToolTipText("Right view");
+        jBtnLeft.setToolTipText("Left view");
+        jBtnFront.setToolTipText("Front view");
+        jBtnBack.setToolTipText("Back view");
+        jBtnParallelView.setToolTipText("Parallel (orthographic) projection");
+        jBtnPerspectiveView.setToolTipText("Perspective projection");
+        jTBtn_XY.setToolTipText("Shift the layers of blocks in the XY plane (click on a block of the layer)");
+        jTBtn_YZ.setToolTipText("Shift the layers of blocks in the YZ plane (click on a block of the layer)");
+        jTBtn_XZ.setToolTipText("Shift the layers of blocks in the XZ plane (click on a block of the layer)");
+        jBtnExpandZ.setToolTipText("Explode the model: separate the layers along Z");
+        jBtnExpandX.setToolTipText("Explode the model: separate the layers along X");
+        jBtn_resetPosition.setToolTipText("Reset the position of all the blocks");
+        jTBtn_Get2DPlot.setToolTipText("Get a 2D plot of the model");
+        jTBtnSetVOI.setToolTipText("Set the volume of interest (blocks outside it are hidden)");
+        appMaterialColor.setToolTipText("Color the blocks by variable value or by rock type");
+        chooseVariable.setToolTipText("Variable used to color the blocks");
+        jBtnFindBock.setToolTipText("Find a block by name or number");
+        jBtnSnapShot.setToolTipText("Take a snapshot of the 3D view");
+        jBtnMultipleSnapshot.setToolTipText("Take snapshots of many time steps automatically");
+        jTBtnInfo.setToolTipText("Show the information of the selected block");
+        jTBtnRealTiimeInfo.setToolTipText("Show the block information in real time while moving the mouse");
+        jTglBtnMultipleSelection.setToolTipText("Select several blocks with the mouse");
+        jTBtnSelectNeighbours.setToolTipText("Clear the current block selection");
+        jTglBtnAdvanceSelection.setToolTipText("Advanced block selection");
+        jBtnEditSelection.setToolTipText("Modify the properties of the selected blocks");
+        jBtnSurfaceControl.setToolTipText("Surface control: colors, transparency and visibility of surfaces and polylines");
+        jButtonOptions.setToolTipText("Options");
+        jSlider1.setToolTipText("Time step");
+        jTree1.setToolTipText("Objects of the 3D scene. Click the eye to show or hide an object.");
+    }
+
+    public void repaint_model() {
         if (Tough2Viewer.dataobj.use_multiProcessors) {
             //use multple processor
             int nxyz = Tough2Viewer.dataobj.get_nxyz();

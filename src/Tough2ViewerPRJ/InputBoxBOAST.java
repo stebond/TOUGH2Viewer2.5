@@ -32,6 +32,36 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         this.setPreferredSize(new Dimension(570, 350));
         jButtonReadData4.setEnabled(false);
         readINIPathFile();
+        createCurvesMenu();
+    }
+
+    /** Menu with the relative permeability / capillary pressure viewer (added outside the generated code). */
+    private void createCurvesMenu() {
+        javax.swing.JMenuBar bar = new javax.swing.JMenuBar();
+        javax.swing.JMenu menu = new javax.swing.JMenu("Curves");
+        menu.setToolTipText("Relative permeability and capillary pressure curves");
+        javax.swing.JMenuItem loaded = new javax.swing.JMenuItem("Kr and Pc of the loaded model");
+        loaded.setToolTipText("Plot the saturation tables of the BOAST input file that has been read");
+        loaded.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                BoastCurvesFrame.openLoaded();
+            }
+        });
+        javax.swing.JMenuItem fromFile = new javax.swing.JMenuItem("Kr and Pc from file...");
+        fromFile.setToolTipText("Plot the saturation tables of any BOAST input (.SIM) or output (.OUT) file");
+        fromFile.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                JFileChooser fc = new JFileChooser(Tough2Viewer.dataobj.get_WorkingPath());
+                fc.setDialogTitle("Open a BOAST input (.SIM) or output (.OUT) file");
+                if (fc.showOpenDialog(InputBoxBOAST.this) == JFileChooser.APPROVE_OPTION) {
+                    BoastCurvesFrame.open(fc.getSelectedFile());
+                }
+            }
+        });
+        menu.add(loaded);
+        menu.add(fromFile);
+        bar.add(menu);
+        setJMenuBar(bar);
     }
 
     public void readINIPathFile() {
