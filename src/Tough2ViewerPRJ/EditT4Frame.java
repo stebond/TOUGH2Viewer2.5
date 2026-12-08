@@ -71,6 +71,8 @@ public class EditT4Frame extends JFrame {
     private final JTextArea rawArea = new JTextArea();
     private final JLabel statusLabel = new JLabel(" ");
     private T4Input.Block cur = null;
+    /** Blocks that were in the file when it was opened. */
+    private final java.util.Set<T4Input.Block> originalBlocks = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<T4Input.Block, Boolean>());
     private GuidedEditor guided = null;
     private boolean guidedDirty = false;
     private boolean rawDirty = false;
@@ -145,6 +147,11 @@ public class EditT4Frame extends JFrame {
         info("HYSTE", "Hysteresis", "Parameters of the hysteresis of relative permeability and capillary pressure.");
         info("GASES", "Gases", "Gas components.");
         info("BIODG", "Biodegradation", "Biodegradation parameters.");
+        info("COUPL", "Coupling", "Optional block of the TOUGH4 input for the coupling with other codes. See the TOUGH4 manual page of this keyword.");
+        info("FLAC ", "FLAC", "Optional block of the TOUGH4 input (coupling with FLAC). See the TOUGH4 manual page of this keyword.");
+        info("FORCH", "FORCH", "Optional block of the TOUGH4 input. See the TOUGH4 manual page of this keyword.");
+        info("CBMDA", "CBMDA", "Optional block of the TOUGH4 input. See the TOUGH4 manual page of this keyword.");
+        info("FNIST", "FNIST", "Optional block of the TOUGH4 input. See the TOUGH4 manual page of this keyword.");
         info("SPAVA", "Spatially variable data", "Values of the parameters that vary in space.");
     }
 
@@ -707,69 +714,183 @@ public class EditT4Frame extends JFrame {
     private class SolvrEditor implements GuidedEditor {
 
         final JPanel p = new JPanel(new GridBagLayout());
-        final JComboBox<String> lib = new JComboBox<String>(new String[]{"AMGCL", "PETSC", "FASP", "VIENNACL", "TRILINOS", "AMGX", "ROCALUTION"});
+        final String[] libs = {"AMGCL", "PETSC", "FASP", "VIENNACL", "TRILINOS", "AMGX", "ROCALUTION", "TOUGH"};
+        final JComboBox<String> lib = new JComboBox<String>(libs);
         final JComboBox<String> method = new JComboBox<String>(new String[]{"GM", "BC"});
-        final JComboBox<String> pcm = new JComboBox<String>(new String[]{"JA", "IL", "CP", "AS", "DC", "AM", "DR", "JACOB", "ILU"});
-        final JTextField closur = new JTextField(10);
-        final JTextField maxIt = new JTextField(10);
+        final JComboBox<String> pcm = new JComboBox<String>();
+        final JTextField ritmax = new JTextField(8);
+        final JComboBox<String> closur = new JComboBox<String>(new String[]{"1.0e-6", "1.0e-7", "1.0e-8", "1.0e-9", "1.0e-10", "1.0e-12"});
+        final JComboBox<String> maxIt = new JComboBox<String>(new String[]{"50", "100", "200", "500", "1000"});
+        final JTextArea warn = new JTextArea();
         int line = 0;
         String origState = "";
+        boolean building = false;
 
         String state() {
-            return lib.getSelectedItem() + "|" + method.getSelectedItem() + "|" + pcm.getSelectedItem() + "|" + closur.getText() + "|" + maxIt.getText();
+            return lib.getSelectedItem() + "|" + method.getSelectedItem() + "|" + pcm.getSelectedItem() + "|" + ritmax.getText().trim() + "|"
+                    + closur.getSelectedItem() + "|" + maxIt.getSelectedItem();
+        }
+
+        JTextArea note(String text) {
+            JTextArea t = new JTextArea(text);
+            t.setLineWrap(true);
+            t.setWrapStyleWord(true);
+            t.setEditable(false);
+            t.setOpaque(false);
+            t.setFocusable(false);
+            t.setBorder(null);
+            t.setName("note");
+            t.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
+            return t;
+        }
+
+        /** Preconditioners that the selected library accepts. */
+        void fillPcm() {
+            String old = String.valueOf(pcm.getSelectedItem());
+            String l = String.valueOf(lib.getSelectedItem()).trim().toUpperCase();
+            building = true;
+            pcm.removeAllItems();
+            String[] all = {"JA", "IL", "AS", "DC", "AM"};
+            for (String x : all) {
+                pcm.addItem(x);
+            }
+            if (l.equals("AMGCL") || l.equals("FASP")) {
+                pcm.addItem("CP");
+            }
+            if (l.equals("AMGCL")) {
+                pcm.addItem("DR");
+            }
+            pcm.setSelectedItem(old);
+            building = false;
+        }
+
+        void updateWarning() {
+            String l = String.valueOf(lib.getSelectedItem()).trim().toUpperCase();
+            String c = String.valueOf(pcm.getSelectedItem()).trim().toUpperCase();
+            String w = "";
+            if (c.equals("CP") && !(l.equals("AMGCL") || l.equals("FASP"))) {
+                w = "CP (AMG-CPR) is valid only for AMGCL and FASP.";
+            } else if (c.equals("DR") && !l.equals("AMGCL")) {
+                w = "DR (CPR-DRS) is valid only for AMGCL.";
+            } else if (l.equals("TOUGH")) {
+                w = "The TOUGH series solver (8) is not used in the current version of TOUGH4.";
+            }
+            warn.setText(w);
         }
 
         SolvrEditor() {
             lib.setEditable(true);
             method.setEditable(true);
             pcm.setEditable(true);
+            closur.setEditable(true);
+            maxIt.setEditable(true);
+            warn.setLineWrap(true);
+            warn.setWrapStyleWord(true);
+            warn.setEditable(false);
+            warn.setOpaque(false);
+            warn.setFocusable(false);
+            warn.setBorder(null);
+            warn.setName("note");
+            warn.setForeground(new java.awt.Color(176, 0, 0));
+            fillPcm();
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(3, 6, 3, 6);
-            c.anchor = GridBagConstraints.WEST;
-            row(c, 0, "Matrix solver library", lib, "AMGCL, PETSC, FASP, VIENNACL, TRILINOS, AMGX, ROCALUTION (or the number 1-7)");
-            row(c, 1, "Solving method", method, "GM = GMRES, BC = BiCGSTAB");
-            row(c, 2, "Preconditioner (PCM)", pcm, "JA Jacobi, IL ILU, CP AMG-CPR (AMGCL, FASP), AS additive Schwarz, DC domain decomposition, AM AMG, DR CPR-DRS (AMGCL)");
-            row(c, 3, "CLOSUR", closur, "Convergence criterion of the iterations: from 1e-12 to 1e-6 (default 1e-6)");
-            row(c, 4, "Maximum iterations", maxIt, "Maximum number of iterations of the linear solver");
-            c.gridy = 5;
+            c.insets = new Insets(4, 8, 4, 8);
+            c.anchor = GridBagConstraints.NORTHWEST;
+            int row = 0;
+            c.gridy = row++;
+            c.gridx = 0;
+            c.gridwidth = 2;
+            c.fill = GridBagConstraints.HORIZONTAL;
+            c.weightx = 1;
+            p.add(note("Parameters of the linear equation solver (record SOLVR.1, free format: library, method, PCM, RITMAX, CLOSUR, maximum iterations). "
+                    + "With PETSC more options can be given in a PETSc option file (.petscrc)."), c);
+            row = add(c, row, "Matrix solver library", lib, "AMGCL (1), PETSC (2), FASP (3), VIENNACL (4), TRILINOS (5), AMGX (6), ROCALUTION (7), TOUGH (8: TOUGH series solver, not used in the current version). The number can be typed instead of the name.");
+            row = add(c, row, "Solving method", method, "GM = GMRES, BC = BiCGSTAB.");
+            row = add(c, row, "Preconditioner (PCM)", pcm, "JA = Jacobi, IL = ILU, AS = additive Schwarz, DC = domain decomposition, AM = AMG, "
+                    + "CP = AMG-CPR (only AMGCL and FASP), DR = CPR-DRS (only AMGCL). The list shows the ones that the selected library accepts.");
+            row = add(c, row, "RITMAX", ritmax, "Not used: it can stay empty.");
+            row = add(c, row, "CLOSUR", closur, "Convergence criterion of the linear iterations: from 1.0e-12 to 1.0e-6 (default 1.0e-6).");
+            row = add(c, row, "Maximum iterations", maxIt, "Maximum number of iterations of the linear solver.");
+            c.gridy = row++;
+            c.gridx = 0;
+            c.gridwidth = 2;
+            p.add(warn, c);
+            JButton typical = new JButton("Load typical values");
+            typical.setToolTipText("AMGCL, GMRES, AMG-CPR, CLOSUR 1.0e-6, 200 iterations (example of the manual)");
+            typical.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    lib.setSelectedItem("AMGCL");
+                    method.setSelectedItem("GM");
+                    fillPcm();
+                    pcm.setSelectedItem("CP");
+                    ritmax.setText("");
+                    closur.setSelectedItem("1.0e-6");
+                    maxIt.setSelectedItem("200");
+                    updateWarning();
+                    edited();
+                }
+            });
+            c.gridy = row++;
+            c.gridwidth = 1;
+            c.fill = GridBagConstraints.NONE;
+            p.add(typical, c);
+            c.gridy = row;
             c.weighty = 1;
             p.add(Box.createVerticalGlue(), c);
             java.awt.event.ActionListener al = new java.awt.event.ActionListener() {
                 public void actionPerformed(java.awt.event.ActionEvent e) {
-                    if (!loading) {
-                        changedCallback.run();
+                    if (building) {
+                        return;
                     }
+                    if (e != null && e.getSource() == lib) {
+                        fillPcm();
+                    }
+                    updateWarning();
+                    edited();
                 }
             };
             lib.addActionListener(al);
             method.addActionListener(al);
             pcm.addActionListener(al);
-            DocumentListener dl = new DocumentListener() {
+            closur.addActionListener(al);
+            maxIt.addActionListener(al);
+            ritmax.getDocument().addDocumentListener(new DocumentListener() {
                 public void insertUpdate(DocumentEvent e) {
-                    al.actionPerformed(null);
+                    edited();
                 }
 
                 public void removeUpdate(DocumentEvent e) {
-                    al.actionPerformed(null);
+                    edited();
                 }
 
                 public void changedUpdate(DocumentEvent e) {
-                    al.actionPerformed(null);
+                    edited();
                 }
-            };
-            closur.getDocument().addDocumentListener(dl);
-            maxIt.getDocument().addDocumentListener(dl);
+            });
         }
 
-        void row(GridBagConstraints c, int r, String label, JComponent comp, String tip) {
-            c.gridy = r;
+        int add(GridBagConstraints c, int row, String label, JComponent comp, String tip) {
+            c.gridwidth = 1;
+            c.gridy = row++;
             c.gridx = 0;
+            c.weightx = 0;
+            c.fill = GridBagConstraints.NONE;
             p.add(new JLabel(label), c);
             c.gridx = 1;
-            comp.setToolTipText(tip);
+            c.weightx = 1;
             p.add(comp, c);
-            c.gridx = 2;
-            p.add(new JLabel("<html>" + tip + "</html>"), c);
+            c.gridy = row++;
+            c.gridx = 0;
+            c.gridwidth = 2;
+            c.fill = GridBagConstraints.HORIZONTAL;
+            p.add(note(tip), c);
+            return row;
+        }
+
+        void edited() {
+            if (!loading) {
+                changedCallback.run();
+            }
         }
 
         public JComponent component() {
@@ -784,15 +905,28 @@ public class EditT4Frame extends JFrame {
                 }
                 int k = l.indexOf("//");
                 String[] t = (k >= 0 ? l.substring(0, k) : l).split(",", -1);
-                if (t.length < 6) {
+                if (t.length < 2 || t.length > 6) {
                     return false;
                 }
+                String[] v = new String[6];
+                for (int j = 0; j < 6; j++) {
+                    v[j] = j < t.length ? t[j].trim() : "";
+                }
                 line = i;
-                lib.setSelectedItem(t[0].trim());
-                method.setSelectedItem(t[1].trim());
-                pcm.setSelectedItem(t[2].trim());
-                closur.setText(t[4].trim());
-                maxIt.setText(t[5].trim());
+                building = true;
+                String lb = v[0];
+                if (lb.length() == 1 && lb.charAt(0) >= '1' && lb.charAt(0) <= '8') {
+                    lb = libs[lb.charAt(0) - '1'];
+                }
+                lib.setSelectedItem(lb);
+                fillPcm();
+                method.setSelectedItem(v[1]);
+                pcm.setSelectedItem(v[2]);
+                ritmax.setText(v[3]);
+                closur.setSelectedItem(v[4]);
+                maxIt.setSelectedItem(v[5]);
+                building = false;
+                updateWarning();
                 origState = state();
                 return true;
             }
@@ -803,10 +937,11 @@ public class EditT4Frame extends JFrame {
             if (state().equals(origState)) {
                 return;
             }
-            check(closur.getText(), 'd', "CLOSUR");
-            check(maxIt.getText(), 'i', "Maximum iterations");
+            check(String.valueOf(closur.getSelectedItem()), 'd', "CLOSUR");
+            check(String.valueOf(maxIt.getSelectedItem()), 'i', "Maximum iterations");
             b.lines.set(line, String.valueOf(lib.getSelectedItem()).trim() + ", " + String.valueOf(method.getSelectedItem()).trim() + ", "
-                    + String.valueOf(pcm.getSelectedItem()).trim() + ", , " + closur.getText().trim() + ", " + maxIt.getText().trim());
+                    + String.valueOf(pcm.getSelectedItem()).trim() + ", " + ritmax.getText().trim() + ", "
+                    + String.valueOf(closur.getSelectedItem()).trim() + ", " + String.valueOf(maxIt.getSelectedItem()).trim());
             origState = state();
         }
     }
@@ -1199,6 +1334,7 @@ public class EditT4Frame extends JFrame {
                 closeWindow();
             }
         });
+        originalBlocks.addAll(input.blocks);
         buildGui();
         for (T4Input.Block b : input.blocks) {
             listModel.addElement(label(b));
@@ -1287,6 +1423,27 @@ public class EditT4Frame extends JFrame {
         sp.setDividerLocation(300);
 
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton add = new JButton("Add block...");
+        add.setToolTipText("Adds an empty block that is missing in the file: you can fill it and save it");
+        add.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                addBlock();
+            }
+        });
+        JButton del = new JButton("Delete block");
+        del.setToolTipText("Removes the selected block from the file");
+        del.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                deleteBlock();
+            }
+        });
+        JButton example = new JButton("Insert example");
+        example.setToolTipText("Fills the selected block with an example taken from the TOUGH4 test problems");
+        example.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                insertExample();
+            }
+        });
         JButton check = new JButton("Check");
         check.setToolTipText("Looks for the most common problems of the input file");
         check.addActionListener(new java.awt.event.ActionListener() {
@@ -1322,6 +1479,9 @@ public class EditT4Frame extends JFrame {
         });
         bottom.add(smaller);
         bottom.add(larger);
+        bottom.add(add);
+        bottom.add(del);
+        bottom.add(example);
         bottom.add(check);
         bottom.add(save);
         bottom.add(close);
@@ -1439,6 +1599,192 @@ public class EditT4Frame extends JFrame {
             listModel.set(i, label(cur));
         }
         return true;
+    }
+
+    /** Usual order of the blocks in a TOUGH4 input file (used to place a new block). */
+    private static final String[] ORDER = {"TITLE", "MODDE", "MULTI", "SELEC", "MOMOP", "ROCKS", "RPCAP", "HYSTE", "START", "PARAM", "TIMES",
+        "OUTPU", "SOLVR", "DIFFU", "CHEMP", "GASES", "BIODG", "TRACR", "WELLB", "MESHM", "ELEME", "CONNE", "INDOM", "INCON", "SPAVA",
+        "GENER", "TIMBC", "FOFT ", "COFT ", "GOFT ", "ROFT ", "COUPL", "FLAC ", "FORCH", "CBMDA", "FNIST", "ENDCY", "ENDFI"};
+    /** Blocks made of a list of records closed by a blank line. */
+    private static final java.util.Set<String> LIST_BLOCKS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "ROCKS", "ELEME", "CONNE", "INCON", "INDOM", "GENER", "FOFT ", "COFT ", "GOFT ", "ROFT ", "TIMBC", "SPAVA", "CHEMP", "DIFFU"));
+
+    private static int orderOf(String kw) {
+        for (int i = 0; i < ORDER.length; i++) {
+            if (ORDER[i].equals(kw)) {
+                return i;
+            }
+        }
+        return ORDER.length;
+    }
+
+    /** Adds an empty block that is not in the file yet (the user can fill it in the raw text and save). */
+    private void addBlock() {
+        if (cur != null && !commitCurrent(tabs.getSelectedIndex())) {
+            return;
+        }
+        java.util.Set<String> present = new java.util.HashSet<String>();
+        for (T4Input.Block b : input.blocks) {
+            present.add(b.keyword);
+        }
+        DefaultListModel<String> lm = new DefaultListModel<String>();
+        final List<String> kws = new ArrayList<String>();
+        for (String kw : ORDER) {
+            if (!present.contains(kw)) {
+                kws.add(kw);
+                String t = titleOf(kw);
+                lm.addElement(kw.trim() + (t.isEmpty() ? "" : "  -  " + t));
+            }
+        }
+        if (kws.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "All the blocks are already in the file.", "Add block", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JList<String> pick = new JList<String>(lm);
+        pick.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        pick.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
+        pick.setVisibleRowCount(Math.min(14, kws.size()));
+        pick.setSelectedIndex(0);
+        JScrollPane sc = new JScrollPane(pick);
+        int r = JOptionPane.showConfirmDialog(this, sc, "Add a block (only the blocks missing in the file are listed)", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        int k = pick.getSelectedIndex();
+        if (r != JOptionPane.OK_OPTION || k < 0) {
+            return;
+        }
+        String kw = kws.get(k);
+        T4Input.Block nb = new T4Input.Block(kw, kw + "----1----*----2----*----3----*----4----*----5----*----6----*----7----*----8");
+        if (LIST_BLOCKS.contains(kw)) {
+            nb.lines.add("");
+        }
+        //position: after the last block that comes before it in the usual order, otherwise before ENDCY/ENDFI
+        int ko = orderOf(kw);
+        int pos = -1;
+        int best = -1;
+        for (int i = 0; i < input.blocks.size(); i++) {
+            int o = orderOf(input.blocks.get(i).keyword);
+            if (o < ko && o > best) {
+                best = o;
+                pos = i + 1;
+            }
+        }
+        if (pos < 0) {
+            pos = 1;
+        }
+        input.blocks.add(pos, nb);
+        listModel.add(pos, label(nb));
+        fileModified = true;
+        list.setSelectedIndex(pos);
+        list.ensureIndexIsVisible(pos);
+        tabs.setSelectedIndex(1);
+    }
+
+    /** Blocks without which the model cannot run (given the other blocks of the file). */
+    private boolean isEssential(T4Input.Block b) {
+        java.util.Set<String> present = new java.util.HashSet<String>();
+        for (T4Input.Block x : input.blocks) {
+            if (x != b) {
+                present.add(x.keyword);
+            }
+        }
+        String k = b.keyword;
+        if (k.equals("ROCKS") || k.equals("PARAM")) {
+            return true;
+        }
+        if (k.equals("ELEME") || k.equals("CONNE")) {
+            return !present.contains("MESHM");
+        }
+        if (k.equals("MODDE")) {
+            return !present.contains("MULTI");
+        }
+        if (k.equals("MULTI")) {
+            return !present.contains("MODDE");
+        }
+        if (k.equals("ENDCY")) {
+            return !present.contains("ENDFI");
+        }
+        if (k.equals("ENDFI")) {
+            return !present.contains("ENDCY");
+        }
+        return false;
+    }
+
+    private void deleteBlock() {
+        if (cur == null || cur.isTitle()) {
+            JOptionPane.showMessageDialog(this, "The title cannot be deleted: edit it instead.", "Delete block", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        T4Input.Block b = cur;
+        String name = b.keyword.trim() + " (" + titleOf(b.keyword) + ")";
+        String msg;
+        int type = JOptionPane.WARNING_MESSAGE;
+        if (!originalBlocks.contains(b)) {
+            msg = "Delete the block " + name + " that you added?";
+            type = JOptionPane.QUESTION_MESSAGE;
+        } else if (isEssential(b)) {
+            msg = "WARNING: the block " + name + " was in the original file and it is INDISPENSABLE: without it TOUGH4 cannot run the model "
+                    + "(or it will run a different one).\nDelete it anyway?";
+        } else {
+            msg = "WARNING: the block " + name + " was in the original file. Deleting it CHANGES THE RUN: TOUGH4 will use the default values "
+                    + "or it will not use the data of this block.\nDelete it anyway?";
+        }
+        Object[] opts = {"Delete", "Cancel"};
+        int r = JOptionPane.showOptionDialog(this, msg, "Delete block", JOptionPane.YES_NO_OPTION, type, null, opts, opts[1]);
+        if (r != 0) {
+            return;
+        }
+        int i = input.blocks.indexOf(b);
+        loading = true;
+        cur = null;
+        guidedDirty = false;
+        rawDirty = false;
+        input.blocks.remove(i);
+        listModel.remove(i);
+        loading = false;
+        fileModified = true;
+        if (listModel.size() > 0) {
+            list.setSelectedIndex(Math.min(i, listModel.size() - 1));
+        }
+        statusLabel.setText("Block " + b.keyword.trim() + " deleted");
+    }
+
+    private void insertExample() {
+        if (cur == null || cur.isTitle()) {
+            return;
+        }
+        String[] ex = T4Examples.get(cur.keyword);
+        if (ex == null) {
+            JOptionPane.showMessageDialog(this, "There is no ready-made example for the block " + cur.keyword.trim()
+                    + ".\nSee the page of this keyword in the TOUGH4 user manual.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (ex.length == 0) {
+            JOptionPane.showMessageDialog(this, "The block " + cur.keyword.trim() + " has no data lines: the keyword line is enough.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (!commitCurrent(tabs.getSelectedIndex())) {
+            return;
+        }
+        boolean hasData = false;
+        for (String l : cur.lines) {
+            if (!l.trim().isEmpty()) {
+                hasData = true;
+            }
+        }
+        if (hasData && JOptionPane.showConfirmDialog(this, "The data of the block " + cur.keyword.trim()
+                + " will be replaced by the example.\nContinue?", "Insert example", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        cur.lines.clear();
+        for (String l : ex) {
+            cur.lines.add(l);
+        }
+        fileModified = true;
+        int i = input.blocks.indexOf(cur);
+        if (i >= 0) {
+            listModel.set(i, label(cur));
+        }
+        refreshViews(false);
+        statusLabel.setText("Example inserted: adapt the values to your model");
     }
 
     private void selectBlock(int i) {
