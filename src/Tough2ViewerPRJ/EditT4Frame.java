@@ -69,7 +69,32 @@ public class EditT4Frame extends JFrame {
     private final JTextArea helpArea = new JTextArea();
     private final JTabbedPane tabs = new JTabbedPane();
     private final JPanel guidedHolder = new JPanel(new BorderLayout());
-    private final JTextArea rawArea = new JTextArea();
+    /** Field of the raw text under the cursor (highlighted in yellow) and the line where it is. */
+    private T4FieldMap.Field hotField = null;
+    private int hotLine = -1;
+    private final JTextArea fieldHelp = new JTextArea();
+    private static final String FIELD_HELP_DEFAULT = "Move the text cursor or the mouse over a value: its name, meaning, number of characters and allowed values are shown here, "
+            + "and the columns of the field are highlighted.";
+    private final JTextArea rawArea = new JTextArea() {
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            g.setColor(getBackground());
+            g.fillRect(0, 0, getWidth(), getHeight());
+            if (hotField != null && hotLine >= 0 && hotLine < getLineCount()) {
+                try {
+                    java.awt.Rectangle r = modelToView(getLineStartOffset(hotLine));
+                    int cw = getFontMetrics(getFont()).charWidth('m');
+                    if (r != null) {
+                        g.setColor(new Color(255, 235, 90));
+                        g.fillRect(r.x + hotField.from * cw, r.y, Math.max(1, (hotField.to - hotField.from) * cw), r.height);
+                    }
+                } catch (javax.swing.text.BadLocationException e) {
+                    //the line does not exist any more: nothing to highlight
+                }
+            }
+            super.paintComponent(g);
+        }
+    };
     private final JLabel statusLabel = new JLabel(" ");
     private T4Input.Block cur = null;
     /** Blocks that were in the file when it was opened. */
@@ -422,7 +447,7 @@ public class EditT4Frame extends JFrame {
         }
     }
 
-    private static final String[] MOP_DESC = {
+    static final String[] MOP_DESC = {
         "Short printout for non-converged iterations (nonzero)",
         "Debug printout: time stepping",
         "Debug printout: mass accumulation and flux",
@@ -1378,6 +1403,33 @@ public class EditT4Frame extends JFrame {
         hs.setBorder(BorderFactory.createTitledBorder("What is this block?"));
 
         rawArea.setFont(MONO);
+        rawArea.setOpaque(false);//the background is painted by rawArea itself, to show the highlighted field
+        rawArea.addCaretListener(new javax.swing.event.CaretListener() {
+            public void caretUpdate(javax.swing.event.CaretEvent e) {
+                updateHot(rawArea.getCaretPosition(), -1);
+            }
+        });
+        rawArea.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int cw = rawArea.getFontMetrics(rawArea.getFont()).charWidth('m');
+                int col = Math.max(0, (e.getX() - rawArea.getInsets().left) / Math.max(1, cw));
+                updateHot(rawArea.viewToModel(e.getPoint()), col);
+            }
+        });
+        rawArea.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                updateHot(rawArea.getCaretPosition(), -1);
+            }
+        });
+        fieldHelp.setEditable(false);
+        fieldHelp.setLineWrap(true);
+        fieldHelp.setWrapStyleWord(true);
+        fieldHelp.setName("note");
+        fieldHelp.setRows(5);
+        fieldHelp.setBackground(new Color(255, 255, 225));
+        fieldHelp.setText(FIELD_HELP_DEFAULT);
         rawArea.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
                 rawChanged();
@@ -1396,7 +1448,12 @@ public class EditT4Frame extends JFrame {
         rs.getColumnHeader().getView().setName("ruler");
 
         tabs.addTab("Guided form", guidedHolder);
-        tabs.addTab("Raw text (columns of 10 characters)", rs);
+        JPanel rawPanel = new JPanel(new BorderLayout());
+        rawPanel.add(rs, BorderLayout.CENTER);
+        JScrollPane fh = new JScrollPane(fieldHelp);
+        fh.setBorder(BorderFactory.createTitledBorder("Value under the cursor"));
+        rawPanel.add(fh, BorderLayout.SOUTH);
+        tabs.addTab("Raw text (columns of 10 characters)", rawPanel);
         tabs.addChangeListener(new ChangeListener() {
             int last = 0;
 
@@ -1992,6 +2049,58 @@ public class EditT4Frame extends JFrame {
         refreshViews(true);
     }
 
+    /**
+     * Highlights the field of the raw text under the cursor and explains it.
+     *
+     * @param offset position in the text of the raw area
+     * @param col column of the mouse, or -1 to use the column of the offset (text cursor)
+     */
+    private void updateHot(int offset, int col) {
+        T4FieldMap.Field fld = null;
+        int line = -1;
+        boolean[] fixed = {false};
+        if (cur != null && !loading && !rawTooLarge && rawArea.isEditable()) {
+            try {
+                line = rawArea.getLineOfOffset(Math.max(0, Math.min(offset, rawArea.getDocument().getLength())));
+                if (col < 0) {
+                    col = offset - rawArea.getLineStartOffset(line);
+                }
+                final int n = rawArea.getLineCount();
+                java.util.List<String> view = new java.util.AbstractList<String>() {
+                    @Override
+                    public String get(int i) {
+                        try {
+                            int a = rawArea.getLineStartOffset(i);
+                            int b = rawArea.getLineEndOffset(i);
+                            String t = rawArea.getText(a, b - a);
+                            return t.endsWith("\n") ? t.substring(0, t.length() - 1).replace("\r", "") : t.replace("\r", "");
+                        } catch (javax.swing.text.BadLocationException e) {
+                            return "";
+                        }
+                    }
+
+                    @Override
+                    public int size() {
+                        return n;
+                    }
+                };
+                fld = T4FieldMap.at(cur.keyword, view, line, col, fixed);
+            } catch (javax.swing.text.BadLocationException | RuntimeException e) {
+                fld = null;
+            }
+        }
+        boolean same = (fld == null && hotField == null) || (fld != null && hotField != null && line == hotLine && fld.from == hotField.from
+                && fld.to == hotField.to && fld.name.equals(hotField.name) && fld.record.equals(hotField.record));
+        if (same) {
+            return;
+        }
+        hotField = fld;
+        hotLine = line;
+        fieldHelp.setText(fld == null ? FIELD_HELP_DEFAULT : fld.text(fixed[0]));
+        fieldHelp.setCaretPosition(0);
+        rawArea.repaint();
+    }
+
     private void refreshViews(boolean newBlock) {
         loading = true;
         String[] info = INFO.get(cur.keyword);
@@ -2036,6 +2145,8 @@ public class EditT4Frame extends JFrame {
         loading = false;
         guidedDirty = false;
         rawDirty = false;
+        hotField = null;
+        updateHot(0, -1);
     }
 
     private GuidedEditor createGuided(String kw) {

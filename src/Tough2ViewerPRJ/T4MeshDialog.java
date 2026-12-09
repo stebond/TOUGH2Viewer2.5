@@ -21,9 +21,8 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
- * Dialogs that ask where the ELEME and CONNE blocks come from: the mesh of the current model,
- * a generated grid (regular 3D or radial 2D), a Voronoi grid (made with the Voronoi mesh generator), a mesh file,
- * a small example or an empty block.
+ * Dialog that asks where the ELEME and CONNE blocks come from: the mesh of the current model, a mesh file or TOUGH4 input,
+ * a small example or an empty block. The grid generators (3D, radial, Voronoi) are kept for a separate menu.
  */
 public final class T4MeshDialog {
 
@@ -80,24 +79,23 @@ public final class T4MeshDialog {
     public static T4MeshGenerator.Result show(Component parent, File inputFile, int size, String defaultMaterial) {
         List<String> cur = currentMeshLines();
         String[] texts = {
-            "Use the ELEME and CONNE of the current model" + (cur == null ? "" : " (" + Tough2Viewer.dataobj.t4MeshSource + ")"),
-            "Generate a regular 3D grid (rectilinear, like MESHMaker XYZ)",
-            "Generate a 2D radial grid (R-Z)",
-            "Voronoi grid: prepare it with the Voronoi mesh generator",
-            "Take ELEME and CONNE from a mesh file or from another TOUGH4 input",
+            "Use the ELEME and CONNE of the current model" + (cur == null ? " (no mesh loaded)" : " (" + Tough2Viewer.dataobj.t4MeshSource + ")"),
+            "Take ELEME and CONNE from another mesh file or TOUGH4 input (a file selector follows)",
             "Small example of the block",
             "Empty block"};
-        JRadioButton[] rb = new JRadioButton[texts.length];
+        final JRadioButton[] rb = new JRadioButton[texts.length];
         ButtonGroup g = new ButtonGroup();
         JPanel p = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 6, 4, 6);
+        c.insets = new Insets(4, 8, 4, 8);
         c.anchor = GridBagConstraints.WEST;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
         c.gridx = 0;
         c.gridy = 0;
-        p.add(note("Where do the elements (ELEME) and the connections (CONNE) come from? Both blocks are filled together.", size), c);
+        JTextArea head = note("Where do the elements (ELEME) and the connections (CONNE) come from? Both blocks are filled together.", size);
+        head.setColumns(48);
+        p.add(head, c);
         for (int i = 0; i < texts.length; i++) {
             rb[i] = new JRadioButton(texts[i]);
             rb[i].setFont(sans(size));
@@ -108,9 +106,39 @@ public final class T4MeshDialog {
         rb[0].setEnabled(cur != null);
         rb[cur != null ? 0 : 1].setSelected(true);
         c.gridy = texts.length + 1;
-        p.add(note("Only the elements of the grid are created: materials, boundary elements and volumes of the outer blocks must be checked afterwards.", size - 2), c);
-        int r = JOptionPane.showConfirmDialog(parent, p, "ELEME and CONNE", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (r != JOptionPane.OK_OPTION) {
+        JTextArea foot = note("Materials, boundary elements and volumes of the outer blocks must be checked afterwards.", size - 2);
+        foot.setColumns(48);
+        p.add(foot, c);
+
+        final javax.swing.JDialog d = new javax.swing.JDialog(parent == null ? null : javax.swing.SwingUtilities.getWindowAncestor(parent), "ELEME and CONNE",
+                java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        final boolean[] ok = {false};
+        javax.swing.JButton bOk = new javax.swing.JButton("OK");
+        javax.swing.JButton bCancel = new javax.swing.JButton("Cancel");
+        bOk.setFont(sans(size));
+        bCancel.setFont(sans(size));
+        bOk.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                ok[0] = true;
+                d.dispose();
+            }
+        });
+        bCancel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                d.dispose();
+            }
+        });
+        JPanel buttons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 8));
+        buttons.add(bOk);
+        buttons.add(bCancel);
+        d.getContentPane().setLayout(new BorderLayout());
+        d.getContentPane().add(p, BorderLayout.CENTER);
+        d.getContentPane().add(buttons, BorderLayout.SOUTH);
+        d.getRootPane().setDefaultButton(bOk);
+        d.pack();
+        d.setLocationRelativeTo(parent);
+        d.setVisible(true);
+        if (!ok[0]) {
             return null;
         }
         int k = 0;
@@ -123,14 +151,8 @@ public final class T4MeshDialog {
             case 0:
                 return fromLines(cur, "current model (" + Tough2Viewer.dataobj.t4MeshSource + ")");
             case 1:
-                return grid3D(parent, size, defaultMaterial);
-            case 2:
-                return radial(parent, size, defaultMaterial);
-            case 3:
-                return voronoi(parent, inputFile, size);
-            case 4:
                 return fromFile(parent, inputFile);
-            case 5:
+            case 2:
                 return new T4MeshGenerator.Result("example", null, null, "example");
             default:
                 return new T4MeshGenerator.Result("empty", null, null, "empty");
@@ -184,7 +206,7 @@ public final class T4MeshDialog {
     }
 
     // ------------------------------------------------------------------ generated grids
-    private static T4MeshGenerator.Result grid3D(Component parent, int size, String mat) {
+    static T4MeshGenerator.Result grid3D(Component parent, int size, String mat) {
         JTextField nx = field("10", 8, size), ny = field("10", 8, size), nz = field("5", 8, size);
         JTextField dx = field("10", 18, size), dy = field("10", 18, size), dz = field("10", 18, size);
         JTextField x0 = field("0", 8, size), y0 = field("0", 8, size), zt = field("0", 8, size), m = field(mat, 8, size);
@@ -219,7 +241,7 @@ public final class T4MeshDialog {
         }
     }
 
-    private static T4MeshGenerator.Result radial(Component parent, int size, String mat) {
+    static T4MeshGenerator.Result radial(Component parent, int size, String mat) {
         JTextField nr = field("20", 8, size), r0 = field("0", 8, size), dr = field("1", 8, size), ratio = field("1.2", 8, size);
         JTextField nz = field("1", 8, size), dz = field("10", 18, size), zt = field("0", 8, size), m = field(mat, 8, size);
         JPanel p = new JPanel(new GridBagLayout());
@@ -251,7 +273,7 @@ public final class T4MeshDialog {
     }
 
     // ------------------------------------------------------------------ Voronoi and files
-    private static T4MeshGenerator.Result voronoi(Component parent, File inputFile, int size) {
+    static T4MeshGenerator.Result voronoi(Component parent, File inputFile, int size) {
         String msg = "A Voronoi grid needs its own input (the points of the cells, the boundaries of the model and the rock types):\n"
                 + "it is prepared with the Voronoi mesh generator of TOUGH2Viewer, which writes a mesh file.\n\n"
                 + "1. Open the generator and make the grid.\n"
