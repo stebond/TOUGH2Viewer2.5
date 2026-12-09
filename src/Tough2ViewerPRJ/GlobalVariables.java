@@ -6567,6 +6567,9 @@ public boolean read_TOUGHREACT_file(File file) {
         return true;
     }
     /** TOUGH4 input file (INFILE) that has been read to get the grid; null if none. It is edited by the EditT4 menu. */
+    /** Lines of the ELEME and CONNE blocks of the mesh read from the TOUGH4 input (null if none), and the file they come from. */
+    ArrayList t4MeshLines = null;
+    String t4MeshSource = "";
     File t4InputFile = null;
 
     void setT4InputFile(File f) {

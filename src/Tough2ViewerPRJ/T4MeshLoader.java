@@ -151,6 +151,9 @@ public final class T4MeshLoader {
         for (int i = s[0]; i < e[0]; i++) {
             mesh.add(lines.get(i));
         }
+        //the mesh is remembered: EditT4 can insert it in an input file that has no ELEME/CONNE
+        Tough2Viewer.dataobj.t4MeshLines = new ArrayList(mesh);
+        Tough2Viewer.dataobj.t4MeshSource = used.getName();
         return mesh;
     }
 }

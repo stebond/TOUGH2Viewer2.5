@@ -14,6 +14,12 @@ public class T2VChartPanel extends ChartPanel {
 
     public T2VChartPanel(JFreeChart chart) {
         super(chart);
+        //ChartPanel draws the chart at a size between these limits and then stretches the image to the panel: with the default
+        //limits (300x200 - 800x600) the text is deformed when the window is enlarged. Here the chart is always drawn at the real size.
+        setMinimumDrawWidth(10);
+        setMinimumDrawHeight(10);
+        setMaximumDrawWidth(20000);
+        setMaximumDrawHeight(20000);
         applyWorkingFolder();
     }
 

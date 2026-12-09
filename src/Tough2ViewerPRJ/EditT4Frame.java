@@ -19,6 +19,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -1652,11 +1653,56 @@ public class EditT4Frame extends JFrame {
             return;
         }
         String kw = kws.get(k);
+        if (kw.equals("ELEME") || kw.equals("CONNE")) {
+            T4MeshGenerator.Result mr = T4MeshDialog.show(this, sourceFile, fontSize, defaultMaterial());
+            if (mr == null) {
+                return;
+            }
+            if (mr.mode.equals("data")) {
+                applyMesh(mr);
+                return;
+            }
+            T4Input.Block nb = createBlock(kw);
+            select(nb);
+            if (mr.mode.equals("example")) {
+                skipMeshDialog = true;
+                try {
+                    insertExample();
+                } finally {
+                    skipMeshDialog = false;
+                }
+            }
+            return;
+        }
+        select(createBlock(kw));
+    }
+
+    private boolean skipMeshDialog = false;
+
+    /** Name of the first material of ROCKS (default material of the generated grids). */
+    private String defaultMaterial() {
+        T4Input.Block rk = input.find("ROCKS");
+        if (rk != null) {
+            for (String l : rk.lines) {
+                if (!l.trim().isEmpty() && !l.startsWith("//")) {
+                    String n = get(l, 0, 5);
+                    if (!n.isEmpty()) {
+                        return n;
+                    }
+                    break;
+                }
+            }
+        }
+        return "ROCK1";
+    }
+
+    /** Creates an empty block in the usual position and adds it to the list. */
+    private T4Input.Block createBlock(String kw) {
         T4Input.Block nb = new T4Input.Block(kw, kw + "----1----*----2----*----3----*----4----*----5----*----6----*----7----*----8");
         if (LIST_BLOCKS.contains(kw)) {
             nb.lines.add("");
         }
-        //position: after the last block that comes before it in the usual order, otherwise before ENDCY/ENDFI
+        //position: after the last block that comes before it in the usual order, otherwise after the title
         int ko = orderOf(kw);
         int pos = -1;
         int best = -1;
@@ -1673,9 +1719,53 @@ public class EditT4Frame extends JFrame {
         input.blocks.add(pos, nb);
         listModel.add(pos, label(nb));
         fileModified = true;
+        return nb;
+    }
+
+    private void select(T4Input.Block b) {
+        int pos = input.blocks.indexOf(b);
         list.setSelectedIndex(pos);
         list.ensureIndexIsVisible(pos);
         tabs.setSelectedIndex(1);
+    }
+
+    /** Puts the generated or read ELEME and CONNE data in the blocks (they are created if they are missing). */
+    private void applyMesh(T4MeshGenerator.Result mr) {
+        T4Input.Block e = input.find("ELEME");
+        T4Input.Block c = input.find("CONNE");
+        boolean hasData = false;
+        for (T4Input.Block b : new T4Input.Block[]{e, c}) {
+            if (b != null) {
+                for (String l : b.lines) {
+                    if (!l.trim().isEmpty()) {
+                        hasData = true;
+                    }
+                }
+            }
+        }
+        if (hasData && JOptionPane.showConfirmDialog(this, "The existing ELEME and CONNE data will be replaced by the grid (" + mr.description
+                + ").\nThe model will change: the connections, the volumes and the names of the elements are used by INCON, GENER and the other blocks.\nContinue?",
+                "ELEME and CONNE", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        if (e == null) {
+            e = createBlock("ELEME");
+        }
+        if (c == null) {
+            c = createBlock("CONNE");
+        }
+        e.lines.clear();
+        e.lines.addAll(mr.eleme);
+        c.lines.clear();
+        c.lines.addAll(mr.conne);
+        for (T4Input.Block b : new T4Input.Block[]{e, c}) {
+            int i = input.blocks.indexOf(b);
+            listModel.set(i, label(b));
+        }
+        fileModified = true;
+        select(e);
+        refreshViews(false);
+        statusLabel.setText("ELEME and CONNE: " + mr.description + " (" + (mr.eleme.size() - 1) + " elements, " + (mr.conne.size() - 1) + " connections)");
     }
 
     /** Blocks without which the model cannot run (given the other blocks of the file). */
@@ -1747,30 +1837,129 @@ public class EditT4Frame extends JFrame {
         statusLabel.setText("Block " + b.keyword.trim() + " deleted");
     }
 
+    /** Asks for another TOUGH4 input file and returns the lines of the block with the given keyword (null if cancelled or not found). */
+    private String[] linesFromFile(String kw, StringBuilder name) {
+        JFileChooser fc = new JFileChooser(sourceFile == null ? null : sourceFile.getParentFile());
+        fc.setDialogTitle("Take the " + kw.trim() + " block from this TOUGH4 input file");
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        File f = fc.getSelectedFile();
+        try {
+            T4Input other = T4Input.read(f);
+            T4Input.Block b = other.find(kw);
+            if (b == null) {
+                JOptionPane.showMessageDialog(this, "The file " + f.getName() + " has no " + kw.trim() + " block.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
+                return null;
+            }
+            name.append("File: ").append(f.getName());
+            return b.lines.toArray(new String[0]);
+        } catch (java.io.IOException ex) {
+            JOptionPane.showMessageDialog(this, "The file cannot be read:\n" + ex.getMessage(), "Insert example", JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
+    }
+
     private void insertExample() {
         if (cur == null || cur.isTitle()) {
             return;
         }
-        String[] ex = T4Examples.get(cur.keyword);
-        if (ex == null) {
-            JOptionPane.showMessageDialog(this, "There is no ready-made example for the block " + cur.keyword.trim()
-                    + ".\nSee the page of this keyword in the TOUGH4 user manual.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
-            return;
+        final String kw = cur.keyword;
+        if (!skipMeshDialog && (kw.equals("ELEME") || kw.equals("CONNE"))) {
+            T4MeshGenerator.Result mr = T4MeshDialog.show(this, sourceFile, fontSize, defaultMaterial());
+            if (mr == null || mr.mode.equals("empty")) {
+                return;
+            }
+            if (mr.mode.equals("data")) {
+                applyMesh(mr);
+                return;
+            }
         }
-        if (ex.length == 0) {
-            JOptionPane.showMessageDialog(this, "The block " + cur.keyword.trim() + " has no data lines: the keyword line is enough.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
+        final List<T4Examples.Example> exs = T4Examples.list(kw);
+        if (exs.size() == 1 && exs.get(0).lines.length == 0) {
+            JOptionPane.showMessageDialog(this, "The block " + kw.trim() + " has no data lines: the keyword line is enough.", "Insert example", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         if (!commitCurrent(tabs.getSelectedIndex())) {
             return;
         }
+        final String other = "Another TOUGH4 input file...";
+        final List<String[]> data = new ArrayList<String[]>();
+        final DefaultComboBoxModel<String> cm = new DefaultComboBoxModel<String>();
+        for (T4Examples.Example e : exs) {
+            cm.addElement(e.source);
+            data.add(e.lines);
+        }
+        cm.addElement(other);
+        final JComboBox<String> src = new JComboBox<String>(cm);
+        final JTextArea preview = new JTextArea(14, 90);
+        preview.setEditable(false);
+        preview.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.max(12, fontSize - 3)));
+        final int[] lastGood = {0};
+        if (exs.isEmpty()) {
+            StringBuilder nm = new StringBuilder();
+            String[] ls = linesFromFile(kw, nm);
+            if (ls == null) {
+                return;
+            }
+            cm.insertElementAt(nm.toString(), 0);
+            data.add(0, ls);
+        }
+        src.setSelectedIndex(0);
+        src.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                int i = src.getSelectedIndex();
+                if (i == cm.getSize() - 1) {//another file
+                    StringBuilder nm = new StringBuilder();
+                    String[] ls = linesFromFile(kw, nm);
+                    if (ls == null) {
+                        src.setSelectedIndex(lastGood[0]);
+                        return;
+                    }
+                    cm.insertElementAt(nm.toString(), cm.getSize() - 1);
+                    data.add(ls);
+                    src.setSelectedIndex(cm.getSize() - 2);
+                    return;
+                }
+                lastGood[0] = i;
+                StringBuilder sb = new StringBuilder();
+                for (String l : data.get(i)) {
+                    sb.append(l).append('\n');
+                }
+                preview.setText(sb.toString());
+                preview.setCaretPosition(0);
+            }
+        });
+        src.getActionListeners()[src.getActionListeners().length - 1].actionPerformed(null);
+        JTextArea mod = new JTextArea("What to modify: " + T4Examples.modify(kw));
+        mod.setLineWrap(true);
+        mod.setWrapStyleWord(true);
+        mod.setEditable(false);
+        mod.setOpaque(false);
+        mod.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
+        src.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
+        JPanel top = new JPanel(new BorderLayout(6, 6));
+        JLabel sl = new JLabel("Source of the example:");
+        sl.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
+        top.add(sl, BorderLayout.WEST);
+        top.add(src, BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout(6, 8));
+        panel.add(top, BorderLayout.NORTH);
+        panel.add(new JScrollPane(preview), BorderLayout.CENTER);
+        panel.add(mod, BorderLayout.SOUTH);
+        panel.setPreferredSize(new Dimension(900, 460));
+        int r = JOptionPane.showConfirmDialog(this, panel, "Insert example in " + kw.trim(), JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (r != JOptionPane.OK_OPTION || src.getSelectedIndex() < 0 || src.getSelectedIndex() >= data.size()) {
+            return;
+        }
+        String[] ex = data.get(src.getSelectedIndex());
         boolean hasData = false;
         for (String l : cur.lines) {
             if (!l.trim().isEmpty()) {
                 hasData = true;
             }
         }
-        if (hasData && JOptionPane.showConfirmDialog(this, "The data of the block " + cur.keyword.trim()
+        if (hasData && JOptionPane.showConfirmDialog(this, "The data of the block " + kw.trim()
                 + " will be replaced by the example.\nContinue?", "Insert example", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
             return;
         }
@@ -1784,7 +1973,7 @@ public class EditT4Frame extends JFrame {
             listModel.set(i, label(cur));
         }
         refreshViews(false);
-        statusLabel.setText("Example inserted: adapt the values to your model");
+        statusLabel.setText("Example inserted. To modify: " + T4Examples.modify(kw));
     }
 
     private void selectBlock(int i) {

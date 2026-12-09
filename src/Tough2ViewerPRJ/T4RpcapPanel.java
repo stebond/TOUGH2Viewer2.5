@@ -17,13 +17,23 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.axis.NumberTickUnit;
+import org.jfree.chart.block.LineBorder;
 import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.plot.ValueMarker;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.chart.title.LegendTitle;
+import org.jfree.ui.RectangleEdge;
+import org.jfree.ui.RectangleInsets;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 
@@ -53,6 +63,7 @@ public class T4RpcapPanel implements EditT4Frame.GuidedEditor {
     private final ChartPanel[] charts = new ChartPanel[4];
     private T4Curves.Func irpShown = null;
     private T4Curves.Func icpShown = null;
+    private JTabbedPane chartTabs;
     private boolean loading = false;
     private String origState = "";
 
@@ -65,7 +76,7 @@ public class T4RpcapPanel implements EditT4Frame.GuidedEditor {
         for (T4Curves.Func f : T4Curves.available(T4Curves.ICP, eos)) {
             icpBox.addItem(f);
         }
-        JPanel top = new JPanel(new GridLayout(1, 2, 8, 0));
+        JPanel top = new JPanel(new GridLayout(2, 1, 0, 8));
         JButton irpDef = new JButton("Load typical values");
         irpDef.setToolTipText("Replace the parameters with typical values of this function");
         irpDef.addActionListener(new java.awt.event.ActionListener() {
@@ -86,14 +97,15 @@ public class T4RpcapPanel implements EditT4Frame.GuidedEditor {
         });
         top.add(section("Relative permeability function (IRP) - record RPCAP.1", irpBox, irpDesc, irpParams, irpDef));
         top.add(section("Capillary pressure function (ICP) - record RPCAP.2", icpBox, icpDesc, icpParams, icpDef));
-        JPanel grid = new JPanel(new GridLayout(2, 2, 6, 6));
+        String[] tabNames = {"kr - liquid saturation", "kr - gas saturation", "Pc - liquid saturation", "Pc - gas saturation"};
+        chartTabs = new JTabbedPane();
         for (int i = 0; i < 4; i++) {
-            charts[i] = new ChartPanel(emptyChart());
-            grid.add(charts[i]);
+            charts[i] = new T2VChartPanel(emptyChart());
+            chartTabs.addTab(tabNames[i], charts[i]);
         }
-        JSplitPane sp = new JSplitPane(JSplitPane.VERTICAL_SPLIT, new JScrollPane(top), grid);
-        sp.setResizeWeight(0.4);
-        sp.setDividerLocation(300);
+        JSplitPane sp = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(top), chartTabs);
+        sp.setResizeWeight(0.35);
+        sp.setDividerLocation(560);
         root.add(sp, BorderLayout.CENTER);
         irpBox.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
@@ -359,8 +371,8 @@ public class T4RpcapPanel implements EditT4Frame.GuidedEditor {
         XYSeries krgSl = new XYSeries("krg (gas)");
         XYSeries krlSg = new XYSeries("krl (liquid)");
         XYSeries krgSg = new XYSeries("krg (gas)");
-        XYSeries pcSl = new XYSeries("Pc");
-        XYSeries pcSg = new XYSeries("Pc");
+        XYSeries pcSl = new XYSeries("Pc (liquid saturation)");
+        XYSeries pcSg = new XYSeries("Pc (gas saturation)");
         for (int i = 0; i < NPOINTS; i++) {
             double sl = (double) i / (NPOINTS - 1);
             if (fi.drawable) {
@@ -380,37 +392,107 @@ public class T4RpcapPanel implements EditT4Frame.GuidedEditor {
                 }
             }
         }
-        setChart(0, "kr as a function of the liquid saturation", "Sliq", "kr", krlSl, krgSl, fi.drawable);
-        setChart(1, "kr as a function of the gas saturation", "Sgas", "kr", krlSg, krgSg, fi.drawable);
-        setChart(2, "Pc as a function of the liquid saturation", "Sliq", "Pc (Pa)", pcSl, null, fc.drawable);
-        setChart(3, "Pc as a function of the gas saturation", "Sgas", "Pc (Pa)", pcSg, null, fc.drawable);
+        setChart(0, "Relative permeability vs liquid saturation", "Liquid saturation, S_liq (fraction)", "Relative permeability, k_r (-)", krlSl, krgSl, fi.drawable);
+        setChart(1, "Relative permeability vs gas saturation", "Gas saturation, S_gas (fraction)", "Relative permeability, k_r (-)", krlSg, krgSg, fi.drawable);
+        setChart(2, "Capillary pressure vs liquid saturation", "Liquid saturation, S_liq (fraction)", "Capillary pressure, P_c (Pa)", pcSl, null, fc.drawable);
+        setChart(3, "Capillary pressure vs gas saturation", "Gas saturation, S_gas (fraction)", "Capillary pressure, P_c (Pa)", pcSg, null, fc.drawable);
     }
 
+    private static final java.awt.Color BLUE = new java.awt.Color(0, 114, 178);
+    private static final java.awt.Color ORANGE = new java.awt.Color(213, 94, 0);
+    private static final java.awt.Color GRID = new java.awt.Color(205, 205, 205);
+
+    private static void note(XYPlot plot, String text, int size) {
+        org.jfree.chart.annotations.XYTextAnnotation a = new org.jfree.chart.annotations.XYTextAnnotation(text, 0.5, plot.getRangeAxis().getRange().getLowerBound() + 0.7 * plot.getRangeAxis().getRange().getLength());
+        a.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.ITALIC, size));
+        a.setPaint(new java.awt.Color(90, 90, 90));
+        plot.addAnnotation(a);
+    }
+
+    /** Scientific style: white background, light dashed grid, colour-blind safe colours, thick lines, legend below the plot. */
     private void setChart(int i, String title, String x, String y, XYSeries s1, XYSeries s2, boolean drawable) {
+        boolean kr = s2 != null;
         XYSeriesCollection ds = new XYSeriesCollection();
         ds.addSeries(s1);
-        if (s2 != null) {
+        if (kr) {
             ds.addSeries(s2);
         }
-        String ttl = !drawable ? title + " (not drawn)" : (s1.getItemCount() == 0 ? title + " (check the parameters)" : title);
-        JFreeChart ch = ChartFactory.createXYLineChart(ttl, x, y, ds, PlotOrientation.VERTICAL, s2 != null, false, false);
-        ch.getXYPlot().getDomainAxis().setRange(0, 1);
-        if (s2 != null) {
-            ch.getXYPlot().getRangeAxis().setRange(-0.02, 1.02);
-        }
-        java.awt.Font tf = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, chartFont);
+        JFreeChart ch = ChartFactory.createXYLineChart(title, x, y, ds, PlotOrientation.VERTICAL, kr, false, false);
+        java.awt.Font tf = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, chartFont + 2);
+        java.awt.Font lf = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, chartFont + 1);
         java.awt.Font af = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, chartFont);
+        ch.setBackgroundPaint(java.awt.Color.WHITE);
+        ch.setAntiAlias(true);
         ch.getTitle().setFont(tf);
-        ch.getXYPlot().getDomainAxis().setLabelFont(af);
-        ch.getXYPlot().getDomainAxis().setTickLabelFont(af);
-        ch.getXYPlot().getRangeAxis().setLabelFont(af);
-        ch.getXYPlot().getRangeAxis().setTickLabelFont(af);
-        if (ch.getLegend() != null) {
-            ch.getLegend().setItemFont(af);
+        XYPlot plot = ch.getXYPlot();
+        plot.setBackgroundPaint(java.awt.Color.WHITE);
+        plot.setOutlinePaint(java.awt.Color.BLACK);
+        plot.setOutlineStroke(new java.awt.BasicStroke(1.2f));
+        java.awt.BasicStroke grid = new java.awt.BasicStroke(0.7f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_MITER, 10f, new float[]{3f, 3f}, 0f);
+        plot.setDomainGridlinePaint(GRID);
+        plot.setRangeGridlinePaint(GRID);
+        plot.setDomainGridlineStroke(grid);
+        plot.setRangeGridlineStroke(grid);
+        NumberAxis xa = (NumberAxis) plot.getDomainAxis();
+        NumberAxis ya = (NumberAxis) plot.getRangeAxis();
+        for (NumberAxis a : new NumberAxis[]{xa, ya}) {
+            a.setLabelFont(lf);
+            a.setTickLabelFont(af);
+            a.setAxisLinePaint(java.awt.Color.BLACK);
+            a.setAxisLineStroke(new java.awt.BasicStroke(1.2f));
+            a.setTickMarkPaint(java.awt.Color.BLACK);
+            a.setTickMarkStroke(new java.awt.BasicStroke(1.2f));
         }
-        ch.getXYPlot().getRenderer().setSeriesStroke(0, new java.awt.BasicStroke(2.5f));
-        if (s2 != null) {
-            ch.getXYPlot().getRenderer().setSeriesStroke(1, new java.awt.BasicStroke(2.5f));
+        xa.setRange(0.0, 1.0);
+        xa.setTickUnit(new NumberTickUnit(0.1, new java.text.DecimalFormat("0.0")));
+        java.awt.BasicStroke solid = new java.awt.BasicStroke(2.8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND);
+        java.awt.BasicStroke dashed = new java.awt.BasicStroke(2.8f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_ROUND, 10f, new float[]{10f, 6f}, 0f);
+        XYLineAndShapeRenderer rd = new XYLineAndShapeRenderer(true, false);
+        if (kr) {
+            ya.setRange(-0.02, 1.02);
+            ya.setTickUnit(new NumberTickUnit(0.1, new java.text.DecimalFormat("0.0")));
+            rd.setSeriesPaint(0, BLUE);
+            rd.setSeriesStroke(0, solid);
+            rd.setSeriesPaint(1, ORANGE);
+            rd.setSeriesStroke(1, dashed);
+        } else {
+            rd.setSeriesPaint(0, BLUE);
+            rd.setSeriesStroke(0, solid);
+            double max = 0;
+            for (int j = 0; j < s1.getItemCount(); j++) {
+                max = Math.max(max, Math.abs(s1.getY(j).doubleValue()));
+            }
+            plot.addRangeMarker(new ValueMarker(0.0, java.awt.Color.GRAY, new java.awt.BasicStroke(1.0f)));
+            if (max == 0) {
+                ya.setRange(-1.0, 1.0);
+                ya.setTickUnit(new NumberTickUnit(0.5, new java.text.DecimalFormat("0.0")));
+            } else {
+                ya.setAutoRangeIncludesZero(true);
+                ya.setUpperMargin(0.06);
+                ya.setLowerMargin(0.06);
+                ya.setNumberFormatOverride(new java.text.DecimalFormat(max >= 1e5 || max < 1e-2 ? "0.0##E0" : "#,##0.0##"));
+            }
+        }
+        plot.setRenderer(rd);
+        LegendTitle lg = ch.getLegend();
+        if (lg != null) {
+            lg.setItemFont(af);
+            lg.setPosition(RectangleEdge.BOTTOM);
+            lg.setFrame(new LineBorder(new java.awt.Color(160, 160, 160), new java.awt.BasicStroke(0.8f), new RectangleInsets(2, 4, 2, 4)));
+            lg.setBackgroundPaint(java.awt.Color.WHITE);
+        }
+        if (!drawable) {
+            if (!kr) {
+                ya.setRange(0.0, 1.0);
+            }
+            note(plot, "The curves of this function are not drawn", chartFont + 1);
+        } else if (s1.getItemCount() == 0) {
+            if (!kr) {
+                ya.setRange(0.0, 1.0);
+            }
+            note(plot, "Check the parameters: the curve cannot be calculated", chartFont + 1);
+        } else if (!kr && s1.getMaxY() == 0 && s1.getMinY() == 0) {
+            note(plot, "Capillary pressure is zero", chartFont + 1);
         }
         charts[i].setChart(ch);
     }
