@@ -20,6 +20,7 @@ public class NewJFrame extends javax.swing.JFrame {
      */
     public NewJFrame() {
         initComponents();
+        setTitle("Test: new frame");
         this.getContentPane().setLayout(new BorderLayout());
         final JCheckBoxTree cbt = new JCheckBoxTree();
         this.getContentPane().add(cbt);

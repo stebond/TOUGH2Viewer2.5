@@ -27,6 +27,7 @@ public class SelectProjectFolder extends javax.swing.JDialog {
     public SelectProjectFolder(java.awt.Frame parent, boolean modal) {
          super(parent, modal);
         initComponents();
+        setTitle("Select project folder");
         String current_dir= System.getProperty("user.dir");
         jLabel2.setText(current_dir);
         SimpleDateFormat formatter = new SimpleDateFormat("yyyy_MM_dd_HH_mm_ss_SSS");

@@ -144,7 +144,7 @@ public class BlockModel3D_BETA_TESTING extends javax.swing.JFrame {
         // Initialize the GUI components
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
-        this.setTitle("VoronoiModelBlock3D_BETA");
+        this.setTitle("Voronoi 3D block model (test)");
         
         // Create Canvas3D and SimpleUniverse; add canvas to drawing panel
         //Default values:

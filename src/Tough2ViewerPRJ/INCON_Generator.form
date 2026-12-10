@@ -1436,7 +1436,7 @@
                           <Constraints>
                             <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
                               <JTabbedPaneConstraints tabName="Polin.">
-                                <Property name="tabTitle" type="java.lang.String" value="Polin."/>
+                                <Property name="tabTitle" type="java.lang.String" value="Polyn."/>
                               </JTabbedPaneConstraints>
                             </Constraint>
                           </Constraints>
@@ -1976,7 +1976,7 @@
             <Component class="javax.swing.JButton" name="jButton11">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Choose File to save as..."/>
-                <Property name="toolTipText" type="java.lang.String" value="Choose a file in the correct path. The INCON file exstension will be added to the file name.."/>
+                <Property name="toolTipText" type="java.lang.String" value="Choose a file in the correct path. The INCON file extension will be added to the file name."/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButton11ActionPerformed"/>
@@ -2110,7 +2110,7 @@
                   <Font name="Courier New" size="14" style="0"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value="%2d"/>
-                <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt; &#xa;USE:&lt;br&gt;&#xa;&quot; %19e&quot; 20 chars variable lenght (for DOUBLE), space separated&lt;br&gt;&#xa;&quot;%2d&quot; 2 chars variable lenght (for INTEGER)&lt;br&gt;&#xa; &lt;/html&gt;"/>
+                <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt; &#xa;USE:&lt;br&gt;&#xa;&quot; %19e&quot; 20 chars variable length (for DOUBLE), space separated&lt;br&gt;&#xa;&quot;%2d&quot; 2 chars variable length (for INTEGER)&lt;br&gt;&#xa; &lt;/html&gt;"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="jTextFieldVar1">
@@ -2119,7 +2119,7 @@
                   <Font name="Courier New" size="14" style="0"/>
                 </Property>
                 <Property name="text" type="java.lang.String" value=" %19e"/>
-                <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt; &#xa;USE:&lt;br&gt;&#xa;&quot; %19e&quot; 20 chars variable lenght (for DOUBLE), space separated&lt;br&gt;&#xa;&quot;%2d&quot; 2 chars variable lenght (for INTEGER)&lt;br&gt;&#xa; &lt;/html&gt;"/>
+                <Property name="toolTipText" type="java.lang.String" value="&lt;html&gt; &#xa;USE:&lt;br&gt;&#xa;&quot; %19e&quot; 20 chars variable length (for DOUBLE), space separated&lt;br&gt;&#xa;&quot;%2d&quot; 2 chars variable length (for INTEGER)&lt;br&gt;&#xa; &lt;/html&gt;"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JSlider" name="jSlider2">
@@ -2280,7 +2280,7 @@
             <Component class="javax.swing.JButton" name="jButtonSaveIC_modflow">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Choose File to save as..."/>
-                <Property name="toolTipText" type="java.lang.String" value="Choose a file in the correct path. The INCON file exstension will be added to the file name.."/>
+                <Property name="toolTipText" type="java.lang.String" value="Choose a file in the correct path. The INCON file extension will be added to the file name."/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jButtonSaveIC_modflowActionPerformed"/>
@@ -2390,7 +2390,7 @@
                   <SubComponents>
                     <Component class="javax.swing.JLabel" name="jLabel24">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="Varibale type:"/>
+                        <Property name="text" type="java.lang.String" value="Variable type:"/>
                       </Properties>
                     </Component>
                     <Component class="javax.swing.JRadioButton" name="jRadioButtonDoubleModflow">

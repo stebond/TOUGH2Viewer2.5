@@ -21,3 +21,6 @@ hs_err_pid*.log
 /TBSIM2.par
 /TBSIM_LASt_run.par
 /buildnumber.dat
+
+# GUI snapshots for the manual (Options > Developer > Save Snapshot GUI)
+/figures/

@@ -5673,7 +5673,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         sottostringa = linea.substring(15, 20);
                         SingolLine.add(sottostringa);
                         if (linea.length() < 60) {
-                            String error = "Check MESH file. Line lenght<60 (" + Integer.toString(linea.length()) + ")";
+                            String error = "Check MESH file. Line length<60 (" + Integer.toString(linea.length()) + ")";
                             JOptionPane.showMessageDialog(null, error);
                             return false;
                         } else {
@@ -6073,7 +6073,7 @@ public boolean read_TOUGHREACT_file(File file) {
                     SingolLine.add(sottostringa);
                     if (linea.length() < eleme_field[selected_index][3])
                     {//X
-                        String error = "Check MESH file. Line lenght<50 (" + Integer.toString(linea.length()) + ")";
+                        String error = "Check MESH file. Line length<50 (" + Integer.toString(linea.length()) + ")";
                         JOptionPane.showMessageDialog(null, error);
                         return false;
                     } else {
@@ -6669,7 +6669,7 @@ public boolean read_TOUGHREACT_file(File file) {
                         OneElementParsed.add(sottostringa);
                         if (linea.length() < eleme_field[selected_index][3])
                         {//X
-                            String error = "Check MESH file. Line lenght<50 (" + Integer.toString(linea.length()) + ")";
+                            String error = "Check MESH file. Line length<50 (" + Integer.toString(linea.length()) + ")";
                             JOptionPane.showMessageDialog(null, error);
                             return false;
                         } else {

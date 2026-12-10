@@ -66,7 +66,7 @@ public class FindBlockVoronoi3D extends javax.swing.JFrame {
         jButtonClose = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Find Blocks");
+        setTitle("Find blocks (Voronoi model)");
 
         jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("Block information"));
 
@@ -95,7 +95,7 @@ public class FindBlockVoronoi3D extends javax.swing.JFrame {
         jLabel6.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabel6.setText("Label6");
 
-        jButtonSelectNeighboroud.setText("SelectNeighbord");
+        jButtonSelectNeighboroud.setText("Select neighbors");
         jButtonSelectNeighboroud.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonSelectNeighboroudActionPerformed(evt);

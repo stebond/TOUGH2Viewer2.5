@@ -26,6 +26,7 @@ public class AutoSnap extends javax.swing.JFrame {
     int type;
     public AutoSnap(JFrame parent, int mytype) {
         initComponents();
+        setTitle("Automatic snapshots");
         buttonGroup1.add(jRadioButton1);
         buttonGroup1.add(jRadioButton2);
         buttonGroup2.add(jRadioButton3);

@@ -1542,7 +1542,7 @@ public class INCON_Generator extends javax.swing.JFrame {
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
-        jTabbedPane3.addTab("Polin.", jPanel16);
+        jTabbedPane3.addTab("Polyn.", jPanel16);
 
         jLabel39.setText("k=C*Por/(1-Por)^2");
 
@@ -1779,7 +1779,7 @@ public class INCON_Generator extends javax.swing.JFrame {
         });
 
         jButton11.setText("Choose File to save as...");
-        jButton11.setToolTipText("Choose a file in the correct path. The INCON file exstension will be added to the file name..");
+        jButton11.setToolTipText("Choose a file in the correct path. The INCON file extension will be added to the file name.");
         jButton11.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton11ActionPerformed(evt);
@@ -2008,7 +2008,7 @@ public class INCON_Generator extends javax.swing.JFrame {
         jLabel21.setText("Select a file name for saving:");
 
         jButtonSaveIC_modflow.setText("Choose File to save as...");
-        jButtonSaveIC_modflow.setToolTipText("Choose a file in the correct path. The INCON file exstension will be added to the file name..");
+        jButtonSaveIC_modflow.setToolTipText("Choose a file in the correct path. The INCON file extension will be added to the file name.");
         jButtonSaveIC_modflow.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonSaveIC_modflowActionPerformed(evt);
@@ -2031,7 +2031,7 @@ public class INCON_Generator extends javax.swing.JFrame {
 
         jPanel10.setBorder(javax.swing.BorderFactory.createTitledBorder("Table format"));
 
-        jLabel24.setText("Varibale type:");
+        jLabel24.setText("Variable type:");
 
         buttonGroup4.add(jRadioButtonDoubleModflow);
         jRadioButtonDoubleModflow.setSelected(true);

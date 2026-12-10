@@ -2172,7 +2172,7 @@ private void read2DVariabilityModelFromFile() {
             }
         });
 
-        jButton2.setText("Remove Selectd row");
+        jButton2.setText("Remove selected row");
         jButton2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton2ActionPerformed(evt);
@@ -3329,7 +3329,7 @@ private void read2DVariabilityModelFromFile() {
 
         jTabbedPane6.addTab("3D Maps", jPanel21);
 
-        jButton14.setText("Setparameters");
+        jButton14.setText("Set parameters");
         jButton14.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton14ActionPerformed(evt);
@@ -3572,7 +3572,7 @@ private void read2DVariabilityModelFromFile() {
         });
 
         jTextField96.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
-        jTextField96.setText("File with conditionig data (eg. nscore.out)");
+        jTextField96.setText("File with conditioning data (e.g. nscore.out)");
 
         jButton33.setText("Select file ...");
         jButton33.addActionListener(new java.awt.event.ActionListener() {
@@ -4205,7 +4205,7 @@ private void read2DVariabilityModelFromFile() {
         jPanel31.add(jTextField93, gridBagConstraints);
 
         jButton30.setText("Convert");
-        jButton30.setToolTipText("Convert the selected variables in a lognormal shape between in and max");
+        jButton30.setToolTipText("Convert the selected variables in a lognormal shape between min and max");
         jButton30.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton30ActionPerformed(evt);
@@ -5305,7 +5305,7 @@ private void read2DVariabilityModelFromFile() {
         {
             
             String title = "Warning";
-            String message = "Search Radius=0, but simulation is supposed to be conditioned.\nNo conditionig data will be used!\nDo you want to continue execution?";
+            String message = "Search Radius=0, but simulation is supposed to be conditioned.\nNo conditioning data will be used!\nDo you want to continue execution?";
             // Custom button labels
             Object[] options = {"Continue", "Stop"};
             int choice = JOptionPane.showOptionDialog(

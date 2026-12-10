@@ -137,7 +137,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
         jButton9 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Properties modifier ");
+        setTitle("Properties modifier");
 
         jButton4.setText("Close");
         jButton4.addActionListener(new java.awt.event.ActionListener() {
@@ -299,7 +299,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                 .addGap(0, 11, Short.MAX_VALUE))
         );
 
-        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Assignation from CSV"));
+        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Assignment from CSV"));
 
         jButton13.setText("CSV file");
         jButton13.setToolTipText("Select a CSV containing at least one column with label RockType");
@@ -487,7 +487,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
         });
         jScrollPane1.setViewportView(jList1);
 
-        jLabel7.setText("Permeability modifer variables to be used:");
+        jLabel7.setText("Permeability modifier variables to be used:");
 
         javax.swing.GroupLayout jPanel6Layout = new javax.swing.GroupLayout(jPanel6);
         jPanel6.setLayout(jPanel6Layout);
@@ -710,7 +710,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
         if (jTextField1.getText().length() > 5 || jTextField1.getText().length() < 5) {
-            String error = "The lenght of the rocktype cannot be <> 5 characters. Please modify.";
+            String error = "The length of the rocktype cannot be <> 5 characters. Please modify.";
             JOptionPane.showMessageDialog(null, error);
 
         } else {

@@ -15,6 +15,7 @@ public class temp extends javax.swing.JFrame {
      */
     public temp() {
         initComponents();
+        setTitle("Well block sizes");
     }
 
     /**

@@ -24,6 +24,7 @@ public class Wall_List_Generator_frame extends javax.swing.JDialog {
     public Wall_List_Generator_frame(java.awt.Frame parent, boolean modal) {
          super(parent, modal);
         initComponents();
+        setTitle("Wall list generator");
         tmp=(MeshGenerator3D)parent;
         
         myOutputFolder=tmp.OutputFolder;

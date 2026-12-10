@@ -34,6 +34,7 @@ public class NewOkCancelDialog extends javax.swing.JDialog {
     public NewOkCancelDialog(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        setTitle("OK / Cancel");
 
         // Close the dialog when Esc is pressed
         String cancelName = "cancel";

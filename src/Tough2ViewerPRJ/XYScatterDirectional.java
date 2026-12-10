@@ -352,7 +352,7 @@ public class XYScatterDirectional extends javax.swing.JFrame implements AxisChan
         jButtonClose = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Profiles");
+        setTitle("Profiles along a direction");
 
         jPanel1.setAutoscrolls(true);
         jPanel1.setOpaque(false);

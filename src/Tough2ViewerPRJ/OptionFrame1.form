@@ -253,7 +253,7 @@
             </Component>
             <Component class="javax.swing.JCheckBox" name="jCheckBox14">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Use logaritmic scale"/>
+                <Property name="text" type="java.lang.String" value="Use logarithmic scale"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jCheckBox14ActionPerformed"/>
@@ -912,7 +912,7 @@
             </Component>
             <Component class="javax.swing.JLabel" name="jLabel17">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Vector lenght"/>
+                <Property name="text" type="java.lang.String" value="Vector length"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JButton" name="jButton10">
@@ -1069,7 +1069,7 @@
             <Component class="javax.swing.JCheckBox" name="jCheckBox15">
               <Properties>
                 <Property name="selected" type="boolean" value="true"/>
-                <Property name="text" type="java.lang.String" value="Use MultiProcessors"/>
+                <Property name="text" type="java.lang.String" value="Use multiple processors"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jCheckBox15ActionPerformed"/>
@@ -1411,7 +1411,7 @@
             <Component class="javax.swing.JCheckBox" name="jCheckBox9">
               <Properties>
                 <Property name="selected" type="boolean" value="true"/>
-                <Property name="text" type="java.lang.String" value="Yaxis with scientific notation"/>
+                <Property name="text" type="java.lang.String" value="Y axis with scientific notation"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jCheckBox9ActionPerformed"/>
@@ -1600,7 +1600,7 @@
                 <Component class="javax.swing.JCheckBox" name="jCheckBox16">
                   <Properties>
                     <Property name="selected" type="boolean" value="true"/>
-                    <Property name="text" type="java.lang.String" value="unfilled shaped"/>
+                    <Property name="text" type="java.lang.String" value="unfilled shapes"/>
                   </Properties>
                   <Events>
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jCheckBox16ActionPerformed"/>
@@ -1802,8 +1802,12 @@
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" alignment="0" attributes="0">
                       <EmptySpace min="-2" pref="25" max="-2" attributes="0"/>
-                      <Component id="jCheckBox19" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace pref="642" max="32767" attributes="0"/>
+                      <Group type="103" groupAlignment="0" attributes="0">
+                          <Component id="jCheckBox21" min="-2" max="-2" attributes="0"/>
+                          <Component id="jCheckBox20" min="-2" max="-2" attributes="0"/>
+                          <Component id="jCheckBox19" min="-2" max="-2" attributes="0"/>
+                      </Group>
+                      <EmptySpace pref="573" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -1812,7 +1816,11 @@
                   <Group type="102" alignment="0" attributes="0">
                       <EmptySpace min="-2" pref="17" max="-2" attributes="0"/>
                       <Component id="jCheckBox19" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace pref="514" max="32767" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="jCheckBox20" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="jCheckBox21" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace pref="448" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -1820,7 +1828,17 @@
           <SubComponents>
             <Component class="javax.swing.JCheckBox" name="jCheckBox19">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Save Snapshot GUI"/>
+                <Property name="text" type="java.lang.String" value="Save Snapshot GUI (opening)"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JCheckBox" name="jCheckBox20">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Save Snapshot GUI (closing)"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JCheckBox" name="jCheckBox21">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Save  Snapshot GUI changed"/>
               </Properties>
             </Component>
           </SubComponents>

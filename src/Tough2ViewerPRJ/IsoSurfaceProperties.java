@@ -51,7 +51,7 @@ public class IsoSurfaceProperties extends javax.swing.JFrame {
         jButton1 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("IsoSurfaceProperties");
+        setTitle("Isosurface properties");
 
         jButtonBackGroundControl.setText("BackGroundColor");
         jButtonBackGroundControl.addActionListener(new java.awt.event.ActionListener() {

@@ -25,6 +25,7 @@ public class SetBounds extends javax.swing.JDialog {
     public SetBounds(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        setTitle("Mesh bounds");
         tmp=(MeshGenerator3D)parent;
         xmin=tmp.xmin;
         ymin=tmp.ymin;
@@ -211,7 +212,7 @@ public class SetBounds extends javax.swing.JDialog {
         );
 
         jButton1.setText("Compute Bounds from data");
-        jButton1.setToolTipText("Bounds are determinated by the inserted data");
+        jButton1.setToolTipText("Bounds are determined by the inserted data");
         jButton1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton1ActionPerformed(evt);

@@ -89,7 +89,7 @@ System.out.println("Vendor: "+p.getImplementationVendor());
             }
         });
 
-        jLabel6.setText("S. Bondua', V. Bortolotti ");
+        jLabel6.setText("S. Bondu\u00e0, V. Bortolotti ");
 
         jLabel7.setText("Coded by:");
 

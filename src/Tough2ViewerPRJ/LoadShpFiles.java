@@ -84,7 +84,7 @@ public class LoadShpFiles extends javax.swing.JFrame {
         jCheckBoxClosedSurface = new javax.swing.JCheckBox();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("LoadShapeFile");
+        setTitle("Import shapefile, raster or PLY surface");
         setResizable(false);
 
         jButtonClose.setText("Close");

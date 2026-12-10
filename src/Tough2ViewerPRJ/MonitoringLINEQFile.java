@@ -2052,7 +2052,7 @@ private void update_chart_FStatus()
 
         jLabel2.setText("N. of beeps:");
 
-        jSpinner1.setToolTipText("Number of beep whn simulation end. 0=continuos");
+        jSpinner1.setToolTipText("Number of beeps when the simulation ends. 0 = continuous");
         jSpinner1.setValue(3);
 
         jCheckBox12.setSelected(true);

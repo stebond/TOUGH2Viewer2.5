@@ -136,7 +136,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel6">
       <Properties>
-        <Property name="text" type="java.lang.String" value="S. Bondua&apos;, V. Bortolotti "/>
+        <Property name="text" type="java.lang.String" value="S. Bondu&#xe0;, V. Bortolotti "/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel7">

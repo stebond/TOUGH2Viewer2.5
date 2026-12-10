@@ -533,7 +533,7 @@ public class PlotXYvari1 extends javax.swing.JFrame {
             }
         });
 
-        jLabel5.setText("Line Thicknes");
+        jLabel5.setText("Line Thickness");
 
         javax.swing.GroupLayout jPanel10Layout = new javax.swing.GroupLayout(jPanel10);
         jPanel10.setLayout(jPanel10Layout);
@@ -625,7 +625,7 @@ public class PlotXYvari1 extends javax.swing.JFrame {
 
         jScrollPane2.setViewportView(jTabbedPane1);
 
-        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Block selecton"));
+        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Block selection"));
         jPanel5.setAutoscrolls(true);
         jPanel5.setPreferredSize(new java.awt.Dimension(300, 300));
         jPanel5.addMouseListener(new java.awt.event.MouseAdapter() {

@@ -105,7 +105,7 @@ public class MeshGenerator3D_1 extends javax.swing.JFrame {
         // Initialize the GUI components
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
-        this.setTitle("MeshGenerator3D");
+        this.setTitle("Mesh generator 3D (alternative version)");
 
         
         final JCheckBoxTree cbt = new JCheckBoxTree();
@@ -397,7 +397,7 @@ public class MeshGenerator3D_1 extends javax.swing.JFrame {
         jToolBar1.setRollover(true);
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("MeshGenerator3D");
+        setTitle("Mesh generator 3D (alternative version)");
 
         guiPanel.setLayout(new java.awt.GridLayout(1, 0));
 

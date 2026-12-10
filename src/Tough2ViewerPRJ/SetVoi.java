@@ -142,7 +142,7 @@ public class SetVoi extends javax.swing.JFrame {
         jButton1 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("SetVOI");
+        setTitle("Volume of interest (VOI)");
 
         jButtonClose.setText("Close");
         jButtonClose.addActionListener(new java.awt.event.ActionListener() {
@@ -670,7 +670,7 @@ public class SetVoi extends javax.swing.JFrame {
             bottom_left = true;
             top_right = false;
             jToggleButton2.setSelected(false);
-            jToggleButton2.setText("Pick Righ Left Corner OFF");
+            jToggleButton2.setText("Pick Right Top Corner OFF");
         } else {
             jToggleButton1.setText("Pick Left Bottom Corner OFF");
             bottom_left = false;

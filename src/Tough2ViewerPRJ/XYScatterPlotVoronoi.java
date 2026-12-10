@@ -656,7 +656,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
         jButton3 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Profiles");
+        setTitle("Profiles (Voronoi grid)");
 
         jButtonClose.setText("Close");
         jButtonClose.addActionListener(new java.awt.event.ActionListener() {

@@ -57,6 +57,20 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 GuiSnapshot.setEnabled(jCheckBox19.isSelected());
             }
         });
+        jCheckBox20.setSelected(GuiSnapshot.isOnClose());
+        jCheckBox20.setToolTipText("Saves silently a PNG image of every form when it is closed, in the folder " + GuiSnapshot.folder().getPath());
+        jCheckBox20.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                GuiSnapshot.setOnClose(jCheckBox20.isSelected());
+            }
+        });
+        jCheckBox21.setSelected(GuiSnapshot.isOnChange());
+        jCheckBox21.setToolTipText("Saves silently a numbered PNG image of a form every time it changes (combo box, check box, tab, button, plot...), in the folder " + GuiSnapshot.folder().getPath());
+        jCheckBox21.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                GuiSnapshot.setOnChange(jCheckBox21.isSelected());
+            }
+        });
         int dimension = (int) Tough2Viewer.dataobj.ShapeDimension;
         float thick = Tough2Viewer.dataobj.LineThicness;
         jComboBoxLineThicness.setSelectedIndex((int) thick);
@@ -445,6 +459,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jButton17 = new javax.swing.JButton();
         jPanel15 = new javax.swing.JPanel();
         jCheckBox19 = new javax.swing.JCheckBox();
+        jCheckBox20 = new javax.swing.JCheckBox();
+        jCheckBox21 = new javax.swing.JCheckBox();
         jButton9 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
@@ -515,7 +531,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
             }
         });
 
-        jCheckBox14.setText("Use logaritmic scale");
+        jCheckBox14.setText("Use logarithmic scale");
         jCheckBox14.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jCheckBox14ActionPerformed(evt);
@@ -999,7 +1015,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jTextField7.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         jTextField7.setText("0.1");
 
-        jLabel17.setText("Vector lenght");
+        jLabel17.setText("Vector length");
 
         jButton10.setText("Apply");
         jButton10.addActionListener(new java.awt.event.ActionListener() {
@@ -1085,7 +1101,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         });
 
         jCheckBox15.setSelected(true);
-        jCheckBox15.setText("Use MultiProcessors");
+        jCheckBox15.setText("Use multiple processors");
         jCheckBox15.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jCheckBox15ActionPerformed(evt);
@@ -1320,7 +1336,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         });
 
         jCheckBox9.setSelected(true);
-        jCheckBox9.setText("Yaxis with scientific notation");
+        jCheckBox9.setText("Y axis with scientific notation");
         jCheckBox9.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jCheckBox9ActionPerformed(evt);
@@ -1381,7 +1397,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         });
 
         jCheckBox16.setSelected(true);
-        jCheckBox16.setText("unfilled shaped");
+        jCheckBox16.setText("unfilled shapes");
         jCheckBox16.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jCheckBox16ActionPerformed(evt);
@@ -1584,7 +1600,11 @@ public class OptionFrame1 extends javax.swing.JFrame {
 
         jTabbedPane1.addTab("Plot Format", jPanel1);
 
-        jCheckBox19.setText("Save Snapshot GUI");
+        jCheckBox19.setText("Save Snapshot GUI (opening)");
+
+        jCheckBox20.setText("Save Snapshot GUI (closing)");
+
+        jCheckBox21.setText("Save  Snapshot GUI changed");
 
         javax.swing.GroupLayout jPanel15Layout = new javax.swing.GroupLayout(jPanel15);
         jPanel15.setLayout(jPanel15Layout);
@@ -1592,15 +1612,22 @@ public class OptionFrame1 extends javax.swing.JFrame {
             jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel15Layout.createSequentialGroup()
                 .addGap(25, 25, 25)
-                .addComponent(jCheckBox19)
-                .addContainerGap(642, Short.MAX_VALUE))
+                .addGroup(jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jCheckBox21)
+                    .addComponent(jCheckBox20)
+                    .addComponent(jCheckBox19))
+                .addContainerGap(573, Short.MAX_VALUE))
         );
         jPanel15Layout.setVerticalGroup(
             jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel15Layout.createSequentialGroup()
                 .addGap(17, 17, 17)
                 .addComponent(jCheckBox19)
-                .addContainerGap(514, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox20)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox21)
+                .addContainerGap(448, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Developer", jPanel15);
@@ -2200,6 +2227,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
     private javax.swing.JCheckBox jCheckBox18;
     private javax.swing.JCheckBox jCheckBox19;
     private javax.swing.JCheckBox jCheckBox2;
+    private javax.swing.JCheckBox jCheckBox20;
+    private javax.swing.JCheckBox jCheckBox21;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;
     private javax.swing.JCheckBox jCheckBox5;

@@ -24,6 +24,7 @@ public class CONNE_Editor extends javax.swing.JFrame {
     ArrayList conne_preview;
     public CONNE_Editor() {
         initComponents();
+        setTitle("CONNE editor");
         
         ArrayList rocksnames = Tough2Viewer.dataobj.get_rocknames();
         int tipirocce = rocksnames.size();

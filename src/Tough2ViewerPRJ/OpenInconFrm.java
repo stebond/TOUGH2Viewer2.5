@@ -32,6 +32,7 @@ public class OpenInconFrm extends javax.swing.JFrame {
     public OpenInconFrm(int calling_parent) {
         parent = calling_parent;
         initComponents();
+        setTitle("Open INCON, GENER or CSV data");
         jButton2.setToolTipText("WARNING: Variables names separated by \",\". If you have Variables separated by \" \", then use *.tec button of the Voro++ input box");
     }
 
@@ -79,7 +80,7 @@ public class OpenInconFrm extends javax.swing.JFrame {
 
         jLabel1.setText("InconStyle");
 
-        jButton2.setText("TOUGHReact file..");
+        jButton2.setText("TOUGHREACT file...");
         jButton2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton2ActionPerformed(evt);
@@ -94,7 +95,7 @@ public class OpenInconFrm extends javax.swing.JFrame {
         });
 
         jButton4.setText("CSV...");
-        jButton4.setToolTipText("Read a space separated file. The number of rows must match the number of block. Every row must have the same number of values!");
+        jButton4.setToolTipText("Read a space separated file. The number of rows must match the number of blocks. Every row must have the same number of values!");
         jButton4.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton4ActionPerformed(evt);

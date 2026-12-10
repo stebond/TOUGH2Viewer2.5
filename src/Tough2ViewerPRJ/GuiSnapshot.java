@@ -14,22 +14,41 @@ import java.awt.Window;
 import java.awt.event.AWTEventListener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.ItemEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.imageio.ImageIO;
+import javax.swing.AbstractButton;
 import javax.swing.JColorChooser;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /**
- * Developer tool for the user manual: when it is enabled, a snapshot of every form (JFrame or JDialog) is saved
- * silently as a PNG file in the folder "figures" of the project every time the form is opened.
- * The file name is made of the class of the form and its title, so the same form always overwrites its own file
- * and the folder contains the latest image of every form.
+ * Developer tool for the user manual: it saves silently a snapshot of the forms (JFrame or JDialog) as PNG files in the
+ * folder "figures" of the project. Three independent modes:
+ * <ul>
+ * <li>opening: a snapshot when the form is opened (one file per form, overwritten at every opening);</li>
+ * <li>closing: a snapshot when the form is closed (it overwrites the file of the opening);</li>
+ * <li>changes: a numbered snapshot every time the form changes (selection of a combo box, a check box, a tab, a button,
+ * a new plot...). The file name has the form, the sequence number and what was touched, e.g.
+ * "MonitoringLINEQFile - 003 - combo Pressure.png". A snapshot is saved only if the picture is really different from the last one.</li>
+ * </ul>
  */
 public final class GuiSnapshot {
 
@@ -37,9 +56,22 @@ public final class GuiSnapshot {
     public static final String FOLDER = "figures";
     /** Time between the opening of the form and the snapshot (ms): the form must be drawn and filled with data. */
     private static final int DELAY_MS = 1500;
+    /** Mode "changes": time after the last action of the user, and second look for the slow updates (plots) (ms). */
+    private static final int SETTLE_MS = 1000;
+    private static final int SLOW_MS = 2500;
+    /** Mode "changes": number of pixels that must differ to consider a picture new (a blinking cursor is much smaller). */
+    private static final int MIN_DIFF = 300;
+    private static final int MIN_DIFF_ACTION = 40;
 
     private static boolean enabled = false;
+    private static boolean onClose = false;
+    private static boolean onChange = false;
     private static AWTEventListener listener = null;
+    /** Windows that already have the closing listener, and windows whose snapshot of the closing has been saved. */
+    private static final Set<Window> watched = Collections.newSetFromMap(new WeakHashMap<Window, Boolean>());
+    private static final Set<Window> closedSaved = Collections.newSetFromMap(new WeakHashMap<Window, Boolean>());
+    private static final Map<Window, Watch> changes = new WeakHashMap<Window, Watch>();
+    private static final Map<String, Integer> counters = new HashMap<String, Integer>();
 
     private GuiSnapshot() {
     }
@@ -48,32 +80,96 @@ public final class GuiSnapshot {
         return enabled;
     }
 
+    public static boolean isOnClose() {
+        return onClose;
+    }
+
+    public static boolean isOnChange() {
+        return onChange;
+    }
+
     /** Folder where the snapshots are saved. */
     public static File folder() {
         return new File(System.getProperty("user.dir"), FOLDER);
     }
 
+    /** Snapshot when the form is opened. */
     public static synchronized void setEnabled(boolean on) {
-        if (on == enabled) {
-            return;
-        }
         enabled = on;
-        if (on) {
+        update();
+    }
+
+    /** Snapshot when the form is closed (the file of the opening is overwritten: it shows the final state of the form). */
+    public static synchronized void setOnClose(boolean on) {
+        onClose = on;
+        update();
+    }
+
+    /** Numbered snapshots every time the form changes. */
+    public static synchronized void setOnChange(boolean on) {
+        onChange = on;
+        if (!on) {
+            for (Watch w : changes.values()) {
+                w.timer.stop();
+            }
+            changes.clear();
+        }
+        update();
+    }
+
+    private static void update() {
+        boolean need = enabled || onClose || onChange;
+        if (need && listener == null) {
             listener = new AWTEventListener() {
                 public void eventDispatched(AWTEvent e) {
-                    if (e.getID() == WindowEvent.WINDOW_OPENED && e.getSource() instanceof Window) {
-                        schedule((Window) e.getSource());
-                    }
+                    handle(e);
                 }
             };
-            Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.WINDOW_EVENT_MASK);
-        } else if (listener != null) {
+            Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.WINDOW_EVENT_MASK | AWTEvent.ACTION_EVENT_MASK
+                    | AWTEvent.ITEM_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK | AWTEvent.KEY_EVENT_MASK);
+        } else if (!need && listener != null) {
             Toolkit.getDefaultToolkit().removeAWTEventListener(listener);
             listener = null;
         }
     }
 
-    private static boolean isForm(Window w) {
+    private static void handle(AWTEvent e) {
+        try {
+            int id = e.getID();
+            if (id == WindowEvent.WINDOW_OPENED && e.getSource() instanceof Window) {
+                Window w = (Window) e.getSource();
+                if (isForm(w)) {
+                    closedSaved.remove(w);
+                    if (enabled) {
+                        schedule(w);
+                    }
+                    if (onClose) {
+                        watch(w);
+                    }
+                    if (onChange) {
+                        touch(w, w, true, "open");
+                    }
+                }
+                return;
+            }
+            if (!onChange || !(e.getSource() instanceof Component)) {
+                return;
+            }
+            boolean action = id == ActionEvent.ACTION_PERFORMED || id == ItemEvent.ITEM_STATE_CHANGED;
+            if (action || id == MouseEvent.MOUSE_RELEASED || id == KeyEvent.KEY_RELEASED) {
+                Component c = (Component) e.getSource();
+                Window w = formOf(c);
+                if (w != null && w.isShowing()) {
+                    touch(w, c, action, null);
+                }
+            }
+        } catch (RuntimeException ex) {
+            //silent: the snapshots must never disturb the user
+        }
+    }
+
+    // ------------------------------------------------------------------ forms
+    static boolean isForm(Window w) {
         if (!(w instanceof JFrame) && !(w instanceof JDialog)) {
             return false;
         }
@@ -98,14 +194,21 @@ public final class GuiSnapshot {
         return false;
     }
 
-    private static void schedule(final Window w) {
-        if (!enabled || !isForm(w)) {
-            return;
+    /** Form that contains the component (pop-ups of the combo boxes belong to the form of their owner), or null. */
+    private static Window formOf(Component c) {
+        Window w = c instanceof Window ? (Window) c : SwingUtilities.getWindowAncestor(c);
+        while (w != null && !(w instanceof JFrame) && !(w instanceof JDialog)) {
+            w = w.getOwner();
         }
+        return w != null && isForm(w) ? w : null;
+    }
+
+    // ------------------------------------------------------------------ opening and closing
+    private static void schedule(final Window w) {
         Timer t = new Timer(DELAY_MS, new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 if (enabled && w.isShowing()) {
-                    save(w);
+                    write(capture(w, true), fileName(w) + ".png");
                 }
             }
         });
@@ -113,7 +216,150 @@ public final class GuiSnapshot {
         t.start();
     }
 
-    /** Name of the file: class of the form and title of the window, only with safe characters. */
+    /** Adds to the form the listener that saves the snapshot when it is closed. */
+    private static void watch(final Window w) {
+        if (!watched.add(w)) {
+            return;
+        }
+        w.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                //the user closes the form with the button of the window: it is still on the screen
+                if (onClose && w.isShowing() && closedSaved.add(w)) {
+                    write(capture(w, true), fileName(w) + ".png");
+                }
+            }
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                //the program closed the form (dispose): it is not on the screen any more, the components are drawn
+                if (onClose && closedSaved.add(w)) {
+                    write(capture(w, false), fileName(w) + ".png");
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ changes
+    private static final class Watch {
+
+        Timer timer;
+        WeakReference<Component> source;
+        boolean force;
+        int phase;
+        int[] last;
+        int width, height;
+        String label;
+    }
+
+    /** The user did something in the form: look at it again when it is quiet, and once more later (slow plots). */
+    private static void touch(final Window w, Component src, boolean force, String label) {
+        Watch s = changes.get(w);
+        if (s == null) {
+            final Watch n = new Watch();
+            final Window win = w;
+            Timer t = new Timer(SETTLE_MS, new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    look(win, n);
+                }
+            });
+            t.setRepeats(false);
+            n.timer = t;
+            changes.put(w, n);
+            s = n;
+        }
+        s.source = new WeakReference<Component>(src);
+        s.force |= force;
+        s.label = label != null ? label : s.label;
+        s.phase = 0;
+        s.timer.setInitialDelay(SETTLE_MS);
+        s.timer.restart();
+    }
+
+    private static void look(Window w, Watch s) {
+        if (!onChange || !w.isShowing()) {
+            return;
+        }
+        BufferedImage img = capture(w, true);
+        if (img != null) {
+            int[] px = pixels(img);
+            int diff = s.last == null || s.width != img.getWidth() || s.height != img.getHeight() ? Integer.MAX_VALUE : difference(px, s.last);
+            if (diff >= (s.force ? MIN_DIFF_ACTION : MIN_DIFF)) {
+                s.last = px;
+                s.width = img.getWidth();
+                s.height = img.getHeight();
+                String base = fileName(w);
+                int n;
+                synchronized (counters) {
+                    Integer k = counters.get(base);
+                    n = k == null ? 1 : k + 1;
+                    counters.put(base, n);
+                }
+                String what = s.label != null && s.phase == 0 && s.label.equals("open") ? "open" : describe(s.source == null ? null : s.source.get());
+                write(img, base + String.format(" - %03d - %s.png", n, what));
+                s.label = null;
+            }
+        }
+        s.force = false;
+        if (s.phase == 0) {
+            s.phase = 1;
+            s.timer.setInitialDelay(SLOW_MS);
+            s.timer.restart();
+        }
+    }
+
+    private static int[] pixels(BufferedImage img) {
+        if (img.getType() == BufferedImage.TYPE_INT_RGB || img.getType() == BufferedImage.TYPE_INT_ARGB) {
+            return ((DataBufferInt) img.getRaster().getDataBuffer()).getData().clone();
+        }
+        return img.getRGB(0, 0, img.getWidth(), img.getHeight(), null, 0, img.getWidth());
+    }
+
+    private static int difference(int[] a, int[] b) {
+        if (a.length != b.length) {
+            return Integer.MAX_VALUE;
+        }
+        int d = 0;
+        for (int i = 0; i < a.length; i++) {
+            if ((a[i] & 0xFFFFFF) != (b[i] & 0xFFFFFF)) {
+                d++;
+            }
+        }
+        return d;
+    }
+
+    /** What the user touched, for the name of the file. */
+    private static String describe(Component c) {
+        String s = "update";
+        try {
+            if (c instanceof JComboBox) {
+                Object o = ((JComboBox) c).getSelectedItem();
+                s = "combo " + (o == null ? "" : o.toString());
+            } else if (c instanceof JTabbedPane) {
+                JTabbedPane t = (JTabbedPane) c;
+                s = "tab " + (t.getSelectedIndex() >= 0 ? t.getTitleAt(t.getSelectedIndex()) : "");
+            } else if (c instanceof AbstractButton) {
+                String t = ((AbstractButton) c).getText();
+                s = (c instanceof javax.swing.JCheckBox ? "check " : c instanceof javax.swing.JRadioButton ? "radio " : "button ") + (t == null ? "" : t);
+            } else if (c != null && c.getName() != null && !c.getName().isEmpty()) {
+                s = "update " + c.getName();
+            }
+        } catch (RuntimeException e) {
+            s = "update";
+        }
+        return clean(s, 40);
+    }
+
+    // ------------------------------------------------------------------ files
+    private static String clean(String t, int max) {
+        t = t == null ? "" : t.replaceAll("<[^>]*>", "").replaceAll("[^\\p{L}\\p{N} ._-]", " ").replaceAll("\\s+", " ").trim();
+        if (t.length() > max) {
+            t = t.substring(0, max).trim();
+        }
+        return t;
+    }
+
+    /** Name of the file, without extension: class of the form and title of the window, only with safe characters. */
     static String fileName(Window w) {
         String cls = w.getClass().getSimpleName();
         if (cls.isEmpty()) {
@@ -121,26 +367,24 @@ public final class GuiSnapshot {
             cls = n.substring(n.lastIndexOf('.') + 1);
         }
         String title = w instanceof Frame ? ((Frame) w).getTitle() : w instanceof Dialog ? ((Dialog) w).getTitle() : "";
-        title = title == null ? "" : title.replaceAll("[^\\p{L}\\p{N} ._-]", " ").replaceAll("\\s+", " ").trim();
-        if (title.length() > 50) {
-            title = title.substring(0, 50).trim();
-        }
-        String name = title.isEmpty() || title.equals(cls) ? cls : cls + " - " + title;
-        return name + ".png";
+        title = clean(title, 50);
+        return title.isEmpty() || title.equals(cls) ? cls : cls + " - " + title;
     }
 
-    private static void save(Window w) {
+    private static BufferedImage capture(Window w, boolean fromScreen) {
         try {
             Rectangle r = w.getBounds();
             if (r.width < 10 || r.height < 10) {
-                return;
+                return null;
             }
             BufferedImage img = null;
-            try {
-                //the screen shows also the 3D canvases and the borders of the window
-                img = new Robot().createScreenCapture(r);
-            } catch (Exception | Error e) {
-                img = null;
+            if (fromScreen) {
+                try {
+                    //the screen shows also the 3D canvases and the borders of the window
+                    img = new Robot().createScreenCapture(r);
+                } catch (Exception | Error e) {
+                    img = null;
+                }
             }
             if (img == null) {
                 img = new BufferedImage(r.width, r.height, BufferedImage.TYPE_INT_RGB);
@@ -150,11 +394,23 @@ public final class GuiSnapshot {
                 w.paintAll(g);
                 g.dispose();
             }
+            return img;
+        } catch (Exception | Error e) {
+            System.err.println("GuiSnapshot: " + e);
+            return null;
+        }
+    }
+
+    private static void write(BufferedImage img, String name) {
+        if (img == null) {
+            return;
+        }
+        try {
             File dir = folder();
             if (!dir.isDirectory() && !dir.mkdirs()) {
                 return;
             }
-            ImageIO.write(img, "png", new File(dir, fileName(w)));
+            ImageIO.write(img, "png", new File(dir, name));
         } catch (Exception | Error e) {
             //silent: a failed snapshot must never disturb the user
             System.err.println("GuiSnapshot: " + e);

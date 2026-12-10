@@ -44,6 +44,7 @@ public class Tough2Viewer extends javax.swing.JFrame {
      */
     public static void main(String[] args) {
         ErrorReporter.install();
+        FormIcons.install();//icon of every form
         try {
             
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {

@@ -165,7 +165,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
         });
 
         jCheckBox1.setSelected(true);
-        jCheckBox1.setText("Well Radius not in scale");
+        jCheckBox1.setText("Well radius not to scale");
         jCheckBox1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jCheckBox1ActionPerformed(evt);

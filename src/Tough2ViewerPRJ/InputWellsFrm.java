@@ -20,6 +20,7 @@ public class InputWellsFrm extends javax.swing.JFrame {
      */
     public InputWellsFrm() {
         initComponents();
+        setTitle("Wells input");
     }
 
     /**

@@ -120,7 +120,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
 
         jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("Manual Selection"));
 
-        jButtonCBC.setText("Open CBC bynary file...");
+        jButtonCBC.setText("Open CBC binary file...");
         jButtonCBC.setEnabled(false);
         jButtonCBC.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

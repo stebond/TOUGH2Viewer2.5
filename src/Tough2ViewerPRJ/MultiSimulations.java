@@ -117,7 +117,7 @@ DefaultListModel model_list4;
         jList3 = new javax.swing.JList<>();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Multi Simulation generator");
+        setTitle("Multiple simulations generator");
 
         jTextPane1.setFont(new java.awt.Font("Courier", 0, 12)); // NOI18N
         jScrollPane1.setViewportView(jTextPane1);

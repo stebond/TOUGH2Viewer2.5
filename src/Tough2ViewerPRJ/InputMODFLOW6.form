@@ -196,7 +196,7 @@
       <SubComponents>
         <Component class="javax.swing.JButton" name="jButtonCBC">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Open CBC bynary file..."/>
+            <Property name="text" type="java.lang.String" value="Open CBC binary file..."/>
             <Property name="enabled" type="boolean" value="false"/>
           </Properties>
           <Events>

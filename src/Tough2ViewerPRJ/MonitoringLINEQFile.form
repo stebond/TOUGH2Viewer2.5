@@ -237,7 +237,7 @@
             </Component>
             <Component class="javax.swing.JSpinner" name="jSpinner1">
               <Properties>
-                <Property name="toolTipText" type="java.lang.String" value="Number of beep whn simulation end. 0=continuos"/>
+                <Property name="toolTipText" type="java.lang.String" value="Number of beeps when the simulation ends. 0 = continuous"/>
                 <Property name="value" type="java.lang.Object" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
                   <Connection code="3" type="code"/>
                 </Property>

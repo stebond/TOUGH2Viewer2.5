@@ -110,7 +110,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         // Initialize the GUI components
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
-        this.setTitle("MeshGenerator3D");
+        this.setTitle("Mesh generator 3D");
 //        jTree1.addCheckChangeEventListener(new JCheckBoxTree.CheckChangeEventListener() {
 //            public void checkStateChanged(JCheckBoxTree.CheckChangeEvent event) {
 //                System.out.println("event");
@@ -397,7 +397,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         jToolBar1.setRollover(true);
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("MeshGenerator3D");
+        setTitle("Mesh generator 3D");
 
         guiPanel.setLayout(new java.awt.GridLayout(1, 0));
 

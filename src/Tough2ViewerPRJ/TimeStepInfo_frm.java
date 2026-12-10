@@ -73,10 +73,10 @@ public class TimeStepInfo_frm extends javax.swing.JFrame {
             }
         });
 
-        jCheckBox1.setText("X Logar");
+        jCheckBox1.setText("X log scale");
 
         jCheckBox2.setSelected(true);
-        jCheckBox2.setText("Y Logar");
+        jCheckBox2.setText("Y log scale");
 
         jCheckBox3.setSelected(true);
         jCheckBox3.setText("ITER");
@@ -132,7 +132,7 @@ public class TimeStepInfo_frm extends javax.swing.JFrame {
  private void plotGraphXY2() {
         if(Tough2Viewer.dataobj.time_step_info_array==null)
         {
-            JOptionPane.showConfirmDialog(null, "Info time steps not present", "Time Step Info error!", JOptionPane.CANCEL_OPTION);
+            JOptionPane.showConfirmDialog(null, "Time step info not available", "Time Step Info error!", JOptionPane.CANCEL_OPTION);
             return;
         }
      int n_time_step = Tough2Viewer.dataobj.time_step_info_array.length;

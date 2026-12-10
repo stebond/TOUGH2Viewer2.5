@@ -167,7 +167,7 @@ class ImageDisplayer extends JFrame implements ActionListener {
         this.printprogressbar = progressbar;
         this.timestep_1 = timestep;
         this.bImage = bImage;
-        this.setTitle("SnapShot Preview");
+        this.setTitle("Snapshot preview");
 
         // Create and initialize menu bar
         this.setJMenuBar(createMenuBar());

@@ -165,9 +165,9 @@ public class FlowVector2D extends javax.swing.JFrame {
             }
         });
 
-        jLabel1.setText("Vector lenght");
+        jLabel1.setText("Vector length");
 
-        jLabel2.setText("Varible");
+        jLabel2.setText("Variable");
 
         jButtonClose.setText("Close");
         jButtonClose.addActionListener(new java.awt.event.ActionListener() {

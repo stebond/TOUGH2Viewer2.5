@@ -65,7 +65,7 @@ public class FindBlockDialog extends javax.swing.JDialog {
         jButtonClose = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("Find Blocks");
+        setTitle("Find blocks");
 
         jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("Block information"));
 

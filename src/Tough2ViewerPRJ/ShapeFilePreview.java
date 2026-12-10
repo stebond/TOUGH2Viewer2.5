@@ -48,6 +48,7 @@ public class ShapeFilePreview extends javax.swing.JFrame {
      */
     public ShapeFilePreview(File file) {
         initComponents();
+        setTitle("Shape file preview");
         myLocalFile = file;
         initcomplete = true;
         jPanel1.setLayout(new java.awt.BorderLayout());

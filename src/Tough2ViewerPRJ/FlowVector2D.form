@@ -120,12 +120,12 @@
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel1">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Vector lenght"/>
+        <Property name="text" type="java.lang.String" value="Vector length"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="jLabel2">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Varible"/>
+        <Property name="text" type="java.lang.String" value="Variable"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="jButtonClose">

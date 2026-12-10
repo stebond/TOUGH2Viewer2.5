@@ -19,6 +19,7 @@ public class NewClass extends JFrame {
 
     public NewClass() {
         super();
+        setTitle("Test: checkbox tree");
         setSize(500, 500);
         this.getContentPane().setLayout(new BorderLayout());
         final JCheckBoxTree cbt = new JCheckBoxTree();

@@ -16,6 +16,7 @@ public class TestToolBars extends javax.swing.JFrame {
      */
     public TestToolBars() {
         initComponents();
+        setTitle("Test tool bars");
     }
 
     /**

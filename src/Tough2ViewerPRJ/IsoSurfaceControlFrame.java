@@ -25,7 +25,7 @@ public class IsoSurfaceControlFrame extends javax.swing.JFrame {
     public IsoSurfaceControlFrame() {
         initComponents();
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
-        setTitle("3D IsoSurface");
+        setTitle("3D isosurface");
     }
 
     /**

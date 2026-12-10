@@ -211,7 +211,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         });
 
         jCheckBox1.setSelected(true);
-        jCheckBox1.setText("Well Radius not in scale");
+        jCheckBox1.setText("Well radius not to scale");
 
         jCheckBox2.setText("TMGAS MESH");
 

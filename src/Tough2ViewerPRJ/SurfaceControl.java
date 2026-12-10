@@ -106,7 +106,7 @@ public class SurfaceControl extends javax.swing.JFrame {
         jLabel7 = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setTitle("SurfaceControl");
+        setTitle("Surface control");
 
         jButton6.setText("Apply");
         jButton6.addActionListener(new java.awt.event.ActionListener() {

@@ -1103,6 +1103,7 @@ public void showInputBoxBOAST() {
      * @param args the command line arguments
      */
     public static void main(String args[]) {
+        FormIcons.install();//icon of every form
         /*
          * Set the Nimbus look and feel
          */

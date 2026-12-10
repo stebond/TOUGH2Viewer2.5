@@ -162,7 +162,7 @@ public class PlotXYvari extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
-        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Block selecton"));
+        jPanel5.setBorder(javax.swing.BorderFactory.createTitledBorder("Block selection"));
         jPanel5.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseReleased(java.awt.event.MouseEvent evt) {
                 jPanel5MouseReleased(evt);
@@ -483,7 +483,7 @@ public class PlotXYvari extends javax.swing.JFrame {
             }
         });
 
-        jLabel5.setText("Line Thicknes");
+        jLabel5.setText("Line Thickness");
 
         jCheckBox4.setText("add Labels");
         jCheckBox4.addActionListener(new java.awt.event.ActionListener() {
