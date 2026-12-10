@@ -52,7 +52,7 @@ public final class T4MeshDialog {
         return f;
     }
 
-    private static void row(JPanel p, int r, String label, JTextField f, String tip, int size) {
+    private static void row(JPanel p, int r, String label, Component f, String tip, int size) {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(3, 6, 3, 6);
         c.anchor = GridBagConstraints.WEST;
@@ -206,10 +206,18 @@ public final class T4MeshDialog {
     }
 
     // ------------------------------------------------------------------ generated grids
+    private static javax.swing.JCheckBox check(String text, boolean on, int size) {
+        javax.swing.JCheckBox c = new javax.swing.JCheckBox(text, on);
+        c.setFont(sans(size));
+        return c;
+    }
+
     static T4MeshGenerator.Result grid3D(Component parent, int size, String mat) {
         JTextField nx = field("10", 8, size), ny = field("10", 8, size), nz = field("5", 8, size);
         JTextField dx = field("10", 18, size), dy = field("10", 18, size), dz = field("10", 18, size);
-        JTextField x0 = field("0", 8, size), y0 = field("0", 8, size), zt = field("0", 8, size), m = field(mat, 8, size);
+        JTextField x0 = field("0", 8, size), y0 = field("0", 8, size), zt = field("0", 8, size), m = field(mat, 8, size), tilt = field("0", 8, size);
+        javax.swing.JCheckBox mm = check("MeshMaker names and order of the elements", true, size);
+        javax.swing.JCheckBox ah = check("AHTX in the top and bottom layers (heat exchange with the confining beds)", true, size);
         JPanel p = new JPanel(new GridBagLayout());
         row(p, 0, "Elements along X (nx)", nx, "", size);
         row(p, 1, "Elements along Y (ny)", ny, "", size);
@@ -220,7 +228,10 @@ public final class T4MeshDialog {
         row(p, 6, "X of the first face (m)", x0, "", size);
         row(p, 7, "Y of the first face (m)", y0, "", size);
         row(p, 8, "Z of the top (m)", zt, "elevation of the top of the first layer", size);
-        row(p, 9, "Material", m, "name of the material of all the elements (5 characters at most): it must be in ROCKS", size);
+        row(p, 9, "Tilt of the Y axis (degrees)", tilt, "angle between the Y axis and the horizontal plane (0 = horizontal layers): sets BETAX", size);
+        row(p, 10, "Material", m, "name of the material of all the elements (5 characters at most): it must be in ROCKS", size);
+        row(p, 11, "Options", mm, "", size);
+        row(p, 12, "", ah, "", size);
         while (true) {
             int r = JOptionPane.showConfirmDialog(parent, p, "Regular 3D grid", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
             if (r != JOptionPane.OK_OPTION) {
@@ -230,9 +241,13 @@ public final class T4MeshDialog {
                 int a = Integer.parseInt(nx.getText().trim());
                 int b = Integer.parseInt(ny.getText().trim());
                 int c = Integer.parseInt(nz.getText().trim());
+                T4MeshGenerator.Options o = new T4MeshGenerator.Options();
+                o.meshMaker = mm.isSelected();
+                o.ahtx = ah.isSelected();
+                o.tiltDeg = Double.parseDouble(tilt.getText().trim());
                 return T4MeshGenerator.grid3D(a, b, c, T4MeshGenerator.parseList(dx.getText(), a, "dx"), T4MeshGenerator.parseList(dy.getText(), b, "dy"),
                         T4MeshGenerator.parseList(dz.getText(), c, "dz"), Double.parseDouble(x0.getText().trim()), Double.parseDouble(y0.getText().trim()),
-                        Double.parseDouble(zt.getText().trim()), m.getText());
+                        Double.parseDouble(zt.getText().trim()), m.getText(), o);
             } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(parent, "A value is not a valid number.", "Regular 3D grid", JOptionPane.ERROR_MESSAGE);
             } catch (IllegalArgumentException e) {
@@ -242,28 +257,37 @@ public final class T4MeshDialog {
     }
 
     static T4MeshGenerator.Result radial(Component parent, int size, String mat) {
-        JTextField nr = field("20", 8, size), r0 = field("0", 8, size), dr = field("1", 8, size), ratio = field("1.2", 8, size);
+        JTextArea radii = new JTextArea("RADII 0 1\nLOGAR 19 200", 3, 24);
+        radii.setFont(new Font(Font.MONOSPACED, Font.PLAIN, size));
         JTextField nz = field("1", 8, size), dz = field("10", 18, size), zt = field("0", 8, size), m = field(mat, 8, size);
+        javax.swing.JComboBox<String> order = new javax.swing.JComboBox<String>(new String[]{"By columns (MeshMaker RZ2D)", "By layers (MeshMaker RZ2DL)"});
+        order.setFont(sans(size));
+        javax.swing.JCheckBox mm = check("MeshMaker names and order of the elements", true, size);
+        javax.swing.JCheckBox ah = check("AHTX in the top and bottom layers (heat exchange with the confining beds)", true, size);
         JPanel p = new JPanel(new GridBagLayout());
-        row(p, 0, "Number of rings (nr)", nr, "", size);
-        row(p, 1, "Inner radius, r0 (m)", r0, "0 for a full cylinder; larger than 0 for a well in the center", size);
-        row(p, 2, "First ring thickness, dr1 (m)", dr, "", size);
-        row(p, 3, "Growth ratio of the rings", ratio, "thickness of a ring / thickness of the previous one (1 = rings of equal thickness)", size);
-        row(p, 4, "Number of layers (nz)", nz, "layers, from the top downwards", size);
-        row(p, 5, "Thickness, dz (m)", dz, "one value, or one value for every layer (separated by commas)", size);
-        row(p, 6, "Z of the top (m)", zt, "elevation of the top of the first layer", size);
-        row(p, 7, "Material", m, "name of the material of all the elements (5 characters at most): it must be in ROCKS", size);
+        row(p, 0, "Radii of the interfaces (m)", new javax.swing.JScrollPane(radii),
+                "lines as in MeshMaker: RADII r1 r2 ... | EQUID n dr (n equal rings) | LOGAR n rlast [dr] (n rings, thickness growing by a constant factor up to the radius rlast; "
+                + "dr = thickness of the ring before, if omitted)", size);
+        row(p, 1, "Number of layers (nz)", nz, "layers, from the top downwards", size);
+        row(p, 2, "Thickness, dz (m)", dz, "one value, or one value for every layer (0 = as the previous layer, negative = layer of zero thickness)", size);
+        row(p, 3, "Z of the top (m)", zt, "elevation of the top of the first layer", size);
+        row(p, 4, "Material", m, "name of the material of all the elements (5 characters at most): it must be in ROCKS", size);
+        row(p, 5, "Order of the elements", order, "", size);
+        row(p, 6, "Options", mm, "", size);
+        row(p, 7, "", ah, "", size);
         while (true) {
             int r = JOptionPane.showConfirmDialog(parent, p, "Radial 2D grid (R-Z)", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
             if (r != JOptionPane.OK_OPTION) {
                 return null;
             }
             try {
-                int a = Integer.parseInt(nr.getText().trim());
                 int c = Integer.parseInt(nz.getText().trim());
-                return T4MeshGenerator.radial(a, Double.parseDouble(r0.getText().trim()), Double.parseDouble(dr.getText().trim()),
-                        Double.parseDouble(ratio.getText().trim()), c, T4MeshGenerator.parseList(dz.getText(), c, "dz"),
-                        Double.parseDouble(zt.getText().trim()), m.getText());
+                T4MeshGenerator.Options o = new T4MeshGenerator.Options();
+                o.meshMaker = mm.isSelected();
+                o.ahtx = ah.isSelected();
+                o.byColumns = order.getSelectedIndex() == 0;
+                return T4MeshGenerator.radial(T4MeshGenerator.radii(radii.getText()), c, T4MeshGenerator.parseLayers(dz.getText(), c),
+                        Double.parseDouble(zt.getText().trim()), m.getText(), o);
             } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(parent, "A value is not a valid number.", "Radial 2D grid", JOptionPane.ERROR_MESSAGE);
             } catch (IllegalArgumentException e) {

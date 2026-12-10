@@ -2247,7 +2247,7 @@ public class EditT4Frame extends JFrame {
 
     /** Name of an element without blanks, to compare names written with different spacing ("F   7" and "F7"). */
     private static String key(String name) {
-        return name.replace(" ", "").trim();
+        return name.trim();//blanks inside the name count: in the names of MeshMaker 'A1 10' and 'A11 0' are two different elements
     }
 
     /** Names (without blanks) of the elements of the ELEME block. */
@@ -2335,9 +2335,18 @@ public class EditT4Frame extends JFrame {
                 }
                 if (nseq > 0 && b < e && e - b <= 9) {
                     int num = Integer.parseInt(raw.substring(b));
-                    String prefix = key(raw.substring(0, b));
+                    int bb = b;//blanks before the digits (names like 'A1  9') belong to the number, which keeps its width
+                    while (bb > 0 && raw.charAt(bb - 1) == ' ') {
+                        bb--;
+                    }
+                    String prefix = raw.substring(0, bb);
+                    int width = bb < b ? e - bb : 0;
                     for (int k = 1; k <= nseq && k <= 100000; k++) {
-                        names.add(prefix + (num + (long) k * nadd));
+                        String number = String.valueOf(num + (long) k * nadd);
+                        while (number.length() < width) {
+                            number = " " + number;
+                        }
+                        names.add(prefix + number);
                     }
                 }
                 for (String n : names) {
