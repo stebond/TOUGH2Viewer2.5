@@ -74,12 +74,7 @@ public class PlotXYvari extends javax.swing.JFrame {
         Font font = new Font("Serif", Font.ITALIC, 15);
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i++) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable);
+        SliderLabels.applyTime(jSlider1);//limited labels, first and last always shown
         jSlider1.setPaintLabels(true);
         String[] varnames=Tough2Viewer.dataobj.getVariableName();
         for(int i=0;i<varnames.length;i++)

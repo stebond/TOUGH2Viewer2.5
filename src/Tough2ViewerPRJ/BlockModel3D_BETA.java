@@ -228,16 +228,9 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         Font font = new Font("Serif", Font.ITALIC, 15);
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i+=MajorTickSpacing) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-//        labelTable.put( new Integer( 1 ), new JLabel("Slow") );
-//        labelTable.put( new Integer( 2 ), new JLabel("Fast") );
-        }
+        SliderLabels.applyTime(jSlider1);//limited number of labels, first and last always shown
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(0)) + Tough2Viewer.dataobj.time_UM;
-        jSlider1.setToolTipText(Tooltip);
-        jSlider1.setLabelTable(labelTable);
+        jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
         jSlider1.setPaintLabels(true);
       
 //        slider.setUnitIncrement(1);
@@ -2514,7 +2507,7 @@ public void pickUpBlock(int x, int y) {
         jTBtnInfo.setToolTipText("Show the information of the selected block");
         jTBtnRealTiimeInfo.setToolTipText("Show the block information in real time while moving the mouse");
         jTglBtnMultipleSelection.setToolTipText("Select several blocks with the mouse");
-        jTBtnSelectNeighbours.setToolTipText("Clear the current block selection");
+        jTBtnSelectNeighbours.setToolTipText("Select the neighbours of the clicked block");
         jTglBtnAdvanceSelection.setToolTipText("Advanced block selection");
         jBtnEditSelection.setToolTipText("Modify the properties of the selected blocks");
         jBtnSurfaceControl.setToolTipText("Surface control: colors, transparency and visibility of surfaces and polylines");
@@ -3170,7 +3163,8 @@ public void pickUpBlock(int x, int y) {
 
         jToolBar3.setRollover(true);
 
-        jBtnTop.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/topview32x32.png"))); // NOI18N
+        jBtnTop.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_top.png"))); // NOI18N
+        jBtnTop.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_top_pressed.png"))); // NOI18N
         jBtnTop.setToolTipText("TopView");
         jBtnTop.setFocusable(false);
         jBtnTop.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3182,7 +3176,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnTop);
 
-        jBtnBottom.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/BottomView32x32.png"))); // NOI18N
+        jBtnBottom.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_bottom.png"))); // NOI18N
+        jBtnBottom.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_bottom_pressed.png"))); // NOI18N
         jBtnBottom.setToolTipText("BottomView");
         jBtnBottom.setFocusable(false);
         jBtnBottom.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3194,7 +3189,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnBottom);
 
-        jBtnRight.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/RightView32x32.png"))); // NOI18N
+        jBtnRight.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_right.png"))); // NOI18N
+        jBtnRight.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_right_pressed.png"))); // NOI18N
         jBtnRight.setToolTipText("RightView");
         jBtnRight.setFocusable(false);
         jBtnRight.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3206,7 +3202,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnRight);
 
-        jBtnLeft.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/LeftView32x32.png"))); // NOI18N
+        jBtnLeft.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_left.png"))); // NOI18N
+        jBtnLeft.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_left_pressed.png"))); // NOI18N
         jBtnLeft.setToolTipText("LeftView");
         jBtnLeft.setFocusable(false);
         jBtnLeft.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3218,7 +3215,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnLeft);
 
-        jBtnFront.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/FrontView32x32.png"))); // NOI18N
+        jBtnFront.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_front.png"))); // NOI18N
+        jBtnFront.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_front_pressed.png"))); // NOI18N
         jBtnFront.setToolTipText("FrontView");
         jBtnFront.setFocusable(false);
         jBtnFront.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3230,7 +3228,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnFront);
 
-        jBtnBack.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/BackView32x32.png"))); // NOI18N
+        jBtnBack.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_back.png"))); // NOI18N
+        jBtnBack.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_view_back_pressed.png"))); // NOI18N
         jBtnBack.setToolTipText("BackView");
         jBtnBack.setFocusable(false);
         jBtnBack.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3242,7 +3241,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnBack);
 
-        jBtnParallelView.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/classic-cube-icon.png"))); // NOI18N
+        jBtnParallelView.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_parallel.png"))); // NOI18N
+        jBtnParallelView.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_parallel_pressed.png"))); // NOI18N
         jBtnParallelView.setToolTipText("ParallelView");
         jBtnParallelView.setFocusable(false);
         jBtnParallelView.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3254,7 +3254,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnParallelView);
 
-        jBtnPerspectiveView.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/Rubiks-cube-icon.png"))); // NOI18N
+        jBtnPerspectiveView.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_perspective.png"))); // NOI18N
+        jBtnPerspectiveView.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_perspective_pressed.png"))); // NOI18N
         jBtnPerspectiveView.setToolTipText("PerspectiveView");
         jBtnPerspectiveView.setFocusable(false);
         jBtnPerspectiveView.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3266,12 +3267,12 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnPerspectiveView);
 
-        jTBtn_XY.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32.png"))); // NOI18N
+        jTBtn_XY.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xy.png"))); // NOI18N
+        jTBtn_XY.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xy_on.png"))); // NOI18N
+        jTBtn_XY.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xy_on.png"))); // NOI18N
         jTBtn_XY.setToolTipText("ShiftXY");
         jTBtn_XY.setFocusable(false);
         jTBtn_XY.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        jTBtn_XY.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_pressed.png"))); // NOI18N
-        jTBtn_XY.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_pressed.png"))); // NOI18N
         jTBtn_XY.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jTBtn_XY.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3280,12 +3281,12 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTBtn_XY);
 
-        jTBtn_YZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_h.png"))); // NOI18N
+        jTBtn_YZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_yz.png"))); // NOI18N
+        jTBtn_YZ.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_yz_on.png"))); // NOI18N
+        jTBtn_YZ.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_yz_on.png"))); // NOI18N
         jTBtn_YZ.setToolTipText("ShiftYZ");
         jTBtn_YZ.setFocusable(false);
         jTBtn_YZ.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        jTBtn_YZ.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_h_pressed.png"))); // NOI18N
-        jTBtn_YZ.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_h_pressed.png"))); // NOI18N
         jTBtn_YZ.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jTBtn_YZ.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3294,12 +3295,12 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTBtn_YZ);
 
-        jTBtn_XZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_3.png"))); // NOI18N
+        jTBtn_XZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xz.png"))); // NOI18N
+        jTBtn_XZ.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xz_on.png"))); // NOI18N
+        jTBtn_XZ.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_shift_xz_on.png"))); // NOI18N
         jTBtn_XZ.setToolTipText("ShiftXZ");
         jTBtn_XZ.setFocusable(false);
         jTBtn_XZ.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        jTBtn_XZ.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_3_pressed.png"))); // NOI18N
-        jTBtn_XZ.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/split32x32_3_pressed.png"))); // NOI18N
         jTBtn_XZ.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jTBtn_XZ.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3308,7 +3309,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTBtn_XZ);
 
-        jBtnExpandZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/ExpandZ32x32.png"))); // NOI18N
+        jBtnExpandZ.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_expand_z.png"))); // NOI18N
+        jBtnExpandZ.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_expand_z_pressed.png"))); // NOI18N
         jBtnExpandZ.setToolTipText("ExpandZ");
         jBtnExpandZ.setFocusable(false);
         jBtnExpandZ.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3320,7 +3322,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnExpandZ);
 
-        jBtnExpandX.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/ExpandX32x32.png"))); // NOI18N
+        jBtnExpandX.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_expand_x.png"))); // NOI18N
+        jBtnExpandX.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_expand_x_pressed.png"))); // NOI18N
         jBtnExpandX.setToolTipText("ExpandX");
         jBtnExpandX.setFocusable(false);
         jBtnExpandX.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3332,7 +3335,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnExpandX);
 
-        jBtn_resetPosition.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/merge32x32.png"))); // NOI18N
+        jBtn_resetPosition.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_reset.png"))); // NOI18N
+        jBtn_resetPosition.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_reset_pressed.png"))); // NOI18N
         jBtn_resetPosition.setToolTipText("ResetPosition");
         jBtn_resetPosition.setFocusable(false);
         jBtn_resetPosition.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3344,7 +3348,9 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtn_resetPosition);
 
-        jTBtn_Get2DPlot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/Line-Graph-icon.png"))); // NOI18N
+        jTBtn_Get2DPlot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_plot2d.png"))); // NOI18N
+        jTBtn_Get2DPlot.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_plot2d_on.png"))); // NOI18N
+        jTBtn_Get2DPlot.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_plot2d_on.png"))); // NOI18N
         jTBtn_Get2DPlot.setToolTipText("Get2DPlot");
         jTBtn_Get2DPlot.setFocusable(false);
         jTBtn_Get2DPlot.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3356,7 +3362,9 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTBtn_Get2DPlot);
 
-        jTBtnSetVOI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/SetVoiRGB32x32.png"))); // NOI18N
+        jTBtnSetVOI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_voi.png"))); // NOI18N
+        jTBtnSetVOI.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_voi_on.png"))); // NOI18N
+        jTBtnSetVOI.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_voi_on.png"))); // NOI18N
         jTBtnSetVOI.setFocusable(false);
         jTBtnSetVOI.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         jTBtnSetVOI.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
@@ -3385,7 +3393,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(chooseVariable);
 
-        jBtnFindBock.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/Zoom-icon.png"))); // NOI18N
+        jBtnFindBock.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_find.png"))); // NOI18N
+        jBtnFindBock.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_find_pressed.png"))); // NOI18N
         jBtnFindBock.setToolTipText("Find Block");
         jBtnFindBock.setFocusable(false);
         jBtnFindBock.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3397,7 +3406,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnFindBock);
 
-        jBtnSnapShot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/camera-icon.png"))); // NOI18N
+        jBtnSnapShot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_snapshot.png"))); // NOI18N
+        jBtnSnapShot.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_snapshot_pressed.png"))); // NOI18N
         jBtnSnapShot.setToolTipText("SnapShot");
         jBtnSnapShot.setFocusable(false);
         jBtnSnapShot.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3409,7 +3419,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnSnapShot);
 
-        jBtnMultipleSnapshot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/camera-icon_multiple.png"))); // NOI18N
+        jBtnMultipleSnapshot.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_snapshots.png"))); // NOI18N
+        jBtnMultipleSnapshot.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_snapshots_pressed.png"))); // NOI18N
         jBtnMultipleSnapshot.setFocusable(false);
         jBtnMultipleSnapshot.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         jBtnMultipleSnapshot.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
@@ -3420,21 +3431,27 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnMultipleSnapshot);
 
-        jTBtnInfo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/Button-Info-icon.png"))); // NOI18N
+        jTBtnInfo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info.png"))); // NOI18N
+        jTBtnInfo.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info_on.png"))); // NOI18N
+        jTBtnInfo.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info_on.png"))); // NOI18N
         jTBtnInfo.setToolTipText("Real Time Info");
         jTBtnInfo.setFocusable(false);
         jTBtnInfo.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         jTBtnInfo.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jToolBar3.add(jTBtnInfo);
 
-        jTBtnRealTiimeInfo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/real_time_info.png"))); // NOI18N
+        jTBtnRealTiimeInfo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info_live.png"))); // NOI18N
+        jTBtnRealTiimeInfo.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info_live_on.png"))); // NOI18N
+        jTBtnRealTiimeInfo.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_info_live_on.png"))); // NOI18N
         jTBtnRealTiimeInfo.setToolTipText("RealTimeInfo");
         jTBtnRealTiimeInfo.setFocusable(false);
         jTBtnRealTiimeInfo.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         jTBtnRealTiimeInfo.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jToolBar3.add(jTBtnRealTiimeInfo);
 
-        jTglBtnMultipleSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/multiple_selection2.png"))); // NOI18N
+        jTglBtnMultipleSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_multi.png"))); // NOI18N
+        jTglBtnMultipleSelection.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_multi_on.png"))); // NOI18N
+        jTglBtnMultipleSelection.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_multi_on.png"))); // NOI18N
         jTglBtnMultipleSelection.setToolTipText("MultipleSelection");
         jTglBtnMultipleSelection.setFocusable(false);
         jTglBtnMultipleSelection.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3446,7 +3463,9 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTglBtnMultipleSelection);
 
-        jTBtnSelectNeighbours.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/neighbors2.png"))); // NOI18N
+        jTBtnSelectNeighbours.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_neighbours.png"))); // NOI18N
+        jTBtnSelectNeighbours.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_neighbours_on.png"))); // NOI18N
+        jTBtnSelectNeighbours.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_neighbours_on.png"))); // NOI18N
         jTBtnSelectNeighbours.setToolTipText("Select neighbours");
         jTBtnSelectNeighbours.setFocusable(false);
         jTBtnSelectNeighbours.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3458,7 +3477,9 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTBtnSelectNeighbours);
 
-        jTglBtnAdvanceSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/advanced_selection.png"))); // NOI18N
+        jTglBtnAdvanceSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_advanced.png"))); // NOI18N
+        jTglBtnAdvanceSelection.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_advanced_on.png"))); // NOI18N
+        jTglBtnAdvanceSelection.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_select_advanced_on.png"))); // NOI18N
         jTglBtnAdvanceSelection.setToolTipText("AdvancedSelections");
         jTglBtnAdvanceSelection.setFocusable(false);
         jTglBtnAdvanceSelection.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3470,7 +3491,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jTglBtnAdvanceSelection);
 
-        jBtnEditSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/edit_selection.png"))); // NOI18N
+        jBtnEditSelection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_edit_selection.png"))); // NOI18N
+        jBtnEditSelection.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_edit_selection_pressed.png"))); // NOI18N
         jBtnEditSelection.setToolTipText("Properties modifier");
         jBtnEditSelection.setFocusable(false);
         jBtnEditSelection.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3482,7 +3504,8 @@ public void pickUpBlock(int x, int y) {
         });
         jToolBar3.add(jBtnEditSelection);
 
-        jBtnSurfaceControl.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/surface32x32.png"))); // NOI18N
+        jBtnSurfaceControl.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_surface.png"))); // NOI18N
+        jBtnSurfaceControl.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_surface_pressed.png"))); // NOI18N
         jBtnSurfaceControl.setToolTipText("SurfaceControl");
         jBtnSurfaceControl.setFocusable(false);
         jBtnSurfaceControl.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -3705,7 +3728,7 @@ public void pickUpBlock(int x, int y) {
             int variable = chooseVariable.getSelectedIndex();
             Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
             String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
-            jSlider1.setToolTipText(Tooltip);
+            jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
             repaint_model();
     }//GEN-LAST:event_jSlider1StateChanged
 

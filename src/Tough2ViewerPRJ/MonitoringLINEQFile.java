@@ -748,12 +748,7 @@ private int UpdateDataFFLOW()
         Font font = new Font("Serif", Font.ITALIC, 15);
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < max_time_steps; i+=delta) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable);
+        SliderLabels.apply(jSlider1);//limited labels, first and last always shown
         jSlider1.setPaintLabels(true);
  
    
@@ -881,12 +876,7 @@ private int UpdateDataFStatus()
         Font font = new Font("Serif", Font.ITALIC, 15);
         jSlider2.setFont(font);
         jSlider2.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < times_array_fstatus[0].size(); i+=delta) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider2.setLabelTable(labelTable);
+        SliderLabels.apply(jSlider2);//limited labels, first and last always shown
         jSlider2.setPaintLabels(true);
  
         return 1;

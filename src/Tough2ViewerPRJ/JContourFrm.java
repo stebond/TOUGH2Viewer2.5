@@ -79,13 +79,8 @@ public class JContourFrm extends javax.swing.JFrame {
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(0)) + Tough2Viewer.dataobj.time_UM;
-        jSlider1.setToolTipText(Tooltip);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i++) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable);
+        jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
+        SliderLabels.applyTime(jSlider1);//limited labels, first and last always shown
         jSlider1.setPaintLabels(true);
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         UM = Tough2Viewer.dataobj.getVariablesUM();
@@ -471,7 +466,7 @@ public class JContourFrm extends javax.swing.JFrame {
     private void jSlider1StateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_jSlider1StateChanged
         Tough2Viewer.dataobj.set_actualTimeToPlot(jSlider1.getValue());
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(jSlider1.getValue()));
-        jSlider1.setToolTipText(Tooltip);
+        jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
     }//GEN-LAST:event_jSlider1StateChanged
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed

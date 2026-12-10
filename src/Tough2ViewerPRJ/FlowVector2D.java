@@ -61,12 +61,7 @@ public class FlowVector2D extends javax.swing.JFrame {
         Font font1 = new Font("Serif", Font.ITALIC, 8);
         jSlider1.setFont(font1);
         jSlider1.setSnapToTicks(true);
-        Hashtable labelTable1 = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps() - 1; i++) {
-            String myTickLabel = String.valueOf(i);
-            labelTable1.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable1);
+        SliderLabels.applyTime(jSlider1);//limited labels, first and last always shown
         jSlider1.setPaintLabels(true);
 
         mygridtype = Tough2Viewer.dataobj.getGridType();
@@ -233,7 +228,7 @@ public class FlowVector2D extends javax.swing.JFrame {
         int a = jSlider1.getValue();
         Tough2Viewer.dataobj.set_actualTimeToPlot(a);
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(a)) + Tough2Viewer.dataobj.time_UM;
-        jSlider1.setToolTipText(Tooltip);
+        jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
         plotVectorGraph();
     }//GEN-LAST:event_jSlider1StateChanged
 

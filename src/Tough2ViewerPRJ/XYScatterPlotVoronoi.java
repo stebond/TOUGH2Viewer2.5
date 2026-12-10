@@ -69,12 +69,7 @@ public class XYScatterPlotVoronoi extends javax.swing.JFrame implements AxisChan
         Font font = new Font("Serif", Font.ITALIC, 15);
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i+=10) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable);
+        SliderLabels.applyTime(jSlider1);//limited labels, first and last always shown
         jSlider1.setPaintLabels(true);
         jComboBox_Y.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         double xo = Tough2Viewer.dataobj.get_Xo(actualposition);
@@ -1073,7 +1068,7 @@ private void jComboBox_XActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
 private void jSlider1StateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_jSlider1StateChanged
     int timestep = jSlider1.getValue();
     String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
-    jSlider1.setToolTipText(Tooltip);
+    jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
     plotGraphXY();
 }//GEN-LAST:event_jSlider1StateChanged
 

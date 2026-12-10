@@ -226,15 +226,10 @@ public class IsoSurface3D {
         Font font = new Font("Serif", Font.ITALIC, 15);
         slider.setFont(font);
         slider.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i++) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        slider.setLabelTable(labelTable);
+        SliderLabels.applyTime(slider);//limited number of labels, first and last always shown
         slider.setPaintLabels(true);
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(0)) + Tough2Viewer.dataobj.time_UM;
-        slider.setToolTipText(Tooltip);
+        slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
         slider.addChangeListener(new SliderListener());
 
 //        slider.setUnitIncrement(1);

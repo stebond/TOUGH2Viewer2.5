@@ -24,3 +24,6 @@ hs_err_pid*.log
 
 # GUI snapshots for the manual (Options > Developer > Save Snapshot GUI)
 /figures/
+
+# temporary preview images
+zz_*.png

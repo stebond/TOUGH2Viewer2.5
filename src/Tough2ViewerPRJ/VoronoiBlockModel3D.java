@@ -1649,16 +1649,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         Font font = new Font("Serif", Font.ITALIC, 15);
         slider.setFont(font);
         slider.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i+=10) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-//        labelTable.put( new Integer( 1 ), new JLabel("Slow") );
-//        labelTable.put( new Integer( 2 ), new JLabel("Fast") );
-        }
+        SliderLabels.applyTime(slider);//limited number of labels, first and last always shown
         String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(0)) + Tough2Viewer.dataobj.time_UM;
-        slider.setToolTipText(Tooltip);
-        slider.setLabelTable(labelTable);
+        slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
         slider.setPaintLabels(true);
         slider.addChangeListener(this);
 //        slider.setUnitIncrement(1);
@@ -1948,7 +1941,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             int variable = chooseVariable.getSelectedIndex();
             Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
             String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
-            slider.setToolTipText(Tooltip);
+            slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
             VoronoiBlockModel3D.this.repaint_model();
 
         }

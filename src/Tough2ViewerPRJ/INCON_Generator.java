@@ -126,12 +126,7 @@ public class INCON_Generator extends javax.swing.JFrame {
         jSlider1.setFont(font);
         jSlider1.setSnapToTicks(true);
         
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i+=10) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-        }
-        jSlider1.setLabelTable(labelTable);
+        SliderLabels.applyTime(jSlider1);//limited labels, first and last always shown
         
         
 //        Hashtable labelTable = new Hashtable();
@@ -139,7 +134,6 @@ public class INCON_Generator extends javax.swing.JFrame {
 //            String myTickLabel = String.valueOf(i);
 //            labelTable.put(i, new JLabel(myTickLabel));
 //        }
-        jSlider1.setLabelTable(labelTable);
         jSlider1.setPaintLabels(true);
         jSlider2.setPaintTicks(true);
         jSlider2.setMinimum(0);
@@ -151,7 +145,7 @@ public class INCON_Generator extends javax.swing.JFrame {
         jSlider2.setFont(font);
         jSlider2.setSnapToTicks(true);
         
-        jSlider2.setLabelTable(labelTable);
+        SliderLabels.applyTime(jSlider2);//limited labels, first and last always shown
         jSlider2.setPaintLabels(true);
         updatelabelformat();
         jTable2.getModel().setValueAt("1.0", 0, 0); 

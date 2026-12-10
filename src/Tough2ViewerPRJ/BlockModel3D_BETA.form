@@ -103,8 +103,12 @@
       <SubComponents>
         <Component class="javax.swing.JButton" name="jBtnTop">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/topview32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_top.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_top_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="TopView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -117,8 +121,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnBottom">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/BottomView32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_bottom.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_bottom_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="BottomView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -131,8 +139,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnRight">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/RightView32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_right.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_right_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="RightView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -145,8 +157,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnLeft">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/LeftView32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_left.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_left_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="LeftView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -159,8 +175,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnFront">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/FrontView32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_front.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_front_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="FrontView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -173,8 +193,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnBack">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/BackView32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_back.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_view_back_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="BackView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -187,8 +211,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnParallelView">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/classic-cube-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_parallel.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_parallel_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ParallelView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -201,8 +229,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnPerspectiveView">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/Rubiks-cube-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_perspective.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_perspective_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="PerspectiveView"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -215,18 +247,19 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtn_XY">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xy.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xy_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xy_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ShiftXY"/>
             <Property name="focusable" type="boolean" value="false"/>
             <Property name="horizontalTextPosition" type="int" value="0"/>
-            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_pressed.png"/>
-            </Property>
-            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_pressed.png"/>
-            </Property>
             <Property name="verticalTextPosition" type="int" value="3"/>
           </Properties>
           <Events>
@@ -235,18 +268,19 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtn_YZ">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_h.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_yz.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_yz_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_yz_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ShiftYZ"/>
             <Property name="focusable" type="boolean" value="false"/>
             <Property name="horizontalTextPosition" type="int" value="0"/>
-            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_h_pressed.png"/>
-            </Property>
-            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_h_pressed.png"/>
-            </Property>
             <Property name="verticalTextPosition" type="int" value="3"/>
           </Properties>
           <Events>
@@ -255,18 +289,19 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtn_XZ">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_3.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xz.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xz_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_shift_xz_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ShiftXZ"/>
             <Property name="focusable" type="boolean" value="false"/>
             <Property name="horizontalTextPosition" type="int" value="0"/>
-            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_3_pressed.png"/>
-            </Property>
-            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/split32x32_3_pressed.png"/>
-            </Property>
             <Property name="verticalTextPosition" type="int" value="3"/>
           </Properties>
           <Events>
@@ -275,8 +310,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnExpandZ">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/ExpandZ32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_expand_z.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_expand_z_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ExpandZ"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -289,8 +328,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnExpandX">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/ExpandX32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_expand_x.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_expand_x_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ExpandX"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -303,8 +346,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtn_resetPosition">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/merge32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_reset.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_reset_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="ResetPosition"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -317,8 +364,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtn_Get2DPlot">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/Line-Graph-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_plot2d.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_plot2d_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_plot2d_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="Get2DPlot"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -331,8 +385,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtnSetVOI">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/SetVoiRGB32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_voi.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_voi_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_voi_on.png"/>
             </Property>
             <Property name="focusable" type="boolean" value="false"/>
             <Property name="horizontalTextPosition" type="int" value="0"/>
@@ -386,8 +447,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnFindBock">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/Zoom-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_find.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_find_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="Find Block"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -400,8 +465,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnSnapShot">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/camera-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_snapshot.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_snapshot_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="SnapShot"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -414,8 +483,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnMultipleSnapshot">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/camera-icon_multiple.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_snapshots.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_snapshots_pressed.png"/>
             </Property>
             <Property name="focusable" type="boolean" value="false"/>
             <Property name="horizontalTextPosition" type="int" value="0"/>
@@ -427,8 +500,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtnInfo">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/Button-Info-icon.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="Real Time Info"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -438,8 +518,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtnRealTiimeInfo">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/real_time_info.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info_live.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info_live_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_info_live_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="RealTimeInfo"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -452,8 +539,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTglBtnMultipleSelection">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/multiple_selection2.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_multi.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_multi_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_multi_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="MultipleSelection"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -466,8 +560,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTBtnSelectNeighbours">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/neighbors2.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_neighbours.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_neighbours_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_neighbours_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="Select neighbours"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -480,8 +581,15 @@
         </Component>
         <Component class="javax.swing.JToggleButton" name="jTglBtnAdvanceSelection">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/advanced_selection.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_advanced.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_advanced_on.png"/>
+            </Property>
+            <Property name="selectedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_select_advanced_on.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="AdvancedSelections"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -494,8 +602,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnEditSelection">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/edit_selection.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_edit_selection.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_edit_selection_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="Properties modifier"/>
             <Property name="focusable" type="boolean" value="false"/>
@@ -508,8 +620,12 @@
         </Component>
         <Component class="javax.swing.JButton" name="jBtnSurfaceControl">
           <Properties>
+
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-              <Image iconType="3" name="/Tough2ViewerPRJ/resources/surface32x32.png"/>
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_surface.png"/>
+            </Property>
+            <Property name="pressedIcon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+              <Image iconType="3" name="/Tough2ViewerPRJ/resources/tb_surface_pressed.png"/>
             </Property>
             <Property name="toolTipText" type="java.lang.String" value="SurfaceControl"/>
             <Property name="focusable" type="boolean" value="false"/>

@@ -730,14 +730,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         Font font = new Font("Serif", Font.ITALIC, 15);
         slider.setFont(font);
         slider.setSnapToTicks(true);
-        Hashtable labelTable = new Hashtable();
-        for (int i = 0; i < Tough2Viewer.dataobj.get_TimeSteps(); i+=10) {
-            String myTickLabel = String.valueOf(i);
-            labelTable.put(i, new JLabel(myTickLabel));
-//        labelTable.put( new Integer( 1 ), new JLabel("Slow") );
-//        labelTable.put( new Integer( 2 ), new JLabel("Fast") );
-        }
-        slider.setLabelTable(labelTable);
+        SliderLabels.applyTime(slider);//limited number of labels, first and last always shown
         slider.setPaintLabels(true);
         slider.addChangeListener(this);
 //        slider.setUnitIncrement(1);
@@ -824,7 +817,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         if (!source.getValueIsAdjusting()) {
             int timestep = (int) source.getValue();
             String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
-            slider.setToolTipText(Tooltip);
+            slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
             RepaintModel(timestep, chooseVariable.getSelectedIndex());
         }
     }
