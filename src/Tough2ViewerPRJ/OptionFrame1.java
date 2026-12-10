@@ -49,6 +49,14 @@ public class OptionFrame1 extends javax.swing.JFrame {
         LAFClassName[1] = metalClassName;
         LAFClassName[2] = motifClassName;
         initComponents();
+        //developer tool for the manual: snapshot of every form that is opened
+        jCheckBox19.setSelected(GuiSnapshot.isEnabled());
+        jCheckBox19.setToolTipText("Saves silently a PNG image of every form each time it is opened, in the folder " + GuiSnapshot.folder().getPath());
+        jCheckBox19.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                GuiSnapshot.setEnabled(jCheckBox19.isSelected());
+            }
+        });
         int dimension = (int) Tough2Viewer.dataobj.ShapeDimension;
         float thick = Tough2Viewer.dataobj.LineThicness;
         jComboBoxLineThicness.setSelectedIndex((int) thick);
@@ -435,6 +443,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jTextField20 = new javax.swing.JTextField();
         jLabel20 = new javax.swing.JLabel();
         jButton17 = new javax.swing.JButton();
+        jPanel15 = new javax.swing.JPanel();
+        jCheckBox19 = new javax.swing.JCheckBox();
         jButton9 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
@@ -1574,6 +1584,27 @@ public class OptionFrame1 extends javax.swing.JFrame {
 
         jTabbedPane1.addTab("Plot Format", jPanel1);
 
+        jCheckBox19.setText("Save Snapshot GUI");
+
+        javax.swing.GroupLayout jPanel15Layout = new javax.swing.GroupLayout(jPanel15);
+        jPanel15.setLayout(jPanel15Layout);
+        jPanel15Layout.setHorizontalGroup(
+            jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel15Layout.createSequentialGroup()
+                .addGap(25, 25, 25)
+                .addComponent(jCheckBox19)
+                .addContainerGap(642, Short.MAX_VALUE))
+        );
+        jPanel15Layout.setVerticalGroup(
+            jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel15Layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addComponent(jCheckBox19)
+                .addContainerGap(514, Short.MAX_VALUE))
+        );
+
+        jTabbedPane1.addTab("Developer", jPanel15);
+
         jButton9.setText("Close");
         jButton9.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2167,6 +2198,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
     private javax.swing.JCheckBox jCheckBox16;
     private javax.swing.JCheckBox jCheckBox17;
     private javax.swing.JCheckBox jCheckBox18;
+    private javax.swing.JCheckBox jCheckBox19;
     private javax.swing.JCheckBox jCheckBox2;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;
@@ -2214,6 +2246,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel12;
     private javax.swing.JPanel jPanel13;
     private javax.swing.JPanel jPanel14;
+    private javax.swing.JPanel jPanel15;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
