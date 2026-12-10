@@ -335,11 +335,11 @@ public class InputBoxStructured extends javax.swing.JDialog {
 
     private void jButtonReadData4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonReadData4ActionPerformed
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.STRUCTURED, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxStructured.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.STRUCTURED, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1048,12 +1048,12 @@ public class InputBoxStructured extends javax.swing.JDialog {
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         //Reading the new T4 file format....
         //load an INPUT FILE
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.STRUCTURED, FilePathString);
         fc.setDialogTitle("Open mesh");
         int returnVal = fc.showOpenDialog(InputBoxStructured.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {//start IF
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.STRUCTURED, fc);
             
             String filename = file.getName();
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
@@ -1107,12 +1107,12 @@ public class InputBoxStructured extends javax.swing.JDialog {
 
     private boolean readmeshfile() {
 
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.STRUCTURED, FilePathString);
         fc.setDialogTitle("Open mesh");
         int returnVal = fc.showOpenDialog(InputBoxStructured.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {//start IF
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.STRUCTURED, fc);
             String fileName = file.getName();
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1133,11 +1133,11 @@ public class InputBoxStructured extends javax.swing.JDialog {
 
     public void showFileChooser() {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.STRUCTURED, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxStructured.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.STRUCTURED, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();

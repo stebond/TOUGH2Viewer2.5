@@ -45,6 +45,10 @@ class SceneTreeSupport {
 
         void setAxisVisible(boolean visible);
 
+        boolean isCoordAxesVisible();
+
+        void setCoordAxesVisible(boolean visible);
+
         boolean isBlocksVisible();
 
         void setBlocksVisible(boolean visible);
@@ -63,7 +67,7 @@ class SceneTreeSupport {
     }
 
     private static final int ROOT = 0, BOUND = 1, AXES = 2, BLOCKS = 3,
-            SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7;
+            SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8;
 
     /** User object of every tree node. */
     private static final class Item {
@@ -153,6 +157,7 @@ class SceneTreeSupport {
         DefaultMutableTreeNode root = new DefaultMutableTreeNode(new Item(ROOT, 0, "3D Scene"));
         root.add(new DefaultMutableTreeNode(new Item(BOUND, 0, "Bound")));
         root.add(new DefaultMutableTreeNode(new Item(AXES, 0, "Axes")));
+        root.add(new DefaultMutableTreeNode(new Item(COORD_AXES, 0, "Axes with coordinates")));
         root.add(new DefaultMutableTreeNode(new Item(BLOCKS, 0, "Blocks")));
         int n = host.getSurfaceCount();
         if (n > 0) {
@@ -215,6 +220,8 @@ class SceneTreeSupport {
                 return host.isBoundVisible();
             case AXES:
                 return host.isAxisVisible();
+            case COORD_AXES:
+                return host.isCoordAxesVisible();
             case BLOCKS:
                 return host.isBlocksVisible();
             case SURF:
@@ -247,6 +254,9 @@ class SceneTreeSupport {
                 break;
             case AXES:
                 host.setAxisVisible(visible);
+                break;
+            case COORD_AXES:
+                host.setCoordAxesVisible(visible);
                 break;
             case BLOCKS:
                 host.setBlocksVisible(visible);

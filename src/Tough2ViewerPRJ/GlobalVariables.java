@@ -212,6 +212,8 @@ public class GlobalVariables {
     boolean logaritmic_scale = false;
     boolean use_multiProcessors = true;
     boolean axis3dvisible = true;
+    boolean boundVisible3D = true; // bound (box around the blocks) in the 3D windows, saved in the .ini file
+    boolean axisCoordVisible = true; // axes with coordinates (ParaView-like), saved in the .ini file
     int MultiSelectionLevel = 2;
     Font ScaleFont = new Font("SansSerif", Font.PLAIN, 16);
     String FormatDouble = "%8.3f";
@@ -228,6 +230,8 @@ public class GlobalVariables {
     int Normalize_FLOW_by_connection_surface=0;
     ArrayList ColorScaleGlobal=new ArrayList();
     String MonitoringFileLINEQFolder = null;
+    // last folder used to open files, per kind of model (BOAST, STRUCTURED, VORONOI, MODFLOW): saved in the .ini file
+    java.util.Map<String, String> lastFolders = new java.util.HashMap<String, String>();
     String GeoStatToolSGSIMFolder=null;
     String GeoStatToolTBSIMFolder=null;
     GlobalVariables() {
@@ -684,6 +688,61 @@ public class GlobalVariables {
 
     float get_actualZToPlot() {
         return actuaZToPlot;
+    }
+
+    /**
+     * Real extent of the model measured on the block faces (not on the block centres):
+     * xmin, xmax, ymin, ymax, zmin, zmax. The first one is the centre of the first block
+     * minus its half size, the last one the centre of the last block plus its half size.
+     * Models without block sizes (and the Voronoi grids) fall back on the block centres.
+     */
+    double[] get_blockExtent() {
+        double[] e = {xmin, xmax, ymin, ymax, zmin, zmax};
+        try {
+            if (ID_grid_type >= 2 || DimBlockX_Left == null || DimBlockX_Right == null
+                    || DimBlockY_Front == null || DimBlockY_Back == null
+                    || DimBlockZ_Bottom == null || DimBlockZ_Top == null) {
+                return e;
+            }
+            int n = Math.min(nxyz, DimBlockX_Left.length);
+            if (n <= 0) {
+                return e;
+            }
+            // same rule as GetRegularGeometryBox: 1D and 2D models get a thickness in the missing directions
+            float dxmax = 0, dymax = 0, dzmax = 0;
+            for (int i = 0; i < n; i++) {
+                dxmax = Math.max(dxmax, DimBlockX_Left[i] + DimBlockX_Right[i]);
+                dymax = Math.max(dymax, DimBlockY_Front[i] + DimBlockY_Back[i]);
+                dzmax = Math.max(dzmax, DimBlockZ_Bottom[i] + DimBlockZ_Top[i]);
+            }
+            double dimension_max = Math.max(xmax - xmin, Math.max(ymax - ymin, zmax - zmin));
+            boolean thin = gridType != null && gridType.length() <= 2;
+            double fx = (thin && dxmax == 0) ? dimension_max / 20.0 : -1;
+            double fy = (thin && dymax == 0) ? dimension_max / 20.0 : -1;
+            double fz = (thin && dzmax == 0) ? dimension_max / 20.0 : -1;
+            double x0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE;
+            double y0 = Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+            double z0 = Double.MAX_VALUE, z1 = -Double.MAX_VALUE;
+            for (int i = 0; i < n; i++) {
+                double xo = get_Xo(i), yo = get_Yo(i), zo = get_Zo(i);
+                x0 = Math.min(x0, xo - (fx >= 0 ? fx : DimBlockX_Left[i]));
+                x1 = Math.max(x1, xo + (fx >= 0 ? fx : DimBlockX_Right[i]));
+                y0 = Math.min(y0, yo - (fy >= 0 ? fy : DimBlockY_Front[i]));
+                y1 = Math.max(y1, yo + (fy >= 0 ? fy : DimBlockY_Back[i]));
+                z0 = Math.min(z0, zo - (fz >= 0 ? fz : DimBlockZ_Bottom[i]));
+                z1 = Math.max(z1, zo + (fz >= 0 ? fz : DimBlockZ_Top[i]));
+            }
+            // never smaller than the centres
+            e[0] = Math.min(xmin, x0);
+            e[1] = Math.max(xmax, x1);
+            e[2] = Math.min(ymin, y0);
+            e[3] = Math.max(ymax, y1);
+            e[4] = Math.min(zmin, z0);
+            e[5] = Math.max(zmax, z1);
+        } catch (RuntimeException ex) {
+            return new double[]{xmin, xmax, ymin, ymax, zmin, zmax};
+        }
+        return e;
     }
 
     double get_xmin() {
@@ -4450,6 +4509,26 @@ public boolean read_TOUGHREACT_file(File file) {
                         axis3dvisible = false;
                     }
                 }
+                key = "3D_bound=";
+                if (linea.contains(key)) {
+                    String value_str = linea.substring(linea.lastIndexOf(key) + key.length()).trim();
+                    boundVisible3D = !value_str.equals("0");
+                }
+                key = "3D_axis_coordinates=";
+                if (linea.contains(key)) {
+                    String value_str = linea.substring(linea.lastIndexOf(key) + key.length()).trim();
+                    axisCoordVisible = !value_str.equals("0");
+                }
+                if (linea.startsWith("LastFolder_")) {
+                    int eq = linea.indexOf('=');
+                    if (eq > "LastFolder_".length()) {
+                        String kind = linea.substring("LastFolder_".length(), eq).trim();
+                        String folder = linea.substring(eq + 1).trim();
+                        if (!folder.isEmpty()) {
+                            lastFolders.put(kind, folder);
+                        }
+                    }
+                }
                 key = "FormatDouble=";
                 if (linea.contains(key)) {
                     String value_str = linea.substring(linea.lastIndexOf(key) + key.length());
@@ -5528,8 +5607,15 @@ public boolean read_TOUGHREACT_file(File file) {
             }
             linea_out = "3D_axis=" + Integer.toString(value) + "\n";
             ps.println(linea_out);
+            linea_out = "3D_bound=" + (boundVisible3D ? "1" : "0") + "\n";
+            ps.println(linea_out);
+            linea_out = "3D_axis_coordinates=" + (axisCoordVisible ? "1" : "0") + "\n";
+            ps.println(linea_out);
             linea_out = "FormatDouble=" + Tough2Viewer.dataobj.FormatDouble + "\n";
             ps.println(linea_out);
+            for (java.util.Map.Entry<String, String> lf : lastFolders.entrySet()) {
+                ps.println("LastFolder_" + lf.getKey() + "=" + lf.getValue());
+            }
             linea_out="MonitoringFileLINEQFolder="+MonitoringFileLINEQFolder;
             ps.println(linea_out);
             linea_out="GeoStatToolSGSIMFolder="+GeoStatToolSGSIMFolder;

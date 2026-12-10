@@ -346,12 +346,12 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonLoadVoroPlusPlusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonLoadVoroPlusPlusActionPerformed
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open tough2viewer.dat");
         int returnVal = fc.showOpenDialog(InputBoxVoroPlusPlus.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.tough2viewer_dat_file_name = fileName;
             Tough2Viewer.dataobj.tough2viewerdatfile = new ArrayList();
@@ -435,12 +435,12 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonConvert2MESHActionPerformed
 
     private void jBtnMeshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnMeshActionPerformed
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open Mesh");
         int returnVal = fc.showOpenDialog(InputBoxVoroPlusPlus.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String FilePath = file.getAbsolutePath();
 
             //ELEME and CONNE: from this file or, if they are not in it, from a mesh file chosen by the user
@@ -553,11 +553,11 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
 
     private void jButtonTough2fileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTough2fileActionPerformed
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxVoroPlusPlus.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1338,11 +1338,11 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     private void jBtnTecFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnTecFileActionPerformed
         jProgressBar1.setValue(0);
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxVoroPlusPlus.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1394,12 +1394,12 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     }
 
     public void showFileDataChooser() {
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open out");
         int returnVal = fc.showOpenDialog(InputBoxVoroPlusPlus.this);
         final File file;
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            file = fc.getSelectedFile();
+            file = LastFolders.selected(LastFolders.VORONOI, fc);
             FilePathString = fc.getCurrentDirectory().toString();
             final String FilePath = file.getAbsolutePath();
             //jTextField1.setText(FilePath);

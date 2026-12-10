@@ -469,12 +469,12 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }//GEN-LAST:event_closeButtonActionPerformed
 
     private void jMeshFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMeshFileActionPerformed
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open Mesh");
         int returnVal = fc.showOpenDialog(InputBoxVoronoi.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             String FilePath = file.getAbsolutePath();
             jTextField3.setText(FilePath);
@@ -517,12 +517,12 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void showFileDataChooser() {
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open out");
         int returnVal = fc.showOpenDialog(InputBoxVoronoi.this);
         final File file;
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            file = fc.getSelectedFile();
+            file = LastFolders.selected(LastFolders.VORONOI, fc);
             FilePathString = fc.getCurrentDirectory().toString();
             final String FilePath = file.getAbsolutePath();
             jTextField1.setText(FilePath);
@@ -542,12 +542,12 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void showFileDataChooser1() {
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open out");
         int returnVal = fc.showOpenDialog(InputBoxVoronoi.this);
         final File file;
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            file = fc.getSelectedFile();
+            file = LastFolders.selected(LastFolders.VORONOI, fc);
             FilePathString = fc.getCurrentDirectory().toString();
             final String FilePath = file.getAbsolutePath();
             jTextField1.setText(FilePath);
@@ -567,12 +567,12 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void showFileSegmtChooser() {
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open Segmt");
         int returnVal = fc.showOpenDialog(InputBoxVoronoi.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             String FilePath = file.getAbsolutePath();
             jTextField2.setText(FilePath);
@@ -587,12 +587,12 @@ public class InputBoxVoronoi extends javax.swing.JDialog {
     }
 
     public void showFileInChooser() {
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
         fc.setDialogTitle("Open In");
         int returnVal = fc.showOpenDialog(InputBoxVoronoi.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.VORONOI, fc);
             String fileName = file.getName();
             String FilePath = file.getAbsolutePath();
             jTextField3.setText(FilePath);

@@ -145,6 +145,49 @@ public final class MeshVariables {
         }
     }
 
+    /** Indices of the first line of every material record of the ROCKS block (continuation lines skipped). */
+    static List<Integer> rockRecords(List<String> lines) {
+        List<Integer> starts = new ArrayList<Integer>();
+        int i = 0;
+        while (i < lines.size()) {
+            String s = lines.get(i);
+            if (s.trim().isEmpty()) {
+                break;
+            }
+            if (s.startsWith("//")) {
+                i++;
+                continue;
+            }
+            starts.add(i);
+            int nad = Math.max(intAt(lines, i, 1, 5, 10), 0);
+            int end = i + 1 + Math.min(nad, 1);
+            if (nad >= 2) {
+                int a = i + 2;
+                int irp = intAt(lines, a, 0, 0, 5);
+                int c = a + 1 + (cont(irp) ? 1 : 0);
+                int icp = intAt(lines, c, 0, 0, 5);
+                end = c + 1 + (cont(icp) ? 1 : 0);
+                if (irp == 40 && icp == 40) {
+                    break;//tables of saturation: the rest of the block is not followed
+                }
+            }
+            i = end;
+        }
+        return starts;
+    }
+
+    /** Names of the materials of the ROCKS block, in order of appearance (repeated names included). */
+    public static List<String> rockNames(T4Input.Block rocks) {
+        List<String> names = new ArrayList<String>();
+        for (int i : rockRecords(rocks.lines)) {
+            String n = field(rocks.lines.get(i), 0, 0, 5);
+            if (!n.isEmpty()) {
+                names.add(n);
+            }
+        }
+        return names;
+    }
+
     /** Material name to {DROK, POR, PER1, PER2, PER3, CWET, SPHT}, from the ROCKS block of a TOUGH4 input file (empty if not available). */
     static Map<String, double[]> readRocks(File f) {
         Map<String, double[]> m = new HashMap<String, double[]>();
@@ -157,21 +200,12 @@ public final class MeshVariables {
                 return m;
             }
             List<String> lines = b.lines;
-            int i = 0;
-            while (i < lines.size()) {
+            int[][] fx = {{2, 10, 20}, {3, 20, 30}, {4, 30, 40}, {5, 40, 50}, {6, 50, 60}, {7, 60, 70}, {8, 70, 80}};
+            for (int i : rockRecords(lines)) {
                 String s = lines.get(i);
-                if (s.trim().isEmpty()) {
-                    break;
-                }
-                if (s.startsWith("//")) {
-                    i++;
-                    continue;
-                }
-                int nad = Math.max(intAt(lines, i, 1, 5, 10), 0);
                 String name = field(s, 0, 0, 5);
                 double[] p = new double[7];
                 boolean ok = !name.isEmpty();
-                int[][] fx = {{2, 10, 20}, {3, 20, 30}, {4, 30, 40}, {5, 40, 50}, {6, 50, 60}, {7, 60, 70}, {8, 70, 80}};
                 for (int k = 0; k < 7 && ok; k++) {
                     try {
                         p[k] = Double.parseDouble(field(s, fx[k][0], fx[k][1], fx[k][2]));
@@ -179,21 +213,9 @@ public final class MeshVariables {
                         ok = false;
                     }
                 }
-                if (ok) {
+                if (ok && !m.containsKey(name)) {
                     m.put(name, p);
                 }
-                int end = i + 1 + Math.min(nad, 1);
-                if (nad >= 2) {
-                    int a = i + 2;
-                    int irp = intAt(lines, a, 0, 0, 5);
-                    int c = a + 1 + (cont(irp) ? 1 : 0);
-                    int icp = intAt(lines, c, 0, 0, 5);
-                    end = c + 1 + (cont(icp) ? 1 : 0);
-                    if (irp == 40 && icp == 40) {
-                        break;//tables of saturation: the rest of the block is not followed
-                    }
-                }
-                i = end;
             }
         } catch (java.io.IOException e) {
             return new HashMap<String, double[]>();

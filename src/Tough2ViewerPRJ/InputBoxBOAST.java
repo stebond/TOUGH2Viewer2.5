@@ -51,10 +51,10 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         fromFile.setToolTipText("Plot the saturation tables of any BOAST input (.SIM) or output (.OUT) file");
         fromFile.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                JFileChooser fc = new JFileChooser(Tough2Viewer.dataobj.get_WorkingPath());
+                JFileChooser fc = LastFolders.chooser(LastFolders.BOAST, Tough2Viewer.dataobj.get_WorkingPath());
                 fc.setDialogTitle("Open a BOAST input (.SIM) or output (.OUT) file");
                 if (fc.showOpenDialog(InputBoxBOAST.this) == JFileChooser.APPROVE_OPTION) {
-                    BoastCurvesFrame.open(fc.getSelectedFile());
+                    BoastCurvesFrame.open(LastFolders.selected(LastFolders.BOAST, fc));
                 }
             }
         });
@@ -367,11 +367,11 @@ public class InputBoxBOAST extends javax.swing.JDialog {
 
     private void jButtonReadData4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonReadData4ActionPerformed
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.BOAST, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.BOAST, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1041,12 +1041,12 @@ public class InputBoxBOAST extends javax.swing.JDialog {
 
     private boolean readmeshfile() {
 
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.BOAST, FilePathString);
         fc.setDialogTitle("Open mesh");
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {//start IF
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.BOAST, fc);
             String fileName = file.getName();
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1064,11 +1064,11 @@ public class InputBoxBOAST extends javax.swing.JDialog {
 
     public void showFileChooser() {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.BOAST, workingDir);
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.BOAST, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_DataFileName(fileName);
             String FilePath = file.getAbsolutePath();

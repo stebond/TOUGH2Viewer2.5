@@ -153,13 +153,26 @@ public final class T4NewGrid {
             return;
         }
         int ne = Math.max(0, countRecords(r.eleme)), nc = Math.max(0, countRecords(r.conne));
-        Object[] opts = {"Load and show in 3D", "Load in memory", "Close"};
-        int k = JOptionPane.showOptionDialog(d, "Grid saved: " + f.getAbsolutePath() + "\n" + r.description + ": " + ne + " elements, " + nc + " connections.\n\n"
-                + "Load it now as the grid of the current model? It can be shown with the 3D views, and the TOUGH4 editor\n"
-                + "can insert it in the ELEME and CONNE blocks of the model ('Use the ELEME and CONNE of the current model').",
-                "New grid", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
+        Object[] opts = {"Load and show in 3D", "Load in memory", "Do not load"};
+        File t4 = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
+        boolean haveT4 = t4 != null && t4.isFile();
+        javax.swing.JCheckBox insert = new javax.swing.JCheckBox(haveT4
+                ? "Insert the grid in the ELEME and CONNE blocks of the TOUGH4 input " + t4.getName()
+                : "Insert the grid in a TOUGH4 input (no TOUGH4 input file is loaded: use Model > New T4 Model first)", haveT4);
+        insert.setEnabled(haveT4);
+        JTextArea msg = new JTextArea("Grid saved: " + f.getAbsolutePath() + "\n" + r.description + ": " + ne + " elements, " + nc + " connections.\n\n"
+                + "Load it now as the grid of the current model? It can be shown with the 3D views.");
+        msg.setEditable(false);
+        msg.setOpaque(false);
+        JPanel body = new JPanel(new BorderLayout(0, 8));
+        body.add(msg, BorderLayout.CENTER);
+        body.add(insert, BorderLayout.SOUTH);
+        int k = JOptionPane.showOptionDialog(d, body, "New grid", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
         if (k == 0 || k == 1) {
             T4ModelLoader.loadMesh(d, f, k == 0);
+        }
+        if (k >= 0 && haveT4 && insert.isSelected()) {
+            T4GridSync.insertMesh(d, t4, r.eleme, r.conne, r.description);
         }
         d.dispose();
     }

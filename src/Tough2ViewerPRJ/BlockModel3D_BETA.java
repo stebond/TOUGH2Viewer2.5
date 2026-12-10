@@ -119,6 +119,8 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
     BitSet posMaskLigthScale;
     BitSet posMaskAxis;
     Switch posSwitchAxis;
+    Switch posSwitchCoordAxes;
+    BitSet posMaskCoordAxes;
     public XYScatterPlotVoronoi Model2D;
     private DirectionalLight lgt1;
     private DirectionalLight lgt2;
@@ -222,6 +224,12 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
                 
                 jSlider1.setMajorTickSpacing(MajorTickSpacing);
                 jSlider1.setMinorTickSpacing(1);
+        }
+        else
+        {
+            // no results (e.g. an empty grid): only the time step 0 exists
+            jSlider1.setMaximum(0);
+            jSlider1.setEnabled(false);
         }
        
         jSlider1.setValue(0);
@@ -539,9 +547,18 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         posSwitchBound = new Switch(Switch.CHILD_MASK);
         posSwitchBound.setCapability(Switch.ALLOW_SWITCH_READ);
         posSwitchBound.setCapability(Switch.ALLOW_SWITCH_WRITE);
-        BoundingBox = new BoundingBox3D(xmin, ymin, zmin, xmax, ymax, zmax, 1.0f);
-        posSwitchBound.addChild(BoundingBox);
+        // The bound follows the faces of the blocks (first centre - dx/2 ... last centre + dx/2)
+        double[] boundReal = CoordinateAxes3D.realBox();
+        float[] boundScene = CoordinateAxes3D.sceneBox(boundReal, xmin, ymin, zmin, riduzione, Zfactor);
+        BoundingBox = new BoundingBox3D(boundScene[0], boundScene[2], boundScene[4], boundScene[1], boundScene[3], boundScene[5], 1.0f);
+        // BoundingBox3D is centred on the origin: move it where the blocks are
+        Transform3D boundShift = new Transform3D();
+        boundShift.setTranslation(new Vector3f((boundScene[0] + boundScene[1]) / 2.0f, (boundScene[2] + boundScene[3]) / 2.0f, (boundScene[4] + boundScene[5]) / 2.0f));
+        TransformGroup boundTrans = new TransformGroup(boundShift);
+        boundTrans.addChild(BoundingBox);
+        posSwitchBound.addChild(boundTrans);
         posMaskBound = new BitSet();
+        boundVisible = Tough2Viewer.dataobj.boundVisible3D;
         posMaskBound.set(0, boundVisible);
         posSwitchBound.setChildMask(posMaskBound);
         group.addChild(posSwitchBound);
@@ -557,6 +574,23 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         posSwitchAxis.setChildMask(posMaskAxis);
         posSwitchAxis.addChild(axis3d);
         group.addChild(posSwitchAxis);
+        // Axes with real coordinates (ticks and numbers), shared setting saved in the .ini file
+        posSwitchCoordAxes = new Switch(Switch.CHILD_MASK);
+        posSwitchCoordAxes.setCapability(Switch.ALLOW_SWITCH_READ);
+        posSwitchCoordAxes.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        posMaskCoordAxes = new BitSet();
+        try {
+            double[] extReal = CoordinateAxes3D.realBox();
+            float[] extScene = CoordinateAxes3D.sceneBox(extReal, xmin, ymin, zmin, riduzione, Zfactor);
+            posSwitchCoordAxes.addChild(new CoordinateAxes3D(extScene, extReal));
+            if (Tough2Viewer.dataobj.axisCoordVisible) {
+                posMaskCoordAxes.set(0);
+            }
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("Axes with coordinates not created: " + ex);
+        }
+        posSwitchCoordAxes.setChildMask(posMaskCoordAxes);
+        group.addChild(posSwitchCoordAxes);
 
         //objTrans.addChild(axis3d); //2013-11-25
         //////////////////SHAPES INSERTION
@@ -2351,6 +2385,20 @@ public void pickUpBlock(int x, int y) {
     public void set_crease_angle(int index, double creaseangle) {
         Surfaces_Generic_Shape3D[index].setCreaseAngle(creaseangle);
     }
+    /** Shows or hides the axes with coordinates (see CoordinateAxes3D). */
+    public void setCoordAxesVisibility(boolean visible) {
+        if (posMaskCoordAxes == null || posSwitchCoordAxes == null) {
+            return;
+        }
+        if (visible && posSwitchCoordAxes.numChildren() > 0) {
+            posMaskCoordAxes.set(0);
+        } else {
+            posMaskCoordAxes.clear(0);
+        }
+        posSwitchCoordAxes.setChildMask(posMaskCoordAxes);
+        refreshSceneTree();
+    }
+
     public void setAxisVisibility(Boolean visible) {
         if (visible) {
             posMaskAxis.set(0);
@@ -2368,6 +2416,7 @@ public void pickUpBlock(int x, int y) {
         boundVisible = visible;
         posMaskBound.set(0, visible);
         posSwitchBound.setChildMask(posMaskBound);
+        refreshSceneTree();
     }
 
     public void setBlocksVisible(boolean visible) {
@@ -2395,7 +2444,7 @@ public void pickUpBlock(int x, int y) {
             }
 
             public void setBoundVisible(boolean visible) {
-                BlockModel3D_BETA.this.setBoundVisible(visible);
+                CoordinateAxes3D.applyBoundVisibility(visible);
             }
 
             public boolean isAxisVisible() {
@@ -2405,6 +2454,14 @@ public void pickUpBlock(int x, int y) {
             public void setAxisVisible(boolean visible) {
                 Tough2Viewer.dataobj.axis3dvisible = visible;
                 setAxisVisibility(visible);
+            }
+
+            public boolean isCoordAxesVisible() {
+                return posMaskCoordAxes != null && posMaskCoordAxes.get(0);
+            }
+
+            public void setCoordAxesVisible(boolean visible) {
+                CoordinateAxes3D.applyVisibility(visible);
             }
 
             public boolean isBlocksVisible() {
@@ -3724,10 +3781,11 @@ public void pickUpBlock(int x, int y) {
 
     private void jSlider1StateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_jSlider1StateChanged
        int timestep = (int) jSlider1.getValue();
+            // the slider can be left over from a model with more time steps
+            timestep = Math.max(0, Math.min(timestep, Tough2Viewer.dataobj.get_TimeSteps() - 1));
             Tough2Viewer.dataobj.set_actualTimeToPlot(timestep);
             int variable = chooseVariable.getSelectedIndex();
             Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
-            String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
             jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
             repaint_model();
     }//GEN-LAST:event_jSlider1StateChanged

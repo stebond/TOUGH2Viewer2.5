@@ -684,6 +684,10 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
         }
         
         String error = "Material changed applied to " + Integer.toString(num_of_changes) + " elements.";
+        String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+        if (t4 != null) {
+            error += "\n\n" + t4;
+        }
         JOptionPane.showMessageDialog(null, error);
 
     }//GEN-LAST:event_jButton3ActionPerformed
@@ -759,6 +763,12 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                 Tough2Viewer.tough2viewerGUI.OptionBoxWindow.AggiornaTabella2();
                 Tough2Viewer.tough2viewerGUI.OptionBoxWindow.preparaTabella1();
             }
+            if (to_add) {
+                String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+                if (t4 != null) {
+                    JOptionPane.showMessageDialog(this, t4, "TOUGH4 input", JOptionPane.INFORMATION_MESSAGE);
+                }
+            }
         }
     }//GEN-LAST:event_jButton2ActionPerformed
 
@@ -789,6 +799,10 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
             }
         }
         String error = "Volume changed applied to " + Integer.toString(num_of_changes) + " elements.";
+        String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+        if (t4 != null) {
+            error += "\n\n" + t4;
+        }
         JOptionPane.showMessageDialog(null, error);
 
     }//GEN-LAST:event_jButton1ActionPerformed
@@ -863,6 +877,10 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
             }
         }
         String error = "MESH DISPLACED. Please exportthemodifiedgrid and open the new MESH ";
+        String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+        if (t4 != null) {
+            error += "\n\n" + t4;
+        }
         JOptionPane.showMessageDialog(null, error);
         
     }//GEN-LAST:event_jButton9ActionPerformed
@@ -1021,6 +1039,10 @@ private ArrayList read_csv_file(File file, String delimiter) {
             Tough2Viewer.tough2viewerGUI.OptionBoxWindow.preparaTabella1();
         }
         String message = "Material changed applied to " + Integer.toString(number_of_changes) + " elements.";
+        String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+        if (t4 != null) {
+            message += "\n\n" + t4;
+        }
         JOptionPane.showMessageDialog(null, message);
 
     }//GEN-LAST:event_jButton15ActionPerformed

@@ -576,7 +576,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
             Tough2Viewer.dataobj.set_INIT_ROI();
     }
     private void jButtonT2VdatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonT2VdatActionPerformed
-       final JFileChooser fc = new JFileChooser(FilePathString);
+       final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open tough2viewer.dat");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("tough2viewer.dat dat file", "dat"));
         fc.setAcceptAllFileFilterUsed(true);
@@ -584,7 +584,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
         if (returnVal == JFileChooser.APPROVE_OPTION)
         {
             FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.tough2viewer_dat_file_name = fileName;
             Tough2Viewer.dataobj.tough2viewerdatfile = new ArrayList();
@@ -876,13 +876,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     private void read_table_modflow_file(String form_title,String file_description,String file_extension)
     {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, workingDir);
         fc.addChoosableFileFilter(new FileNameExtensionFilter(file_description, file_extension));
         fc.setAcceptAllFileFilterUsed(true);
         fc.setDialogTitle(form_title);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_InconFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -917,13 +917,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     private void read_chd_modflow_file(String form_title,String file_description,String file_extension)
     {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, workingDir);
         fc.addChoosableFileFilter(new FileNameExtensionFilter(file_description, file_extension));
         fc.setAcceptAllFileFilterUsed(true);
         fc.setDialogTitle(form_title);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_InconFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -959,13 +959,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     private void read_wel_modflow_file(String form_title,String file_description,String file_extension)
     {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, workingDir);
         fc.addChoosableFileFilter(new FileNameExtensionFilter(file_description, file_extension));
         fc.setAcceptAllFileFilterUsed(true);
         fc.setDialogTitle(form_title);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_InconFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1002,13 +1002,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     private void read_NPF_modflow_file(String form_title,String file_description,String file_extension)
     {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, workingDir);
         fc.addChoosableFileFilter(new FileNameExtensionFilter(file_description, file_extension));
         fc.setAcceptAllFileFilterUsed(true);
         fc.setDialogTitle(form_title);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_InconFileName(fileName);
             String FilePath = file.getAbsolutePath();
@@ -1432,14 +1432,14 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonCHDActionPerformed
 
     private void jButtonGRBActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonGRBActionPerformed
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open GRB file");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("Modflow binary grb file", "grb"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file_hds = fc.getSelectedFile();
+            File file_hds = LastFolders.selected(LastFolders.MODFLOW, fc);
             try
             {
                 read_binary_GRB_file(file_hds);
@@ -1523,13 +1523,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton4ActionPerformed
 
     private void jBtn_HDSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtn_HDSActionPerformed
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open modflow hds file");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("Modflow binary file (hds,bhd)", "hds","bhd"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file_hds = fc.getSelectedFile();
+            File file_hds = LastFolders.selected(LastFolders.MODFLOW, fc);
             try {
                 if(Tough2Viewer.dataobj.dis_grid)
                 {
@@ -1605,14 +1605,14 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
 
     private void jButtonCBCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCBCActionPerformed
 
-        final JFileChooser fc = new JFileChooser(FilePathString);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open CBC file...");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("Modflow binary cbc file", "cbc"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION)
         {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             try {
                 read_binary_CBC_file(file);
                 CBC_data_file_name = file.getAbsolutePath();
@@ -1639,13 +1639,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonCSVActionPerformed
 
     private void jButtonDISVgridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonDISVgridActionPerformed
-    final JFileChooser fc = new JFileChooser(FilePathString);
+    final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open DISV binary grid file");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("Modflow DISV binary grid file", "grb"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file_disv = fc.getSelectedFile();
+            File file_disv = LastFolders.selected(LastFolders.MODFLOW, fc);
             try {
                 if(read_binary_DISV_file(file_disv)!=0)
                 {
@@ -1711,13 +1711,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonDISVgridActionPerformed
 
     private void jButtonDISgridActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonDISgridActionPerformed
-    final JFileChooser fc = new JFileChooser(FilePathString);
+    final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, FilePathString);
         fc.setDialogTitle("Open DIS binary grid file");
         fc.addChoosableFileFilter(new FileNameExtensionFilter("Modflow DIS binary grid file", "grb"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file_dis = fc.getSelectedFile();
+            File file_dis = LastFolders.selected(LastFolders.MODFLOW, fc);
             try {
                 if(read_binary_DIS_file(file_dis)!=0)
                 {
@@ -1806,13 +1806,13 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
     private void read_CSV_modflow_file(String form_title,String file_description,String file_extension)
     {
         String workingDir = Tough2Viewer.dataobj.get_WorkingPath();
-        final JFileChooser fc = new JFileChooser(workingDir);
+        final JFileChooser fc = LastFolders.chooser(LastFolders.MODFLOW, workingDir);
         fc.addChoosableFileFilter(new FileNameExtensionFilter(file_description, file_extension));
         fc.setAcceptAllFileFilterUsed(true);
         fc.setDialogTitle(form_title);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = fc.getSelectedFile();
+            File file = LastFolders.selected(LastFolders.MODFLOW, fc);
             String fileName = file.getName();
             Tough2Viewer.dataobj.set_InconFileName(fileName);
             String FilePath = file.getAbsolutePath();

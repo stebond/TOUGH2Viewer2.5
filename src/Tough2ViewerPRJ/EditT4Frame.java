@@ -64,6 +64,10 @@ public class EditT4Frame extends JFrame {
 
     private final T4Input input;
     private final File sourceFile;
+    /** Open editors, to update the grid of a file that is being edited. */
+    private static final java.util.List<EditT4Frame> OPEN = new java.util.ArrayList<EditT4Frame>();
+    /** File written by the Save button: the loaded one, then the last one written with Save as. */
+    private File saveTarget;
     private final DefaultListModel<String> listModel = new DefaultListModel<String>();
     private final JList<String> list = new JList<String>(listModel);
     private final JTextArea helpArea = new JTextArea();
@@ -1352,6 +1356,7 @@ public class EditT4Frame extends JFrame {
     public EditT4Frame(File f) throws java.io.IOException {
         super("Edit TOUGH4 input - " + f.getName());
         this.sourceFile = f;
+        this.saveTarget = f;
         this.input = T4Input.read(f);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new java.awt.event.WindowAdapter() {
@@ -1359,7 +1364,13 @@ public class EditT4Frame extends JFrame {
             public void windowClosing(java.awt.event.WindowEvent e) {
                 closeWindow();
             }
+
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                OPEN.remove(EditT4Frame.this);
+            }
         });
+        OPEN.add(this);
         originalBlocks.addAll(input.blocks);
         buildGui();
         for (T4Input.Block b : input.blocks) {
@@ -1509,6 +1520,13 @@ public class EditT4Frame extends JFrame {
                 checkInput();
             }
         });
+        final JButton saveBtn = new JButton("Save");
+        saveBtn.setToolTipText("Saves the file (a numbered backup copy of the previous one, .001bak, .002bak, ..., is kept)");
+        saveBtn.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                saveOverwrite();
+            }
+        });
         JButton save = new JButton("Save as...");
         save.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
@@ -1541,6 +1559,7 @@ public class EditT4Frame extends JFrame {
         bottom.add(del);
         bottom.add(example);
         bottom.add(check);
+        bottom.add(saveBtn);
         bottom.add(save);
         bottom.add(close);
         bottom.add(statusLabel);
@@ -1667,7 +1686,7 @@ public class EditT4Frame extends JFrame {
     private static final java.util.Set<String> LIST_BLOCKS = new java.util.HashSet<String>(java.util.Arrays.asList(
             "ROCKS", "ELEME", "CONNE", "INCON", "INDOM", "GENER", "FOFT ", "COFT ", "GOFT ", "ROFT ", "TIMBC", "SPAVA", "CHEMP", "DIFFU"));
 
-    private static int orderOf(String kw) {
+    static int orderOf(String kw) {
         for (int i = 0; i < ORDER.length; i++) {
             if (ORDER[i].equals(kw)) {
                 return i;
@@ -1788,6 +1807,11 @@ public class EditT4Frame extends JFrame {
 
     /** Puts the generated or read ELEME and CONNE data in the blocks (they are created if they are missing). */
     private void applyMesh(T4MeshGenerator.Result mr) {
+        applyMesh(mr, true);
+    }
+
+    /** As applyMesh, asking the user before replacing existing data only if ask is true. Returns false if the user declined. */
+    private boolean applyMesh(T4MeshGenerator.Result mr, boolean ask) {
         T4Input.Block e = input.find("ELEME");
         T4Input.Block c = input.find("CONNE");
         boolean hasData = false;
@@ -1800,10 +1824,10 @@ public class EditT4Frame extends JFrame {
                 }
             }
         }
-        if (hasData && JOptionPane.showConfirmDialog(this, "The existing ELEME and CONNE data will be replaced by the grid (" + mr.description
+        if (ask && hasData && JOptionPane.showConfirmDialog(this, "The existing ELEME and CONNE data will be replaced by the grid (" + mr.description
                 + ").\nThe model will change: the connections, the volumes and the names of the elements are used by INCON, GENER and the other blocks.\nContinue?",
                 "ELEME and CONNE", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
-            return;
+            return false;
         }
         if (e == null) {
             e = createBlock("ELEME");
@@ -1823,6 +1847,53 @@ public class EditT4Frame extends JFrame {
         select(e);
         refreshViews(false);
         statusLabel.setText("ELEME and CONNE: " + mr.description + " (" + (mr.eleme.size() - 1) + " elements, " + (mr.conne.size() - 1) + " connections)");
+        return true;
+    }
+
+    /** Open editor of the file, or null. */
+    static EditT4Frame frameFor(File f) {
+        try {
+            String key = f.getCanonicalPath();
+            for (EditT4Frame fr : new java.util.ArrayList<EditT4Frame>(OPEN)) {
+                if (fr.isDisplayable() && (fr.sourceFile.getCanonicalPath().equals(key) || fr.saveTarget.getCanonicalPath().equals(key))) {
+                    return fr;
+                }
+            }
+        } catch (java.io.IOException e) {
+            //no editor found
+        }
+        return null;
+    }
+
+    /** True if the ELEME and CONNE blocks of this editor hold exactly these data lines. */
+    boolean meshEquals(List<String> eleme, List<String> conne) {
+        T4Input.Block e = input.find("ELEME");
+        T4Input.Block c = input.find("CONNE");
+        return e != null && c != null && T4GridSync.normalize(e.lines).equals(T4GridSync.normalize(eleme))
+                && T4GridSync.normalize(c.lines).equals(T4GridSync.normalize(conne));
+    }
+
+    /** Puts ELEME and CONNE data lines in this editor (from any thread). Returns false if nothing was done. */
+    boolean replaceMesh(final List<String> eleme, final List<String> conne, final String description, final boolean ask) {
+        final boolean[] done = {false};
+        Runnable run = new Runnable() {
+            public void run() {
+                if (!commitCurrent(tabs.getSelectedIndex())) {
+                    return;
+                }
+                done[0] = applyMesh(new T4MeshGenerator.Result("data", new ArrayList<String>(eleme), new ArrayList<String>(conne), description), ask);
+            }
+        };
+        if (java.awt.EventQueue.isDispatchThread()) {
+            run.run();
+        } else {
+            try {
+                java.awt.EventQueue.invokeAndWait(run);
+            } catch (Exception ex) {
+                return false;
+            }
+        }
+        return done[0];
     }
 
     /** Blocks without which the model cannot run (given the other blocks of the file). */
@@ -2198,6 +2269,21 @@ public class EditT4Frame extends JFrame {
             w.add("MODDE must be placed before PARAM.");
         }
         T4Input.Block ro = input.find("ROCKS");
+        if (ro != null) {
+            java.util.Map<String, Integer> count = new java.util.LinkedHashMap<String, Integer>();
+            for (String n : MeshVariables.rockNames(ro)) {
+                count.put(n, count.containsKey(n) ? count.get(n) + 1 : 1);
+            }
+            List<String> rep = new ArrayList<String>();
+            for (java.util.Map.Entry<String, Integer> e : count.entrySet()) {
+                if (e.getValue() > 1) {
+                    rep.add(e.getKey() + " (" + e.getValue() + " times)");
+                }
+            }
+            if (!rep.isEmpty()) {
+                w.add("ROCKS defines the same material name more than once: " + join(rep, ", ") + ". Names must be unique.");
+            }
+        }
         T4Input.Block el = input.find("ELEME");
         if (ro != null && el != null) {
             Set<String> names = new HashSet<String>();
@@ -2234,6 +2320,10 @@ public class EditT4Frame extends JFrame {
                 w.add("GENER has sources in elements that are not in ELEME (" + n + "): " + join(missing.subList(0, Math.min(n, 10)), ", ") + (n > 10 ? ", ..." : ""));
             }
         }
+        T4Input.Block inc = input.find("INCON");
+        if (el != null && inc != null) {
+            w.addAll(inconProblems(inc, elementKeys(el)));
+        }
         T4Input.Block pa = input.find("PARAM");
         if (pa != null && pa.lines.size() >= 2 && !pa.lines.get(0).contains(",")) {
             String s = get(pa.lines.get(1), 10, 20);
@@ -2250,7 +2340,7 @@ public class EditT4Frame extends JFrame {
         return name.trim();//blanks inside the name count: in the names of MeshMaker 'A1 10' and 'A11 0' are two different elements
     }
 
-    /** Names (without blanks) of the elements of the ELEME block. */
+    /** Names of the elements of the ELEME block (the ones added with NSEQ and NADD included). */
     private static Set<String> elementKeys(T4Input.Block eleme) {
         Set<String> names = new HashSet<String>();
         for (String l : eleme.lines) {
@@ -2260,9 +2350,20 @@ public class EditT4Frame extends JFrame {
             if (l.startsWith("//")) {
                 continue;
             }
-            String n = l.indexOf(',') >= 0 ? l.substring(0, l.indexOf(',')) : get(l, 0, 5);
+            String n;
+            int nseq, nadd;
+            if (l.indexOf(',') >= 0) {
+                String[] t = l.split(",", -1);
+                n = t[0];
+                nseq = t.length > 1 ? intOf(t[1]) : 0;
+                nadd = t.length > 2 ? intOf(t[2]) : 0;
+            } else {
+                n = get(l, 0, 5);
+                nseq = intOf(get(l, 5, 10));
+                nadd = intOf(get(l, 10, 15));
+            }
             if (!key(n).isEmpty()) {
-                names.add(key(n));
+                names.addAll(expandNames(n, nseq, nadd));//ELEME also defines the elements added with NSEQ and NADD
             }
         }
         return names;
@@ -2283,6 +2384,150 @@ public class EditT4Frame extends JFrame {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /** The name of an element and the ones that NSEQ and NADD add to it (the number at the end of the name grows by NADD, keeping its width). */
+    private static List<String> expandNames(String el, int nseq, int nadd) {
+        List<String> names = new ArrayList<String>();
+        names.add(key(el));
+        String raw = el.trim();
+        int e = raw.length();
+        int b = e;
+        while (b > 0 && Character.isDigit(raw.charAt(b - 1))) {
+            b--;
+        }
+        if (nseq > 0 && b < e && e - b <= 9) {
+            int num = Integer.parseInt(raw.substring(b));
+            int bb = b;//blanks before the digits (names like 'A1  9') belong to the number, which keeps its width
+            while (bb > 0 && raw.charAt(bb - 1) == ' ') {
+                bb--;
+            }
+            String prefix = raw.substring(0, bb);
+            int width = bb < b ? e - bb : 0;
+            for (int k = 1; k <= nseq && k <= 100000; k++) {
+                String number = String.valueOf(num + (long) k * nadd);
+                while (number.length() < width) {
+                    number = " " + number;
+                }
+                names.add(prefix + number);
+            }
+        }
+        return names;
+    }
+
+    /** True if the text is a number (Fortran D exponent accepted). */
+    private static boolean looksNumeric(String t) {
+        try {
+            Double.parseDouble(t.trim().replace('D', 'E').replace('d', 'e'));
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks the INCON block: elements that are not in ELEME (also the ones added with NSEQ and NADD), elements given twice, records without
+     * the line of the primary variables and primary variables that are not numbers. Every record is the name line followed by the lines of
+     * the values (a line is of values if its first characters are empty or a decimal number).
+     */
+    private static List<String> inconProblems(T4Input.Block incon, Set<String> eleme) {
+        List<String> problems = new ArrayList<String>();
+        List<String> notIn = new ArrayList<String>();
+        List<String> twice = new ArrayList<String>();
+        List<String> noValues = new ArrayList<String>();
+        List<String> badValues = new ArrayList<String>();
+        Set<String> seen = new HashSet<String>();
+        List<String> lines = incon.lines;
+        int i = 0;
+        while (i < lines.size()) {
+            String l = lines.get(i);
+            if (l.trim().isEmpty()) {
+                break;
+            }
+            if (l.startsWith("//")) {
+                i++;
+                continue;
+            }
+            boolean free = l.indexOf(',') >= 0;
+            String[] t = free ? l.split(",", -1) : null;
+            String el = free ? t[0].trim() : get(l, 0, 5);
+            boolean valueLine = el.isEmpty() || el.indexOf('.') >= 0 || (free && looksNumeric(el) && el.matches(".*[.eEdD].*"));
+            if (valueLine) {
+                i++;//values of the previous record (more than 4 primary variables) or a line that does not belong to any element
+                continue;
+            }
+            int nseq = free ? (t.length > 1 ? intOf(t[1]) : 0) : intOf(get(l, 5, 10));
+            int nadd = free ? (t.length > 2 ? intOf(t[2]) : 0) : intOf(get(l, 10, 15));
+            // the lines of values that follow
+            int j = i + 1;
+            int nvalues = 0;
+            while (j < lines.size()) {
+                String v = lines.get(j);
+                if (v.trim().isEmpty() || v.startsWith("//")) {
+                    break;
+                }
+                boolean vfree = v.indexOf(',') >= 0;
+                String first = vfree ? v.split(",", -1)[0].trim() : get(v, 0, 5);
+                boolean isValues = first.isEmpty() || first.indexOf('.') >= 0 || (vfree && looksNumeric(first) && first.matches(".*[.eEdD].*"));
+                if (!isValues && nvalues > 0) {
+                    break;
+                }
+                if (!isValues && nvalues == 0 && j > i + 1) {
+                    break;
+                }
+                if (!isValues) {
+                    // the line after the name line is always its values, also if it begins with an integer
+                    if (!(vfree ? looksNumeric(first) : looksNumeric(get(v, 0, 20)))) {
+                        break;
+                    }
+                }
+                List<String> fields = new ArrayList<String>();
+                if (vfree) {
+                    for (String f : v.split(",", -1)) {
+                        fields.add(f.trim());
+                    }
+                } else {
+                    for (int c = 0; c < v.length(); c += 20) {
+                        fields.add(get(v, c, c + 20));
+                    }
+                }
+                for (String f : fields) {
+                    if (f.isEmpty()) {
+                        continue;
+                    }
+                    nvalues++;
+                    if (!looksNumeric(f) && badValues.size() < 10 && !badValues.contains(key(el))) {
+                        badValues.add(key(el));
+                    }
+                }
+                j++;
+            }
+            if (nvalues == 0) {
+                noValues.add(key(el));
+            }
+            for (String n : expandNames(el, nseq, nadd)) {
+                if (!eleme.contains(n)) {
+                    notIn.add(n);
+                }
+                if (!seen.add(n)) {
+                    twice.add(n);
+                }
+            }
+            i = Math.max(j, i + 1);
+        }
+        if (!notIn.isEmpty()) {
+            problems.add("INCON has elements that are not in ELEME (" + notIn.size() + "): " + join(notIn.subList(0, Math.min(notIn.size(), 10)), ", ") + (notIn.size() > 10 ? ", ..." : ""));
+        }
+        if (!twice.isEmpty()) {
+            problems.add("INCON gives the initial conditions of an element more than once (" + twice.size() + "): " + join(twice.subList(0, Math.min(twice.size(), 10)), ", ") + (twice.size() > 10 ? ", ..." : ""));
+        }
+        if (!noValues.isEmpty()) {
+            problems.add("INCON: no primary variables after the element(s) " + join(noValues.subList(0, Math.min(noValues.size(), 10)), ", ") + (noValues.size() > 10 ? ", ..." : ""));
+        }
+        if (!badValues.isEmpty()) {
+            problems.add("INCON: the primary variables of the element(s) " + join(badValues, ", ") + " are not numbers.");
+        }
+        return problems;
     }
 
     /**
@@ -2325,30 +2570,7 @@ public class EditT4Frame extends JFrame {
                 rows = ltab > 1 ? ((ltab + 3) / 4) * (enth ? 3 : 2) : 0;
             }
             if (!key(el).isEmpty()) {
-                List<String> names = new ArrayList<String>();
-                names.add(key(el));
-                String raw = el.trim();
-                int e = raw.length();
-                int b = e;
-                while (b > 0 && Character.isDigit(raw.charAt(b - 1))) {
-                    b--;
-                }
-                if (nseq > 0 && b < e && e - b <= 9) {
-                    int num = Integer.parseInt(raw.substring(b));
-                    int bb = b;//blanks before the digits (names like 'A1  9') belong to the number, which keeps its width
-                    while (bb > 0 && raw.charAt(bb - 1) == ' ') {
-                        bb--;
-                    }
-                    String prefix = raw.substring(0, bb);
-                    int width = bb < b ? e - bb : 0;
-                    for (int k = 1; k <= nseq && k <= 100000; k++) {
-                        String number = String.valueOf(num + (long) k * nadd);
-                        while (number.length() < width) {
-                            number = " " + number;
-                        }
-                        names.add(prefix + number);
-                    }
-                }
+                List<String> names = expandNames(el, nseq, nadd);
                 for (String n : names) {
                     if (!eleme.contains(n) && seen.add(n)) {
                         missing.add(n + " (" + (sl.trim().isEmpty() ? "no source name" : sl.trim()) + ")");
@@ -2371,6 +2593,39 @@ public class EditT4Frame extends JFrame {
         return sb.toString();
     }
 
+    /** Copies an existing file to the first free backup name: NAME.001bak, NAME.002bak, ... Returns the copy (null if the file does not exist). */
+    static File backup(File f) throws java.io.IOException {
+        if (!f.isFile()) {
+            return null;
+        }
+        for (int n = 1; n <= 999; n++) {
+            File b = new File(f.getParentFile(), f.getName() + "." + String.format("%03d", n) + "bak");
+            if (!b.exists()) {
+                java.nio.file.Files.copy(f.toPath(), b.toPath());
+                return b;
+            }
+        }
+        throw new java.io.IOException("There are already 999 backup copies of " + f.getName());
+    }
+
+    /** Writes the input on the file of the Save button, after saving a numbered backup copy of the file that is there. */
+    private boolean saveOverwrite() {
+        if (!commitCurrent(tabs.getSelectedIndex())) {
+            return false;
+        }
+        File out = saveTarget;
+        try {
+            File b = backup(out);
+            input.write(out);
+            fileModified = false;
+            statusLabel.setText("Saved: " + out.getAbsolutePath() + (b == null ? "" : "   (backup: " + b.getName() + ")"));
+            return true;
+        } catch (java.io.IOException ex) {
+            JOptionPane.showMessageDialog(this, "The file cannot be written:\n" + ex.getMessage(), "Save error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
     private boolean save() {
         if (!commitCurrent(tabs.getSelectedIndex())) {
             return false;
@@ -2384,17 +2639,19 @@ public class EditT4Frame extends JFrame {
         File out = fc.getSelectedFile();
         if (out.exists()) {
             if (out.equals(sourceFile)) {
-                if (JOptionPane.showConfirmDialog(this, "This is the file that was loaded. Overwrite it?", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                if (JOptionPane.showConfirmDialog(this, "This is the file that was loaded. Overwrite it? (a backup copy is kept)", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
                     return false;
                 }
-            } else if (JOptionPane.showConfirmDialog(this, out.getName() + " already exists. Overwrite it?", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            } else if (JOptionPane.showConfirmDialog(this, out.getName() + " already exists. Overwrite it? (a backup copy is kept)", "Overwrite", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
                 return false;
             }
         }
         try {
+            File b = backup(out);//an existing file is never lost: a numbered copy is kept
             input.write(out);
+            saveTarget = out;
             fileModified = false;
-            statusLabel.setText("Saved: " + out.getAbsolutePath());
+            statusLabel.setText("Saved: " + out.getAbsolutePath() + (b == null ? "" : "   (backup: " + b.getName() + ")"));
             return true;
         } catch (java.io.IOException ex) {
             JOptionPane.showMessageDialog(this, "The file cannot be written:\n" + ex.getMessage(), "Save error", JOptionPane.ERROR_MESSAGE);

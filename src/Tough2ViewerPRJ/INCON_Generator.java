@@ -3481,6 +3481,7 @@ private void update_jLists()
             Tough2Viewer.dataobj.set_dataArray(i, i_t, i_y[ii_x],y);
           }
       }
+      T4GridSync.variablesChanged(this, i_t, i_y);//volume, AHTX, PMX, X, Y, Z are part of ELEME of the TOUGH4 input
     }//GEN-LAST:event_jButton27ActionPerformed
 
     private void jButton29ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton29ActionPerformed
@@ -3509,7 +3510,7 @@ private void update_jLists()
         }       
 
     Tough2Viewer.dataobj.CreateGlobalStatistics();
-
+    T4GridSync.variablesChanged(this, i_t, i_y);//volume, AHTX, PMX, X, Y, Z are part of ELEME of the TOUGH4 input
 
         
     }//GEN-LAST:event_jButton29ActionPerformed
@@ -3700,6 +3701,7 @@ private void update_jLists()
 
         }
 
+        T4GridSync.variablesChanged(this, time_step, variable_to_be_changed);//volume, AHTX, PMX, X, Y, Z are part of ELEME of the TOUGH4 input
     }
 
     private void applyproperties2() {
@@ -3724,6 +3726,7 @@ private void update_jLists()
 
         }
 
+        T4GridSync.variablesChanged(this, time_step, variable_to_be_changed);//volume, AHTX, PMX, X, Y, Z are part of ELEME of the TOUGH4 input
     }
 
     private float var(double x, double y, double z) {

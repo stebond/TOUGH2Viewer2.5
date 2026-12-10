@@ -130,6 +130,10 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
     BitSet posMaskLigthScale;
     BitSet posMaskAxis;
     Switch posSwitchAxis;
+    Switch posSwitchCoordAxes;
+    BitSet posMaskCoordAxes;
+    Switch posSwitchBound;
+    BitSet posMaskBound;
 
     private MultiplePolyLine3D PolyShape3D[];
     private Surface_Generic_Shape3D[] Surfaces_Generic_Shape3D;
@@ -174,6 +178,32 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         this.setMinimumSize(new Dimension(400, 400));
         initcompleted = true;
 //      
+    }
+
+    /** Shows or hides the bound (box around the blocks). */
+    public void setBoundVisibility(boolean visible) {
+        if (posMaskBound == null || posSwitchBound == null) {
+            return;
+        }
+        if (visible && posSwitchBound.numChildren() > 0) {
+            posMaskBound.set(0);
+        } else {
+            posMaskBound.clear(0);
+        }
+        posSwitchBound.setChildMask(posMaskBound);
+    }
+
+    /** Shows or hides the axes with coordinates (see CoordinateAxes3D). */
+    public void setCoordAxesVisibility(boolean visible) {
+        if (posMaskCoordAxes == null || posSwitchCoordAxes == null) {
+            return;
+        }
+        if (visible && posSwitchCoordAxes.numChildren() > 0) {
+            posMaskCoordAxes.set(0);
+        } else {
+            posMaskCoordAxes.clear(0);
+        }
+        posSwitchCoordAxes.setChildMask(posMaskCoordAxes);
     }
 
     public void setAxisVisibility(Boolean visible) {
@@ -577,6 +607,27 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         // Throw everything into a single group
         group = new Group();
         group.addChild(posSwitchBox);
+        // Bound: box around the faces of the blocks, can be hidden from the Option window
+        posSwitchBound = new Switch(Switch.CHILD_MASK);
+        posSwitchBound.setCapability(Switch.ALLOW_SWITCH_READ);
+        posSwitchBound.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        posMaskBound = new BitSet();
+        try {
+            double[] boundReal = CoordinateAxes3D.realBox();
+            float[] boundScene = CoordinateAxes3D.sceneBox(boundReal, xmin, ymin, zmin, riduzione, Zfactor);
+            BoundingBox3D boundBox = new BoundingBox3D(boundScene[0], boundScene[2], boundScene[4], boundScene[1], boundScene[3], boundScene[5], 1.0f);
+            // BoundingBox3D is centred on the origin: move it where the blocks are
+            Transform3D boundShift = new Transform3D();
+            boundShift.setTranslation(new Vector3f((boundScene[0] + boundScene[1]) / 2.0f, (boundScene[2] + boundScene[3]) / 2.0f, (boundScene[4] + boundScene[5]) / 2.0f));
+            TransformGroup boundTrans = new TransformGroup(boundShift);
+            boundTrans.addChild(boundBox);
+            posSwitchBound.addChild(boundTrans);
+            posMaskBound.set(0, Tough2Viewer.dataobj.boundVisible3D);
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("Bound not created: " + ex);
+        }
+        posSwitchBound.setChildMask(posMaskBound);
+        group.addChild(posSwitchBound);
         Point3f center = new Point3f(xmin - .02f, ymin - 0.02f, 0.0f);
 
         posSwitchAxis = new Switch(Switch.CHILD_MASK);  //
@@ -589,6 +640,23 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         posSwitchAxis.setChildMask(posMaskAxis);
         posSwitchAxis.addChild(axis3d);
         group.addChild(posSwitchAxis);
+        // Axes with real coordinates (ticks and numbers), shared setting saved in the .ini file
+        posSwitchCoordAxes = new Switch(Switch.CHILD_MASK);
+        posSwitchCoordAxes.setCapability(Switch.ALLOW_SWITCH_READ);
+        posSwitchCoordAxes.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        posMaskCoordAxes = new BitSet();
+        try {
+            double[] extReal = CoordinateAxes3D.realBox();
+            float[] extScene = CoordinateAxes3D.sceneBox(extReal, xmin, ymin, zmin, riduzione, Zfactor);
+            posSwitchCoordAxes.addChild(new CoordinateAxes3D(extScene, extReal));
+            if (Tough2Viewer.dataobj.axisCoordVisible) {
+                posMaskCoordAxes.set(0);
+            }
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("Axes with coordinates not created: " + ex);
+        }
+        posSwitchCoordAxes.setChildMask(posMaskCoordAxes);
+        group.addChild(posSwitchCoordAxes);
 
         //objTrans.addChild(axis3d); //2013-11-25
         //////////////////SHAPES INSERTION
@@ -1642,7 +1710,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         slider.setPaintTicks(true);
 
         slider.setMinimum(0);
-        slider.setMaximum(Tough2Viewer.dataobj.get_TimeSteps() - 1);
+        slider.setMaximum(Math.max(Tough2Viewer.dataobj.get_TimeSteps() - 1, 0));
         slider.setMajorTickSpacing(10);
         slider.setMinorTickSpacing(1);
         slider.setValue(0);
@@ -1937,10 +2005,11 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         JSlider source = (JSlider) e.getSource();
         if (!source.getValueIsAdjusting()) {
             int timestep = (int) source.getValue();
+            // the slider can be left over from a model with more time steps
+            timestep = Math.max(0, Math.min(timestep, Tough2Viewer.dataobj.get_TimeSteps() - 1));
             Tough2Viewer.dataobj.set_actualTimeToPlot(timestep);
             int variable = chooseVariable.getSelectedIndex();
             Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
-            String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(timestep)) + Tough2Viewer.dataobj.time_UM;
             slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
             VoronoiBlockModel3D.this.repaint_model();
 
