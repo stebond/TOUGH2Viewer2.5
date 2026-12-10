@@ -52,33 +52,15 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
     /**
      * Creates new form TOUGH2ViewerGUI
      */
-    private javax.swing.JMenuItem jMenuItemEditT4;
-
-    /** Adds the item that opens the TOUGH4 input editor; the menu is enabled when a TOUGH4 input file has been read. */
-    private void createEditT4Menu() {
-        jMenuItemEditT4 = new javax.swing.JMenuItem("Edit the TOUGH4 input file...");
-        jMenuItemEditT4.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                File f = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
-                if (f != null) {
-                    EditT4Frame.open(f);
-                }
-            }
-        });
-        jMenu2.add(jMenuItemEditT4);
-        jMenu2.setEnabled(false);
-    }
-
-    /** Enables the EditT4 menu only if a TOUGH4 input file has been read. */
+    /** Enables the Edit T4 item only if a TOUGH4 input file has been read. */
     public void updateEditT4Menu() {
         boolean on = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.t4InputFile != null;
-        jMenu2.setEnabled(on);
+        jMenuItemEditT4.setEnabled(on);
     }
 
     public TOUGH2ViewerGUI() {
       
         initComponents();
-        createEditT4Menu();
 
         jLabel12.setText("          ");
         jLabel13.setText("          ");
@@ -156,7 +138,10 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem11 = new javax.swing.JMenuItem();
         jMenuItem9 = new javax.swing.JMenuItem();
         jMenuItemExit = new javax.swing.JMenuItem();
-        jMenuItem13 = new javax.swing.JMenuItem();
+        jMenu3 = new javax.swing.JMenu();
+        jMenuItem14 = new javax.swing.JMenuItem();
+        jMenuItemEditT4 = new javax.swing.JMenuItem();
+        jMenuItem15 = new javax.swing.JMenuItem();
         jMenuView = new javax.swing.JMenu();
         jMenuItem3DBlocModel = new javax.swing.JMenuItem();
         jMenuItem3DFlowVector = new javax.swing.JMenuItem();
@@ -181,7 +166,6 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem12 = new javax.swing.JMenuItem();
         jMenu1 = new javax.swing.JMenu();
         jMenuItemAbout = new javax.swing.JMenuItem();
-        jMenu2 = new javax.swing.JMenu();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("TOUGH2Viewer 2.5");
@@ -469,10 +453,31 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItemExit);
 
-        jMenuItem13.setText("jMenuItem13");
-        jMenuFile.add(jMenuItem13);
-
         jMenuBar1.add(jMenuFile);
+
+        jMenu3.setText("Model");
+
+        jMenuItem14.setText("New T4 Model...");
+        jMenuItem14.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem14ActionPerformed(evt);
+            }
+        });
+        jMenu3.add(jMenuItem14);
+
+        jMenuItemEditT4.setText("Edit T4...");
+        jMenuItemEditT4.setEnabled(false);
+        jMenuItemEditT4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItemEditT4ActionPerformed(evt);
+            }
+        });
+        jMenu3.add(jMenuItemEditT4);
+
+        jMenuItem15.setText("New grid...");
+        jMenu3.add(jMenuItem15);
+
+        jMenuBar1.add(jMenu3);
 
         jMenuView.setText("View");
 
@@ -649,9 +654,6 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenu1.add(jMenuItemAbout);
 
         jMenuBar1.add(jMenu1);
-
-        jMenu2.setText("EditT4");
-        jMenuBar1.add(jMenu2);
 
         setJMenuBar(jMenuBar1);
 
@@ -1048,6 +1050,17 @@ public void showInputBoxBOAST() {
 
     }//GEN-LAST:event_jMenuFileActionPerformed
 
+    private void jMenuItem14ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem14ActionPerformed
+        T4NewModel.start(this);
+    }//GEN-LAST:event_jMenuItem14ActionPerformed
+
+    private void jMenuItemEditT4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemEditT4ActionPerformed
+        File f = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
+        if (f != null) {
+            EditT4Frame.open(f);
+        }
+    }//GEN-LAST:event_jMenuItemEditT4ActionPerformed
+
     private void jMenuItemExitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemExitActionPerformed
         System.exit(1);
     }//GEN-LAST:event_jMenuItemExitActionPerformed
@@ -1168,7 +1181,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JLabel jLabel9;
     public javax.swing.JLabel jLabelInfo;
     public javax.swing.JMenu jMenu1;
-    public javax.swing.JMenu jMenu2;
+    public javax.swing.JMenu jMenu3;
     public javax.swing.JMenuItem jMenuBalla;
     public javax.swing.JMenuBar jMenuBar1;
     public javax.swing.JMenu jMenuFile;
@@ -1177,7 +1190,8 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem10;
     public javax.swing.JMenuItem jMenuItem11;
     public javax.swing.JMenuItem jMenuItem12;
-    public javax.swing.JMenuItem jMenuItem13;
+    public javax.swing.JMenuItem jMenuItem14;
+    public javax.swing.JMenuItem jMenuItem15;
     public javax.swing.JMenuItem jMenuItem2;
     public javax.swing.JMenuItem jMenuItem2DCountourPlot;
     public javax.swing.JMenuItem jMenuItem2DFlowVector;
@@ -1193,6 +1207,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem9;
     public javax.swing.JMenuItem jMenuItemAbout;
     public javax.swing.JMenuItem jMenuItemColorScale;
+    public javax.swing.JMenuItem jMenuItemEditT4;
     public javax.swing.JMenuItem jMenuItemExit;
     public javax.swing.JMenuItem jMenuItemImportSurphaceFile;
     public javax.swing.JMenuItem jMenuItemImportWells;
