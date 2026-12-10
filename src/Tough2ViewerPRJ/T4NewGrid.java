@@ -23,8 +23,8 @@ import javax.swing.SwingUtilities;
 /**
  * "Model > New grid...": form to create a grid, with three alternatives: regular 3D (Cartesian) grid,
  * radial (R-Z) grid, or Voronoi grid made with VORO2MESH. The Cartesian and radial grids are written
- * in a mesh file (ELEME and CONNE blocks of TOUGH4) that can be used in any TOUGH4 model
- * ("Take ELEME and CONNE from a mesh file" of the TOUGH4 input editor).
+ * in a mesh file (ELEME and CONNE blocks of TOUGH4), that can be loaded in memory as the grid of the current
+ * model and shown with the 3D views.
  */
 public final class T4NewGrid {
 
@@ -153,15 +153,15 @@ public final class T4NewGrid {
             return;
         }
         int ne = Math.max(0, countRecords(r.eleme)), nc = Math.max(0, countRecords(r.conne));
-        Object[] opts = {"Open in the TOUGH4 editor", "Close"};
+        Object[] opts = {"Load and show in 3D", "Load in memory", "Close"};
         int k = JOptionPane.showOptionDialog(d, "Grid saved: " + f.getAbsolutePath() + "\n" + r.description + ": " + ne + " elements, " + nc + " connections.\n\n"
-                + "To use it in a model: in the TOUGH4 input editor choose ELEME (or CONNE), Add block / Insert example,\n"
-                + "and select 'Take ELEME and CONNE from another mesh file'.", "New grid", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
-                null, opts, opts[1]);
-        d.dispose();
-        if (k == 0) {
-            EditT4Frame.open(f);
+                + "Load it now as the grid of the current model? It can be shown with the 3D views, and the TOUGH4 editor\n"
+                + "can insert it in the ELEME and CONNE blocks of the model ('Use the ELEME and CONNE of the current model').",
+                "New grid", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
+        if (k == 0 || k == 1) {
+            T4ModelLoader.loadMesh(d, f, k == 0);
         }
+        d.dispose();
     }
 
     private static int countRecords(java.util.List<String> lines) {

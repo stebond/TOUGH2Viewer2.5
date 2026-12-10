@@ -24,7 +24,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 /**
  * "Model > New T4 Model...": creates a new TOUGH4 input file, either from scratch (the blocks of a
  * model, ready to be filled in) or from an example (the generic example, one of the examples for a
- * given EOS module, or another TOUGH4 input file), and opens it in the TOUGH4 input editor.
+ * given EOS module, or another TOUGH4 input file). The new file becomes the current TOUGH4 input file of the
+ * program (it stays in memory) and is opened in the TOUGH4 input editor.
  */
 public final class T4NewModel {
 
@@ -79,6 +80,7 @@ public final class T4NewModel {
             JOptionPane.showMessageDialog(parent, "The file cannot be written:\n" + f.getAbsolutePath() + "\n" + ex.getMessage(), "New TOUGH4 model", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        T4ModelLoader.setCurrentInput(f);//the new model stays loaded: Edit T4 works on it
         EditT4Frame.open(f);
     }
 
