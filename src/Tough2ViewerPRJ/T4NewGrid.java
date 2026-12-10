@@ -45,7 +45,7 @@ public final class T4NewGrid {
             public void run() {
                 T4MeshGenerator.Result r = T4MeshDialog.grid3D(d, FONT, "ROCK1");
                 if (r != null) {
-                    save(d, r);
+                    save(d, r, false);
                 }
             }
         }));
@@ -55,7 +55,7 @@ public final class T4NewGrid {
             public void run() {
                 T4MeshGenerator.Result r = T4MeshDialog.radial(d, FONT, "ROCK1");
                 if (r != null) {
-                    save(d, r);
+                    save(d, r, true);
                 }
             }
         }));
@@ -122,7 +122,7 @@ public final class T4NewGrid {
     }
 
     /** Writes the grid in a mesh file (ELEME and CONNE) and offers to open it in the TOUGH4 input editor. */
-    private static void save(JDialog d, T4MeshGenerator.Result r) {
+    private static void save(JDialog d, T4MeshGenerator.Result r, boolean radial) {
         File start = Tough2Viewer.dataobj == null || Tough2Viewer.dataobj.t4InputFile == null || Tough2Viewer.dataobj.t4InputFile.getParentFile() == null
                 ? new File(System.getProperty("user.dir")) : Tough2Viewer.dataobj.t4InputFile.getParentFile();
         JFileChooser fc = new JFileChooser(start);
@@ -160,16 +160,26 @@ public final class T4NewGrid {
                 ? "Insert the grid in the ELEME and CONNE blocks of the TOUGH4 input " + t4.getName()
                 : "Insert the grid in a TOUGH4 input (no TOUGH4 input file is loaded: use Model > New T4 Model first)", haveT4);
         insert.setEnabled(haveT4);
+        javax.swing.JCheckBox wedge = new javax.swing.JCheckBox("Show the radial grid as wedges (slices of a cylinder) in the 3D view", false);
+        wedge.setToolTipText("Same view as Structured Grid > Export_radial: every ring is drawn as a slice of a cylinder instead of a rectangle.");
+        wedge.setVisible(radial);
+        JPanel options = new JPanel(new GridLayout(0, 1, 0, 2));
+        options.add(wedge);
+        options.add(insert);
         JTextArea msg = new JTextArea("Grid saved: " + f.getAbsolutePath() + "\n" + r.description + ": " + ne + " elements, " + nc + " connections.\n\n"
                 + "Load it now as the grid of the current model? It can be shown with the 3D views.");
         msg.setEditable(false);
         msg.setOpaque(false);
         JPanel body = new JPanel(new BorderLayout(0, 8));
         body.add(msg, BorderLayout.CENTER);
-        body.add(insert, BorderLayout.SOUTH);
+        body.add(options, BorderLayout.SOUTH);
         int k = JOptionPane.showOptionDialog(d, body, "New grid", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
         if (k == 0 || k == 1) {
-            T4ModelLoader.loadMesh(d, f, k == 0);
+            boolean asWedge = radial && wedge.isSelected();
+            boolean loaded = T4ModelLoader.loadMesh(d, f, k == 0 && !asWedge);
+            if (loaded && asWedge) {
+                RadialWedge.show(d, f, k == 0);
+            }
         }
         if (k >= 0 && haveT4 && insert.isSelected()) {
             T4GridSync.insertMesh(d, t4, r.eleme, r.conne, r.description);
