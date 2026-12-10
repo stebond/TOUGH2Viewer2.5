@@ -498,6 +498,25 @@ final class RadialWedge {
             if (lines.size() != d.get_nxyz() || !write(lines, dat)) {
                 throw new IOException("tough2viewer.dat cannot be created in " + dir);
             }
+            return loadVoronoi(parent, meshFile, dat, show3D);
+        } catch (Exception | Error ex) {
+            Tough2Viewer.toLogFile("RadialWedge.show: " + ex);
+            javax.swing.JOptionPane.showMessageDialog(parent, "The wedge view cannot be created:\n" + ex.getMessage()
+                    + "\nThe grid stays loaded as a 2D radial grid.", "Radial grid", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+    }
+
+    /**
+     * Shows the grid that has just been loaded from meshFile as a Voronoi++ grid, with the cells of tough2viewer.dat
+     * (written by VORO2MESH or by build/write). Returns false (and leaves the grid as it was loaded) if something fails.
+     */
+    static boolean loadVoronoi(Component parent, File meshFile, File dat, boolean show3D) {
+        GlobalVariables d = Tough2Viewer.dataobj;
+        try {
+            if (d == null) {
+                return false;
+            }
             ArrayList mesh = T4MeshLoader.load(parent, meshFile);
             if (mesh == null) {
                 return false;
@@ -512,11 +531,13 @@ final class RadialWedge {
             d.set_zmax(-1.0E20);
             d.VoroPPData = new ArrayList();
             d.tough2viewerdatfile = new ArrayList();
+            d.tough2viewer_dat_file_name = dat.getName();
             if (!d.read_tough2viewer_file(dat)) {
                 throw new IOException("tough2viewer.dat cannot be read");
             }
             d.ID_grid_type = 2;
             d.set_InFileName(meshFile.getAbsolutePath());
+            d.set_DataFileName("none");
             if (!d.read_MESH_file_T4(mesh, 2, 0)) {
                 throw new IOException("the mesh cannot be read as a Voronoi++ grid");
             }
@@ -541,6 +562,10 @@ final class RadialWedge {
             vars.addAll(MeshVariables.others(d, d.t4InputFile));
             MeshVariables.apply(d, vars);
             d.set_dataLoaded(true);
+            File wdir = meshFile.getAbsoluteFile().getParentFile();
+            if (wdir != null) {
+                d.set_WorkingPath(wdir.getAbsolutePath() + File.separator);
+            }
             d.set_voronoi(true);
             d.ID_grid_type = 2;
             if (Tough2Viewer.tough2viewerGUI != null) {
@@ -552,9 +577,9 @@ final class RadialWedge {
             }
             return true;
         } catch (Exception | Error ex) {
-            Tough2Viewer.toLogFile("RadialWedge.show: " + ex);
-            javax.swing.JOptionPane.showMessageDialog(parent, "The wedge view cannot be created:\n" + ex.getMessage()
-                    + "\nThe grid stays loaded as a 2D radial grid.", "Radial grid", javax.swing.JOptionPane.WARNING_MESSAGE);
+            Tough2Viewer.toLogFile("RadialWedge.loadVoronoi: " + ex);
+            javax.swing.JOptionPane.showMessageDialog(parent, "The Voronoi cells of the grid cannot be shown:\n" + ex.getMessage()
+                    + "\nThe grid stays loaded as it was read from the mesh file.", "Voronoi grid", javax.swing.JOptionPane.WARNING_MESSAGE);
             return false;
         }
     }

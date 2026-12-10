@@ -60,15 +60,15 @@ public final class T4NewGrid {
             }
         }));
         cards.add(card("Voronoi grid (VORO2MESH)",
-                "Unstructured Voronoi grid made with VORO2MESH, with the boundaries, the rock types and the refinements of the model. "
-                + "The generator writes a mesh file that is then used in the model (ELEME and CONNE).",
-                "Open the Voronoi mesh generator", new Runnable() {
+                "Unstructured Voronoi grid made with VORO2MESH: from a file of seed points (with optional CVT optimisation) or from a number of points and "
+                + "geological surfaces, optionally inside a convex volume. The grid is loaded as the grid of the model (ELEME and CONNE).",
+                "Open the Voronoi grid interface", new Runnable() {
             public void run() {
                 d.dispose();
                 try {
-                    new Tough2ViewerPRJ.MeshGen.MeshGenerator3D().setVisible(true);
+                    Voro2MeshDialog.open(owner);
                 } catch (Exception | Error e) {
-                    JOptionPane.showMessageDialog(owner, "The Voronoi mesh generator cannot be opened:\n" + e, "New grid", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(owner, "The Voronoi grid interface cannot be opened:\n" + e, "New grid", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }));

@@ -71,7 +71,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuMeshGenerator">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Mesh Generator..."/>
+                <Property name="text" type="java.lang.String" value="Well Mesh Generator..."/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuMeshGeneratorActionPerformed"/>

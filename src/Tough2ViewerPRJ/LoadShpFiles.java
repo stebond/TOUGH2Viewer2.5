@@ -969,6 +969,11 @@ public class LoadShpFiles extends javax.swing.JFrame {
 
     }//GEN-LAST:event_jButtonImportRasterActionPerformed
 
+    /** Colours given in turn to the surfaces imported together (the choice follows the number of surfaces already loaded). */
+    private static final float[][] PLY_COLORS = {
+        {0.90f, 0.20f, 0.20f}, {0.15f, 0.45f, 0.90f}, {0.15f, 0.65f, 0.25f}, {0.95f, 0.65f, 0.10f}, {0.60f, 0.30f, 0.75f},
+        {0.10f, 0.70f, 0.75f}, {0.85f, 0.40f, 0.65f}, {0.55f, 0.40f, 0.20f}, {0.50f, 0.55f, 0.60f}, {0.75f, 0.80f, 0.15f}};
+
     private void jButtonSelectPLYActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSelectPLYActionPerformed
         String pippi = Tough2Viewer.dataobj.get_WorkingPath();
         cwd = null;
@@ -978,66 +983,73 @@ public class LoadShpFiles extends javax.swing.JFrame {
 
         }
         final JFileChooser fc = new JFileChooser(cwd);
-        fc.setDialogTitle("Open PLY");
+        fc.setDialogTitle("Open PLY (several files can be selected: each one gets its own colour)");
+        fc.setMultiSelectionEnabled(true);
         int returnVal = fc.showOpenDialog(LoadShpFiles.this);
-        if (returnVal == JFileChooser.APPROVE_OPTION) {
-            file = fc.getSelectedFile();
-
-            Color c = JColorChooser.showDialog(LoadShpFiles.this, "Choose a color...", getBackground());
-            Color3f shape_color = new Color3f(0.0f, 0.0f, 0.0f);
-            if (c != null) {
-                float r = (float) c.getRed();
-                float g = (float) c.getGreen();
-                float b = (float) c.getBlue();
-                r = r / 255.0f;
-                g = g / 255.0f;
-                b = b / 255.0f;
-                Tough2Viewer.dataobj.addShapeColor(r, g, b);
-                shape_color = new Color3f(r, g, b);
-
-            } else {
-                Tough2Viewer.dataobj.addShapeColor(0.0f, 0.0f, 0.0f);
-            }
-
+        if (returnVal != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File[] files = fc.getSelectedFiles();
+        if (files == null || files.length == 0) {
+            return;
+        }
+        java.util.Arrays.sort(files);
+        StringBuilder failed = new StringBuilder();
+        int loaded = 0;
+        for (File f : files) {
+            InputStream stream = null;
             try {
-                InputStream stream = new FileInputStream(file);
+                stream = new FileInputStream(f);
                 PLYParser myPLYParser = new PLYParser(stream);
-                String ply_file_name = file.getName();
+                float[] col = PLY_COLORS[Tough2Viewer.dataobj.Surfaces_Data.size() % PLY_COLORS.length];
+                Color3f shape_color = new Color3f(col[0], col[1], col[2]);
+                Tough2Viewer.dataobj.addShapeColor(col[0], col[1], col[2]);
                 Tough2Viewer.dataobj.myPlyFiles.add(myPLYParser);
                 Tough2Viewer.dataobj.addSurfaceShapeVisiblePLY(true);
-
-                /////////////////////////////////////////////////////////////
                 SurfaceData tmp_surface_Data = new SurfaceData();
-                tmp_surface_Data.set_file_name(ply_file_name);
+                tmp_surface_Data.set_file_name(f.getName());
                 tmp_surface_Data.set_shape_color3f(shape_color);
                 tmp_surface_Data.set_isSurfaceVisible(true);
-                tmp_surface_Data.set_is_a_closed_surface(false);
                 tmp_surface_Data.set_PLYParser(myPLYParser);
                 tmp_surface_Data.set_type(1);
-                boolean is_closed = jCheckBoxClosedSurface.isSelected();
-                tmp_surface_Data.set_is_a_closed_surface(is_closed);
+                tmp_surface_Data.set_is_a_closed_surface(jCheckBoxClosedSurface.isSelected());
                 tmp_surface_Data.set_PolyShape(CreateDummyPolyShape2());
                 tmp_surface_Data.set_isPolyVisible(true);
                 Tough2Viewer.dataobj.Surfaces_Data.add(tmp_surface_Data);
-                /////////////////////////////////////////////////////////////
-                jButtonSelectPLY.setEnabled(false);
-
-                if (Tough2Viewer.tough2viewerGUI.OptionBoxWindow != null) {
-                    Tough2Viewer.tough2viewerGUI.OptionBoxWindow.AggiornaTabella2();
-                }
-                if (Tough2Viewer.tough2viewerGUI.importShape != null) {
-                    Tough2Viewer.tough2viewerGUI.importShape.AggiornaTabella2();
-                }
-                //toINIfile(shapename);
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_model_scene();
-                }
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
-                }
+                loaded++;
             } catch (Exception e) {
-                int debugguno = 1;
+                Tough2Viewer.toLogFile("PLY import " + f.getName() + ": " + e);
+                failed.append("  ").append(f.getName()).append(": ").append(e.getMessage()).append("\n");
+            } finally {
+                if (stream != null) {
+                    try {
+                        stream.close();
+                    } catch (IOException ex) {
+                        //nothing to do
+                    }
+                }
             }
+        }
+        if (loaded > 0) {
+            if (Tough2Viewer.tough2viewerGUI.OptionBoxWindow != null) {
+                Tough2Viewer.tough2viewerGUI.OptionBoxWindow.AggiornaTabella2();
+            }
+            if (Tough2Viewer.tough2viewerGUI.importShape != null) {
+                Tough2Viewer.tough2viewerGUI.importShape.AggiornaTabella2();
+            }
+            if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
+                Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_model_scene();
+            }
+            if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
+            }
+        }
+        if (failed.length() > 0) {
+            javax.swing.JOptionPane.showMessageDialog(LoadShpFiles.this, "These PLY files cannot be read:\n" + failed
+                    + "\nSupported: ASCII PLY with x, y, z vertices and triangle or polygon faces.", "Import PLY", javax.swing.JOptionPane.WARNING_MESSAGE);
+        }
+        if (loaded > 0) {
+            jButtonSelectPLY.setEnabled(false);
         }
     }//GEN-LAST:event_jButtonSelectPLYActionPerformed
 

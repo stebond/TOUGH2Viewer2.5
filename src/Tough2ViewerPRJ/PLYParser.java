@@ -286,7 +286,8 @@ public class PLYParser {
         public Field(final String value) {
             Token parsedToken = null;
             try {
-                parsedToken = Token.valueOf(value.toUpperCase());
+                //the standard name of the face property is vertex_indices (vertex_index is the old one)
+                parsedToken = "vertex_indices".equalsIgnoreCase(value) ? Token.VERTEX_INDEX : Token.valueOf(value.toUpperCase());
             } catch (IllegalArgumentException iae) {
                 parsedToken = Token.UNKNOWN;
             }

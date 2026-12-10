@@ -421,7 +421,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItemImportWells);
 
-        jMenuMeshGenerator.setText("Mesh Generator...");
+        jMenuMeshGenerator.setText("Well Mesh Generator...");
         jMenuMeshGenerator.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jMenuMeshGeneratorActionPerformed(evt);
