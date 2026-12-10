@@ -59,21 +59,13 @@ public final class T4ModelLoader {
         return true;
     }
 
-    /** Model with only the grid: one time step, the volume and the number of connections of every element. */
+    /** Model with only the grid: one time step and every variable that can be obtained from the grid (see MeshVariables). */
     private static void createModelFromMesh(File meshFile) {
         GlobalVariables d = Tough2Viewer.dataobj;
         d.set_DataFileName(currentName(meshFile));
-        int nxyz = d.get_nxyz();
-        int timesteptotal = 1;
-        d.set_number_of_variables(2);
-        String[] names = {"volume", "connections"};
-        d.set_VariableNames(names);
-        d.set_variables_UM(names);
-        d.dataArrayCreate(nxyz, timesteptotal);
-        for (int i = 0; i < nxyz; i++) {
-            d.set_dataArray(i, 0, 0, (float) d.get_BlockVolume(i));
-            d.set_dataArray(i, 0, 1, d.Block_n_conne[i]);
-        }
+        java.util.List<MeshVariables.Var> vars = MeshVariables.leading(d);
+        vars.addAll(MeshVariables.others(d, d.t4InputFile));
+        MeshVariables.apply(d, vars);
         d.set_dataLoaded(true);
         d.set_voronoi(true);
         d.ID_grid_type = 0;

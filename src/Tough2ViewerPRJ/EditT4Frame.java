@@ -2226,6 +2226,14 @@ public class EditT4Frame extends JFrame {
                 w.add("ELEME uses materials that are not defined in ROCKS: " + unknown);
             }
         }
+        T4Input.Block ge = input.find("GENER");
+        if (el != null && ge != null) {
+            List<String> missing = generElementsNotInEleme(ge, elementKeys(el));
+            if (!missing.isEmpty()) {
+                int n = missing.size();
+                w.add("GENER has sources in elements that are not in ELEME (" + n + "): " + join(missing.subList(0, Math.min(n, 10)), ", ") + (n > 10 ? ", ..." : ""));
+            }
+        }
         T4Input.Block pa = input.find("PARAM");
         if (pa != null && pa.lines.size() >= 2 && !pa.lines.get(0).contains(",")) {
             String s = get(pa.lines.get(1), 10, 20);
@@ -2235,6 +2243,112 @@ public class EditT4Frame extends JFrame {
         }
         JOptionPane.showMessageDialog(this, w.isEmpty() ? "No problem found." : "Problems found:\n- " + join(w, "\n- "),
                 "Check of the input", w.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    /** Name of an element without blanks, to compare names written with different spacing ("F   7" and "F7"). */
+    private static String key(String name) {
+        return name.replace(" ", "").trim();
+    }
+
+    /** Names (without blanks) of the elements of the ELEME block. */
+    private static Set<String> elementKeys(T4Input.Block eleme) {
+        Set<String> names = new HashSet<String>();
+        for (String l : eleme.lines) {
+            if (l.trim().isEmpty()) {
+                break;
+            }
+            if (l.startsWith("//")) {
+                continue;
+            }
+            String n = l.indexOf(',') >= 0 ? l.substring(0, l.indexOf(',')) : get(l, 0, 5);
+            if (!key(n).isEmpty()) {
+                names.add(key(n));
+            }
+        }
+        return names;
+    }
+
+    private static boolean isNumber(String s) {
+        try {
+            Double.parseDouble(s.trim());
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static int intOf(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Elements named in the sources of GENER (also the additional ones made with NSEQ and NADD) that do not exist in ELEME,
+     * as "element (source name)". The table lines of the sources with a variable rate are skipped.
+     */
+    private static List<String> generElementsNotInEleme(T4Input.Block gener, Set<String> eleme) {
+        List<String> missing = new ArrayList<String>();
+        Set<String> seen = new HashSet<String>();
+        List<String> lines = gener.lines;
+        int i = 0;
+        while (i < lines.size()) {
+            String l = lines.get(i);
+            if (l.trim().isEmpty()) {
+                break;
+            }
+            if (l.startsWith("//")) {
+                i++;
+                continue;
+            }
+            String el, sl;
+            int nseq, nadd, rows = 0;
+            if (l.indexOf(',') >= 0) {//free format: the table lines start with a number
+                String[] t = l.split(",", -1);
+                if (isNumber(t[0])) {
+                    i++;
+                    continue;
+                }
+                el = t[0];
+                sl = t.length > 1 ? t[1] : "";
+                nseq = t.length > 2 ? intOf(t[2]) : 0;
+                nadd = t.length > 3 ? intOf(t[3]) : 0;
+            } else {
+                el = get(l, 0, 5);
+                sl = get(l, 5, 10);
+                nseq = intOf(get(l, 10, 15));
+                nadd = intOf(get(l, 15, 20));
+                int ltab = intOf(get(l, 25, 30));
+                boolean enth = !get(l, 39, 40).isEmpty();
+                rows = ltab > 1 ? ((ltab + 3) / 4) * (enth ? 3 : 2) : 0;
+            }
+            if (!key(el).isEmpty()) {
+                List<String> names = new ArrayList<String>();
+                names.add(key(el));
+                String raw = el.trim();
+                int e = raw.length();
+                int b = e;
+                while (b > 0 && Character.isDigit(raw.charAt(b - 1))) {
+                    b--;
+                }
+                if (nseq > 0 && b < e && e - b <= 9) {
+                    int num = Integer.parseInt(raw.substring(b));
+                    String prefix = key(raw.substring(0, b));
+                    for (int k = 1; k <= nseq && k <= 100000; k++) {
+                        names.add(prefix + (num + (long) k * nadd));
+                    }
+                }
+                for (String n : names) {
+                    if (!eleme.contains(n) && seen.add(n)) {
+                        missing.add(n + " (" + (sl.trim().isEmpty() ? "no source name" : sl.trim()) + ")");
+                    }
+                }
+            }
+            i += 1 + rows;
+        }
+        return missing;
     }
 
     private static String join(List<String> l, String sep) {

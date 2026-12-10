@@ -472,30 +472,22 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         Tough2Viewer.dataobj.set_DataFileName(fileName);
         int nxyz = Tough2Viewer.dataobj.get_nxyz();
         int timesteptotal = 1;
-        int n_var = 6;
-        Tough2Viewer.dataobj.set_number_of_variables(n_var);
-        String[] pippo = {"volume", "connections", "ID_T2V", "ID_prog", "num_vertex", "number_of_faces"};
-        String[] pippoUM = {"volume", "connections", "ID_T2V", "ID_prog", "number", "number"};
-        Tough2Viewer.dataobj.set_VariableNames(pippo);
-        Tough2Viewer.dataobj.set_variables_UM(pippoUM);
-        Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteptotal);
-
+        java.util.List<MeshVariables.Var> vars = MeshVariables.leading(Tough2Viewer.dataobj);
+        float[] idT2V = new float[nxyz], idProg = new float[nxyz], nVertex = new float[nxyz], nFaces = new float[nxyz];
         for (int i = 0; i < nxyz; i++) {
-            for (int i_t = 0; i_t < timesteptotal; i_t++) {
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 0, (float) Tough2Viewer.dataobj.get_BlockVolume(i));
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 1, Tough2Viewer.dataobj.Block_n_conne[i]);
-                ArrayList singleBox_0 = (ArrayList) Tough2Viewer.dataobj.VoroPPData.get(i);
-                int ID_T2V = (Integer) singleBox_0.get(0);
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 2, (float) ID_T2V);
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 3, (float) i);
-                ArrayList singleBox = (ArrayList) Tough2Viewer.dataobj.VoroPPData.get(i);
-                int num_vertex = (Integer) singleBox.get(2);
-                int number_of_faces = (Integer) singleBox.get(3 + num_vertex);
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 4, (float) num_vertex);
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 5, (float) number_of_faces);
-
-            }
+            ArrayList singleBox = (ArrayList) Tough2Viewer.dataobj.VoroPPData.get(i);
+            idT2V[i] = (Integer) singleBox.get(0);
+            idProg[i] = i;
+            int num_vertex = (Integer) singleBox.get(2);
+            nVertex[i] = num_vertex;
+            nFaces[i] = (Integer) singleBox.get(3 + num_vertex);
         }
+        vars.add(new MeshVariables.Var("ID_T2V", "number", idT2V));
+        vars.add(new MeshVariables.Var("ID_prog", "number", idProg));
+        vars.add(new MeshVariables.Var("num_vertex", "number", nVertex));
+        vars.add(new MeshVariables.Var("number_of_faces", "number", nFaces));
+        vars.addAll(MeshVariables.others(Tough2Viewer.dataobj, Tough2Viewer.dataobj.t4InputFile));//after the old variables, so their indices do not change
+        MeshVariables.apply(Tough2Viewer.dataobj, vars);
         Tough2Viewer.dataobj.set_dataLoaded(true);
         jButtonTough2file.setEnabled(true);
         Tough2Viewer.dataobj.set_voronoi(true);

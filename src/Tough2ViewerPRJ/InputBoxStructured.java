@@ -311,23 +311,10 @@ public class InputBoxStructured extends javax.swing.JDialog {
     private void CreateEmptyModel2() {
         String fileName = "none";
         Tough2Viewer.dataobj.set_DataFileName(fileName);
-        int nxyz = Tough2Viewer.dataobj.get_nxyz();
-        int timesteptotal = 1;
-        int n_var = 2;
-        Tough2Viewer.dataobj.set_number_of_variables(n_var);
-        String[] pippo = {"volume", "connections"};
-        String[] pippoUM = {"volume", "connections"};
-        Tough2Viewer.dataobj.set_VariableNames(pippo);
-        Tough2Viewer.dataobj.set_variables_UM(pippoUM);
-        Tough2Viewer.dataobj.dataArrayCreate(nxyz, timesteptotal);
-
-        for (int i = 0; i < nxyz; i++) {
-            for (int i_t = 0; i_t < timesteptotal; i_t++) {
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 0, (float) Tough2Viewer.dataobj.get_BlockVolume(i));
-                Tough2Viewer.dataobj.set_dataArray(i, i_t, 1, Tough2Viewer.dataobj.Block_n_conne[i]);
-
-            }
-        }
+        //volume, connections, AHTX, permeability modifiers, position, rock type, properties of the rocks...
+        java.util.List<MeshVariables.Var> vars = MeshVariables.leading(Tough2Viewer.dataobj);
+        vars.addAll(MeshVariables.others(Tough2Viewer.dataobj, Tough2Viewer.dataobj.t4InputFile));
+        MeshVariables.apply(Tough2Viewer.dataobj, vars);
         Tough2Viewer.dataobj.set_dataLoaded(true);
 
         Tough2Viewer.dataobj.set_voronoi(true);

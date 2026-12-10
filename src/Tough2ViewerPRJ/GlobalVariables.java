@@ -186,6 +186,10 @@ public class GlobalVariables {
     private boolean blockname_ordered = false;
     boolean FluxFound = false;
     private float[] InterfaceArea;
+    /** Area of the interface of every connection (m2), or null. */
+    float[] getInterfaceArea() {
+        return InterfaceArea;
+    }
     private int[] FlowOrVel;//if flow=1,  else =0 (vel)
     boolean isosurfacePerspective = false;
     float LineThicness = 1.0f;
