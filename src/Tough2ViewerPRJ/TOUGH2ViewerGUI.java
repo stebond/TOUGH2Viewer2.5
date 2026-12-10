@@ -475,6 +475,11 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenu3.add(jMenuItemEditT4);
 
         jMenuItem15.setText("New grid...");
+        jMenuItem15.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem15ActionPerformed(evt);
+            }
+        });
         jMenu3.add(jMenuItem15);
 
         jMenuBar1.add(jMenu3);
@@ -1049,6 +1054,10 @@ public void showInputBoxBOAST() {
     private void jMenuFileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuFileActionPerformed
 
     }//GEN-LAST:event_jMenuFileActionPerformed
+
+    private void jMenuItem15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem15ActionPerformed
+        T4NewGrid.start(this);
+    }//GEN-LAST:event_jMenuItem15ActionPerformed
 
     private void jMenuItem14ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem14ActionPerformed
         T4NewModel.start(this);
