@@ -1,0 +1,712 @@
+package Tough2ViewerPRJ;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingUtilities;
+
+/**
+ * Pathline computation with TOUGH2Path. The window collects the input files of the TOUGH2 simulation (MESH, tough2viewer.dat,
+ * output file with the velocities between the blocks), the seed points and the parameters; every run is made in a new sub-folder of
+ * the folder of the model (yyyy_MM_dd_HH_mm_ss_Tough2Path) where the input files, the parameters (TOUGH2Path.par), the log and the
+ * results stay. At the end the pathlines (VTP file) are loaded in the 3D views.
+ */
+public final class TOUGH2PathDialog extends JDialog {
+
+    private static final Font FONT = new Font("Dialog", Font.PLAIN, 12);
+    private static final String KIND = "TOUGH2PATH";
+
+    private final JTextField tfFolder = new JTextField(46);
+    private final JTextField tfMesh = new JTextField(46);
+    private final JTextField tfDat = new JTextField(46);
+    private final JTextField tfOut = new JTextField(46);
+    private final JTextField tfGener = new JTextField(46);
+    private final JTextField tfExe = new JTextField(46);
+    private final JComboBox<String> cmbVel = new JComboBox<String>();
+    private final JLabel lbOut = new JLabel(" ");
+    private final JTextArea taSeeds = new JTextArea(7, 40);
+    private final JComboBox<String> cmbGener = new JComboBox<String>(new String[]{
+        "Only the points above", "Points above + centre of each GENER block", "Points above + each face of the GENER blocks"});
+    private final JCheckBox cbEnding = new JCheckBox("Stop the paths at ending points (file with x y z r, one line per seed point)");
+    private final JTextField tfEnding = new JTextField(34);
+
+    private final JTextField tfDx = new JTextField("0.1", 9);
+    private final JTextField tfDxRed = new JTextField("10", 9);
+    private final JCheckBox cbAuto = new JCheckBox("Step adapted to the size of each block", true);
+    private final JSpinner spIter = new JSpinner(new SpinnerNumberModel(20000, 100, 100000000, 1000));
+    private final JTextField tfVmin = new JTextField("1e-30", 9);
+    private final JTextField tfTmax = new JTextField("1e55", 9);
+    private final JTextField tfT0 = new JTextField("0", 9);
+    private final JComboBox<String> cmbMethod = new JComboBox<String>(new String[]{"Heun", "Runge-Kutta"});
+    private final JTextField tfToler1 = new JTextField("0.01", 9);
+    private final JTextField tfTolerArea = new JTextField("0.02", 9);
+    private final JTextField tfTolerDom = new JTextField("0.01", 9);
+    private final JTextField tfSpacing = new JTextField("1.0", 9);
+    private final JCheckBox cbDat = new JCheckBox("Write path<N>.dat for every pathline", false);
+    private final JCheckBox cbCsv = new JCheckBox("Write paths_log.csv (start and end of each path)", false);
+    private final JCheckBox cbSteps = new JCheckBox("Write a VTP file for every time step of the output", false);
+    private final JCheckBox cbNodeVel = new JCheckBox("Write the velocity of the blocks (Node_vel files)", false);
+
+    private final JTextArea log = new JTextArea(9, 80);
+    private final JButton btRun = new JButton("Compute pathlines");
+    private final JButton btWrite = new JButton("Write the input files only");
+    private final JButton btCheck = new JButton("Check output file");
+    private final JButton btClose = new JButton("Close");
+    private volatile Process process;
+    private T2OutScan scanResult;
+
+    private TOUGH2PathDialog(Window owner) {
+        super(owner, "Pathline computation (TOUGH2Path)", ModalityType.MODELESS);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        buildGui();
+        fillDefaults();
+        pack();
+        setMinimumSize(new Dimension(780, 680));
+        setLocationRelativeTo(owner);
+    }
+
+    /** Opens the window. */
+    public static void open(Component parent) {
+        Window w = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        if (w == null && parent instanceof Window) {
+            w = (Window) parent;
+        }
+        new TOUGH2PathDialog(w).setVisible(true);
+    }
+
+    // ------------------------------------------------------------------ interface
+
+    private void buildGui() {
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(FONT);
+
+        JPanel in = new JPanel(new GridBagLayout());
+        in.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        int r = 0;
+        addRow(in, r++, "Model folder", tfFolder, browseFolder(tfFolder, "Folder of the model (the results are made in a sub-folder)"));
+        addRow(in, r++, "MESH file", tfMesh, browseFile(tfMesh, "MESH file of the simulation"));
+        addRow(in, r++, "tough2viewer.dat", tfDat, browseFile(tfDat, "tough2viewer.dat (geometry of the blocks)"));
+        JPanel outButtons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        outButtons.add(browseFile(tfOut, "TOUGH2 output file (with the velocities between the blocks)"));
+        outButtons.add(btCheck);
+        addRow(in, r++, "TOUGH2 output file", tfOut, outButtons);
+        addRow(in, r++, "Velocity to use", cmbVel, lbOut);
+        addRow(in, r++, "GENER file (optional)", tfGener, browseFile(tfGener, "GENER file of the simulation"));
+        addRow(in, r++, "TOUGH2Path program", tfExe, browseFile(tfExe, "TOUGH2path program"));
+
+        JPanel seeds = new JPanel(new BorderLayout(4, 4));
+        seeds.setBorder(javax.swing.BorderFactory.createTitledBorder("Seed points (x y z, one per line)"));
+        taSeeds.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        seeds.add(new JScrollPane(taSeeds), BorderLayout.CENTER);
+        JPanel sb = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        JButton loadSeeds = new JButton("Load from file...");
+        loadSeeds.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                loadSeedsFile();
+            }
+        });
+        sb.add(loadSeeds);
+        sb.add(new JLabel("Add:"));
+        sb.add(cmbGener);
+        seeds.add(sb, BorderLayout.SOUTH);
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = r++;
+        c.gridwidth = 3;
+        c.fill = GridBagConstraints.BOTH;
+        c.weightx = 1;
+        c.weighty = 1;
+        c.insets = new Insets(6, 2, 2, 2);
+        in.add(seeds, c);
+
+        JPanel end = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        end.add(cbEnding);
+        c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = r++;
+        c.gridwidth = 3;
+        c.anchor = GridBagConstraints.WEST;
+        in.add(end, c);
+        JPanel endFile = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        endFile.add(new JLabel("Ending points file"));
+        endFile.add(tfEnding);
+        endFile.add(browseFile(tfEnding, "Ending points (x y z r)"));
+        c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = r++;
+        c.gridwidth = 3;
+        c.anchor = GridBagConstraints.WEST;
+        in.add(endFile, c);
+        cbEnding.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                tfEnding.setEnabled(cbEnding.isSelected());
+            }
+        });
+        tfEnding.setEnabled(false);
+        tabs.addTab("Input", in);
+
+        JPanel pa = new JPanel(new GridBagLayout());
+        pa.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        r = 0;
+        addRow(pa, r++, "Integration method", cmbMethod, null);
+        addRow(pa, r++, "Integration step (dx_min)", tfDx, new JLabel("model units"));
+        addRow(pa, r++, "Step reduction near faces", tfDxRed, new JLabel("dx_min_reduction"));
+        addRow(pa, r++, "", cbAuto, new JLabel("auto_adapt_dx_min"));
+        addRow(pa, r++, "Maximum iterations", spIter, new JLabel("max_iter"));
+        addRow(pa, r++, "Minimum velocity", tfVmin, new JLabel("v_min (m/s): the path ends below it"));
+        addRow(pa, r++, "Maximum time", tfTmax, new JLabel("time_max (s)"));
+        addRow(pa, r++, "Starting time", tfT0, new JLabel("starting_time (s)"));
+        addRow(pa, r++, "Tolerance on directions", tfToler1, new JLabel("toler1"));
+        addRow(pa, r++, "Tolerance on face areas", tfTolerArea, new JLabel("toler_area_face"));
+        addRow(pa, r++, "Distance from the domain", tfTolerDom, new JLabel("toler_distance_domain"));
+        addRow(pa, r++, "Spacing of the VTP points", tfSpacing, new JLabel("vtp_output_spacing (0 = all the computed points)"));
+        addRow(pa, r++, "", cbDat, null);
+        addRow(pa, r++, "", cbCsv, null);
+        addRow(pa, r++, "", cbSteps, null);
+        addRow(pa, r++, "", cbNodeVel, null);
+        c = new GridBagConstraints();
+        c.gridx = 0;
+        c.gridy = r;
+        c.weighty = 1;
+        pa.add(new JLabel(), c);
+        tabs.addTab("Parameters", pa);
+
+        log.setEditable(false);
+        log.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        JPanel south = new JPanel(new BorderLayout(4, 4));
+        south.add(new JScrollPane(log), BorderLayout.CENTER);
+        JPanel bt = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 2));
+        bt.add(btWrite);
+        bt.add(btRun);
+        bt.add(btClose);
+        south.add(bt, BorderLayout.SOUTH);
+        south.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 8, 6, 8));
+
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(tabs, BorderLayout.CENTER);
+        getContentPane().add(south, BorderLayout.SOUTH);
+
+        btClose.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                dispose();
+            }
+        });
+        btCheck.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                checkOutput(true);
+            }
+        });
+        btWrite.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                start(false);
+            }
+        });
+        btRun.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                if (process != null) {
+                    process.destroy();
+                } else {
+                    start(true);
+                }
+            }
+        });
+        tfFolder.setToolTipText("The sub-folder yyyy_MM_dd_HH_mm_ss_Tough2Path is created here: it keeps the input files, the parameters and the results of the run.");
+        tfDx.setToolTipText("Minimum integration step; with the adapted step, each block uses its diameter divided by the step reduction.");
+        tfSpacing.setToolTipText("The points of the VTP file are at least this distance apart along the path (the accuracy of the computation is not affected).");
+    }
+
+    private static void addRow(JPanel p, int row, String label, Component field, Component extra) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = row;
+        c.insets = new Insets(2, 2, 2, 2);
+        c.anchor = GridBagConstraints.WEST;
+        c.gridx = 0;
+        JLabel l = new JLabel(label);
+        l.setFont(FONT);
+        p.add(l, c);
+        c.gridx = 1;
+        c.fill = field instanceof JTextField || field instanceof JComboBox ? GridBagConstraints.HORIZONTAL : GridBagConstraints.NONE;
+        c.weightx = 1;
+        p.add(field, c);
+        if (extra != null) {
+            c.gridx = 2;
+            c.fill = GridBagConstraints.NONE;
+            c.weightx = 0;
+            p.add(extra, c);
+        }
+    }
+
+    private JButton browseFolder(final JTextField tf, final String title) {
+        JButton b = new JButton("...");
+        b.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                JFileChooser fc = LastFolders.chooser(KIND, tf.getText().trim().isEmpty() ? null : new File(tf.getText().trim()));
+                fc.setDialogTitle(title);
+                fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+                if (fc.showOpenDialog(TOUGH2PathDialog.this) == JFileChooser.APPROVE_OPTION) {
+                    File f = LastFolders.selected(KIND, fc);
+                    tf.setText(f.getAbsolutePath());
+                    LastFolders.remember(KIND, f);
+                    fillFromFolder(f);
+                }
+            }
+        });
+        return b;
+    }
+
+    private JButton browseFile(final JTextField tf, final String title) {
+        JButton b = new JButton("...");
+        b.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                String t = tf.getText().trim();
+                File start = t.isEmpty() ? (tfFolder.getText().trim().isEmpty() ? null : new File(tfFolder.getText().trim())) : new File(t).getParentFile();
+                JFileChooser fc = LastFolders.chooser(KIND, start);
+                fc.setDialogTitle(title);
+                if (fc.showOpenDialog(TOUGH2PathDialog.this) == JFileChooser.APPROVE_OPTION) {
+                    File f = LastFolders.selected(KIND, fc);
+                    tf.setText(f.getAbsolutePath());
+                    LastFolders.remember(KIND, f);
+                    if (tf == tfOut) {
+                        checkOutput(false);
+                    }
+                }
+            }
+        });
+        return b;
+    }
+
+    // ------------------------------------------------------------------ defaults
+
+    private void fillDefaults() {
+        String wp = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.get_WorkingPath();
+        File folder = wp != null && !wp.isEmpty() ? new File(wp) : LastFolders.last(KIND);
+        if (folder != null && folder.isDirectory()) {
+            tfFolder.setText(folder.getAbsolutePath());
+            fillFromFolder(folder);
+        }
+        File t4 = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
+        if (tfOut.getText().isEmpty() && t4 != null && t4.isFile()) {
+            //nothing: the output file of a TOUGH4 run is chosen by the user
+        }
+        tfExe.setText(OsUtil.resolveExecutable(tfFolder.getText().trim().isEmpty() ? null : tfFolder.getText().trim(), "TOUGH2path"));
+    }
+
+    /** Proposes the files of the model folder. */
+    private void fillFromFolder(File dir) {
+        setIfFile(tfMesh, new File(dir, "MESH"));
+        setIfFile(tfDat, new File(dir, "tough2viewer.dat"));
+        setIfFile(tfGener, new File(dir, "GENER"));
+        File[] outs = {new File(dir, "T2.out"), new File(dir, "t2.out"), new File(dir, "OUTPUT"), new File(dir, "output.out")};
+        for (File f : outs) {
+            if (f.isFile()) {
+                tfOut.setText(f.getAbsolutePath());
+                break;
+            }
+        }
+        tfExe.setText(OsUtil.resolveExecutable(dir.getAbsolutePath(), "TOUGH2path"));
+        File seeds = new File(dir, "seed_points.dat");
+        if (seeds.isFile() && taSeeds.getText().trim().isEmpty()) {
+            readSeeds(seeds);
+        }
+    }
+
+    private static void setIfFile(JTextField tf, File f) {
+        if (f.isFile()) {
+            tf.setText(f.getAbsolutePath());
+        }
+    }
+
+    private void loadSeedsFile() {
+        JFileChooser fc = LastFolders.chooser(KIND, tfFolder.getText().trim().isEmpty() ? null : new File(tfFolder.getText().trim()));
+        fc.setDialogTitle("Seed points (x y z per line)");
+        if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File f = LastFolders.selected(KIND, fc);
+            LastFolders.remember(KIND, f);
+            readSeeds(f);
+        }
+    }
+
+    private void readSeeds(File f) {
+        try {
+            taSeeds.setText(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim() + "\n");
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "The file cannot be read: " + ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // ------------------------------------------------------------------ the output file
+
+    /**
+     * Looks at the connection table of the output file. When it cannot be used the problem and the way to correct the input of the
+     * simulation are shown. Returns true if the file is usable.
+     */
+    private boolean checkOutput(boolean verbose) {
+        File f = new File(tfOut.getText().trim());
+        if (!f.isFile()) {
+            if (verbose) {
+                JOptionPane.showMessageDialog(this, "Choose the TOUGH2 output file.", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+            }
+            return false;
+        }
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        try {
+            scanResult = T2OutScan.scan(f);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "The output file cannot be read: " + ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+            return false;
+        } finally {
+            setCursor(java.awt.Cursor.getDefaultCursor());
+        }
+        cmbVel.removeAllItems();
+        if (scanResult.error != null) {
+            lbOut.setText("No velocities in the file");
+            showOutputProblem(scanResult);
+            return false;
+        }
+        for (String n : scanResult.velocityNames()) {
+            cmbVel.addItem(n);
+        }
+        cmbVel.setSelectedIndex(cmbVel.getItemCount() - 1);//usually VEL(LIQ.), the last one
+        lbOut.setText(scanResult.velocityColumns.size() + " velocity column(s) found");
+        if (verbose) {
+            JOptionPane.showMessageDialog(this, "The output file has the connection table with the velocities: "
+                    + String.join(", ", scanResult.velocityNames()) + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+        }
+        return true;
+    }
+
+    private void showOutputProblem(T2OutScan s) {
+        JTextArea ta = new JTextArea(s.error + "\n\n" + s.howToFix);
+        ta.setEditable(false);
+        ta.setOpaque(false);
+        ta.setLineWrap(true);
+        ta.setWrapStyleWord(true);
+        ta.setColumns(80);
+        ta.setRows(14);
+        JOptionPane.showMessageDialog(this, new JScrollPane(ta), "TOUGH2Path: the output file cannot be used", JOptionPane.ERROR_MESSAGE);
+    }
+
+    // ------------------------------------------------------------------ run
+
+    private void append(final String s) {
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                log.append(s);
+                log.setCaretPosition(log.getDocument().getLength());
+            }
+        });
+    }
+
+    private static double num(JTextField tf, String name) {
+        try {
+            return Double.parseDouble(tf.getText().trim().replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(name + " must be a number.");
+        }
+    }
+
+    private static String plain(double v) {
+        String s = Double.toString(v);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+    }
+
+    /** Cleans the seed points: x y z per line, comments and empty lines removed. */
+    private List<String> seedLines() {
+        List<String> out = new ArrayList<String>();
+        for (String l : taSeeds.getText().split("\\r?\\n")) {
+            String t = l.replace(',', ' ').trim();
+            if (t.isEmpty() || t.startsWith("#") || t.startsWith("!")) {
+                continue;
+            }
+            String[] p = t.split("\\s+");
+            if (p.length < 3) {
+                throw new IllegalArgumentException("Seed point with less than 3 coordinates: " + l);
+            }
+            try {
+                out.add(plain(Double.parseDouble(p[0])) + " " + plain(Double.parseDouble(p[1])) + " " + plain(Double.parseDouble(p[2])));
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Seed point not valid: " + l);
+            }
+        }
+        return out;
+    }
+
+    private String parameters(String vtpFile) {
+        StringBuilder b = new StringBuilder();
+        b.append("! TOUGH2Path parameters written by TOUGH2Viewer on ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append("\n");
+        b.append("Grid_Type=0\n");
+        b.append("title_work=pathlines\n");
+        b.append("t2path_vtp_file=").append(vtpFile).append("\n");
+        b.append("integration_method=").append(cmbMethod.getSelectedIndex()).append("\n");
+        b.append("dx_min=").append(num(tfDx, "The integration step")).append("\n");
+        b.append("dx_min_reduction=").append(num(tfDxRed, "The step reduction")).append("\n");
+        b.append("auto_adapt_dx_min=").append(cbAuto.isSelected() ? 1 : 0).append("\n");
+        b.append("max_iter=").append(spIter.getValue()).append("\n");
+        b.append("v_min=").append(tfVmin.getText().trim().replace(',', '.')).append("\n");
+        num(tfVmin, "The minimum velocity");
+        b.append("time_max=").append(tfTmax.getText().trim().replace(',', '.')).append("\n");
+        num(tfTmax, "The maximum time");
+        b.append("starting_time=").append(tfT0.getText().trim().replace(',', '.')).append("\n");
+        num(tfT0, "The starting time");
+        b.append("toler1=").append(num(tfToler1, "The tolerance on directions")).append("\n");
+        b.append("toler_area_face=").append(num(tfTolerArea, "The tolerance on face areas")).append("\n");
+        b.append("toler_distance_domain=").append(num(tfTolerDom, "The distance from the domain")).append("\n");
+        b.append("vtp_output_spacing=").append(num(tfSpacing, "The spacing of the VTP points")).append("\n");
+        b.append("gener_seeds=").append(cmbGener.getSelectedIndex()).append("\n");
+        b.append("use_ending_seed_points=").append(cbEnding.isSelected() ? 1 : 0).append("\n");
+        b.append("number_of_line_to_skip_after_measurement_units=").append(scanResult.linesToSkip).append("\n");
+        b.append("int_compute_analytical_path=0\n");
+        b.append("print_analytical_dat=0\nprint_analytical_vtp=0\n");
+        b.append("print_t2path_vtp=1\n");
+        b.append("print_t2path_dat=").append(cbDat.isSelected() ? 1 : 0).append("\n");
+        b.append("print_paths_log_csv=").append(cbCsv.isSelected() ? 1 : 0).append("\n");
+        b.append("print_t2path_vtp_time_steps=").append(cbSteps.isSelected() ? 1 : 0).append("\n");
+        b.append("print_node_vel=").append(cbNodeVel.isSelected() ? 1 : 0).append("\n");
+        b.append("verbose=1\n");
+        return b.toString();
+    }
+
+    private static File needFile(String path, String what) {
+        File f = new File(path.trim());
+        if (path.trim().isEmpty() || !f.isFile()) {
+            throw new IllegalArgumentException(what + " not found: " + path);
+        }
+        return f;
+    }
+
+    private static File newRunFolder(File base) {
+        LocalDateTime t = LocalDateTime.now();
+        String name = String.format(Locale.US, "%04d_%02d_%02d_%02d_%02d_%02d_Tough2Path", t.getYear(), t.getMonthValue(), t.getDayOfMonth(), t.getHour(), t.getMinute(), t.getSecond());
+        File d = new File(base, name);
+        int k = 1;
+        while (d.exists()) {
+            d = new File(base, name + "_" + k++);
+        }
+        return d;
+    }
+
+    private void start(final boolean run) {
+        final File base;
+        final File mesh, dat, out, gener, ending;
+        final List<String> seeds;
+        final String headerDat;
+        final String par;
+        final String vtpFile = "_T2Path.vtp";
+        try {
+            if (tfFolder.getText().trim().isEmpty() || !new File(tfFolder.getText().trim()).isDirectory()) {
+                throw new IllegalArgumentException("Choose the folder of the model.");
+            }
+            base = new File(tfFolder.getText().trim());
+            mesh = needFile(tfMesh.getText(), "The MESH file");
+            dat = needFile(tfDat.getText(), "tough2viewer.dat");
+            out = needFile(tfOut.getText(), "The TOUGH2 output file");
+            gener = tfGener.getText().trim().isEmpty() ? null : needFile(tfGener.getText(), "The GENER file");
+            ending = cbEnding.isSelected() ? needFile(tfEnding.getText(), "The ending points file") : null;
+            seeds = seedLines();
+            if (seeds.isEmpty() && cmbGener.getSelectedIndex() == 0) {
+                throw new IllegalArgumentException("Give at least one seed point, or add the points of the GENER blocks.");
+            }
+            if (cmbGener.getSelectedIndex() > 0 && gener == null) {
+                throw new IllegalArgumentException("The seed points of the GENER blocks need the GENER file.");
+            }
+            if (!checkOutput(false) || cmbVel.getSelectedIndex() < 0) {
+                return;
+            }
+            headerDat = scanResult.headerDat(cmbVel.getSelectedIndex());
+            par = parameters(vtpFile);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        final String exe = tfExe.getText().trim().isEmpty() ? OsUtil.resolveExecutable(base.getAbsolutePath(), "TOUGH2path") : tfExe.getText().trim();
+        LastFolders.remember(KIND, base);
+        final File dir = newRunFolder(base);
+        log.setText("");
+        btRun.setEnabled(false);
+        btWrite.setEnabled(false);
+        final long t0 = System.currentTimeMillis();
+        Thread th = new Thread(new Runnable() {
+            public void run() {
+                int code = -1;
+                String err = null;
+                String errorLine = null;
+                try {
+                    if (!dir.mkdirs()) {
+                        throw new IOException("The folder cannot be created: " + dir);
+                    }
+                    append("Run folder: " + dir.getAbsolutePath() + "\n");
+                    append("Copying the input files...\n");
+                    Files.copy(mesh.toPath(), new File(dir, "MESH").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    Files.copy(dat.toPath(), new File(dir, "tough2viewer.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    Files.copy(out.toPath(), new File(dir, "T2.out").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    if (gener != null) {
+                        Files.copy(gener.toPath(), new File(dir, "GENER").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (ending != null) {
+                        Files.copy(ending.toPath(), new File(dir, "ending_points.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    Files.write(new File(dir, "header.dat").toPath(), headerDat.getBytes(StandardCharsets.UTF_8));
+                    Files.write(new File(dir, "seed_points.dat").toPath(), (String.join("\n", seeds) + (seeds.isEmpty() ? "" : "\n")).getBytes(StandardCharsets.UTF_8));
+                    Files.write(new File(dir, "TOUGH2Path.par").toPath(), par.getBytes(StandardCharsets.UTF_8));
+                    append("Written: header.dat, seed_points.dat, TOUGH2Path.par\n");
+                    if (!run) {
+                        append("Input files written (TOUGH2Path not run).\n");
+                    } else {
+                        ProcessBuilder pb = new ProcessBuilder(exe, dir.getAbsolutePath());
+                        pb.directory(dir);
+                        pb.redirectErrorStream(true);
+                        append("Running " + exe + "\n");
+                        Process p = pb.start();
+                        process = p;
+                        SwingUtilities.invokeLater(new Runnable() {
+                            public void run() {
+                                btRun.setText("Stop");
+                                btRun.setEnabled(true);
+                            }
+                        });
+                        p.getOutputStream().close();
+                        BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                        String l;
+                        int n = 0;
+                        while ((l = r.readLine()) != null) {
+                            if (l.contains("ERROR")) {
+                                errorLine = l;
+                            }
+                            if (n++ < 5000) {
+                                append(l + "\n");
+                            }
+                        }
+                        code = p.waitFor();
+                    }
+                } catch (Exception ex) {
+                    err = ex.toString();
+                }
+                process = null;
+                final int exit = code;
+                final String error = err;
+                final String errLine = errorLine;
+                final double secs = (System.currentTimeMillis() - t0) / 1000.0;
+                SwingUtilities.invokeLater(new Runnable() {
+                    public void run() {
+                        btRun.setText("Compute pathlines");
+                        btRun.setEnabled(true);
+                        btWrite.setEnabled(true);
+                        if (run) {
+                            finished(dir, exit, error, errLine, secs, t0);
+                        } else if (error != null) {
+                            JOptionPane.showMessageDialog(TOUGH2PathDialog.this, error, "TOUGH2Path", JOptionPane.ERROR_MESSAGE);
+                        }
+                    }
+                });
+            }
+        }, "tough2path");
+        th.setDaemon(true);
+        th.start();
+    }
+
+    /** Meaning of the exit codes that depend on the input of the simulation (see EXIT_CODES.md of TOUGH2Path). */
+    private static String hint(int code) {
+        switch (code) {
+            case 4:
+                return "The ending points file is missing or its number of points differs from the number of seed points (or switch off the ending points).";
+            case 6:
+                return "No seed point available: give seed points or add the GENER blocks.";
+            case 10:
+            case 11:
+                return "header.dat is not valid: check the output file (the table ELEM1 ELEM2 ... must have the same width for the two names).";
+            case 12:
+            case 13:
+                return "The MESH file cannot be read (missing or without the CONNE block).";
+            case 14:
+                return "tough2viewer.dat not found.";
+            case 15:
+                return "tough2viewer.dat and MESH do not have the same number of blocks: they come from different grids.";
+            case 20:
+            case 21:
+                return "The connection table of the output file does not match the CONNE block of the MESH file (a different grid, or an output file that was cut).\n"
+                        + "Use the output of the simulation that was run with this MESH and with all the connections printed.";
+            case 22:
+            case 23:
+                return "The output file has element names that are not in the MESH: the output and the MESH come from different simulations.";
+            case 24:
+            case 25:
+                return "A connection of the output does not match a face of the blocks: check that tough2viewer.dat has the same grid as the MESH, or increase the tolerances.";
+            default:
+                return null;
+        }
+    }
+
+    private void finished(File dir, int exit, String error, String errorLine, double secs, long t0) {
+        if (error != null) {
+            append("\nTOUGH2Path could not be run: " + error + "\n");
+            JOptionPane.showMessageDialog(this, "TOUGH2Path could not be run:\n" + error
+                    + "\n\nChoose the program with 'TOUGH2Path program' or put TOUGH2path in the model folder or in the PATH.", "TOUGH2Path", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        append(String.format(Locale.US, "\nTOUGH2Path finished (exit code %d, %.1f s).\n", exit, secs));
+        File[] vtps = dir.listFiles(new java.io.FilenameFilter() {
+            public boolean accept(File d, String n) {
+                return n.toLowerCase().endsWith("_t2path.vtp");
+            }
+        });
+        File vtp = vtps != null && vtps.length > 0 ? vtps[0] : null;
+        if (exit != 0 || vtp == null) {
+            String h = hint(exit);
+            JOptionPane.showMessageDialog(this, "TOUGH2Path did not complete (exit code " + exit + ").\n"
+                    + (errorLine != null ? errorLine.trim() + "\n" : "") + (h != null ? "\n" + h + "\n" : "")
+                    + "\nThe log is in " + new File(dir, "TOUGH2Path.log").getAbsolutePath(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+            if (vtp == null || exit != 0) {
+                return;
+            }
+        }
+        if (Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.get_dataLoaded()) {
+            append("Loading the pathlines: " + vtp.getName() + "\n");
+            PathLinesImporter.load(this, new File[]{vtp});
+        } else {
+            JOptionPane.showMessageDialog(this, "Pathlines written in " + vtp.getAbsolutePath()
+                    + "\nLoad the model and use the menu File > Import Pathlines to see them.", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    @Override
+    public void dispose() {
+        Process p = process;
+        if (p != null) {
+            p.destroy();//the program started by this window
+        }
+        super.dispose();
+    }
+}

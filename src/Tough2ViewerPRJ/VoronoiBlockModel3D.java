@@ -743,6 +743,15 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         posSwitchSurfaceShapes.setChildMask(posMaskSurfaceShapes);
         group.addChild(posSwitchSurfaceShapes);
+        if (!Tough2Viewer.dataobj.pathLines.isEmpty()) {
+            try {//pathlines imported from TOUGH2Path (VTP files)
+                GlobalVariables gv = Tough2Viewer.dataobj;
+                group.addChild(new PathLines3D(gv.pathLines, gv.pathColorKey, gv.pathRange, new double[]{gv.get_xmin(), gv.get_ymin(), gv.get_zmin()},
+                        new float[]{xmin, ymin, zmin}, riduzione, Zfactor, gv.pathLineWidth));
+            } catch (RuntimeException ex) {
+                Tough2Viewer.toLogFile("Pathlines not created: " + ex);
+            }
+        }
 
         //ending adding surface new method
         //Adding polylines ... old method
@@ -1726,7 +1735,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         panel.add(slider);
 
-        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX"};
+        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX","Pathlines"};
 //                                  00          01	02              03              04           05        06           07          08           09             10               11           12               13         14            15           16          17           18                  19                   20                 21                22                  23                 24                 25                 26                  
         ShiftMode = new JComboBox(ShiftLabels);
         ShiftMode.addActionListener(this);
@@ -2136,7 +2145,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 }
             }
             //Expand X
-            else if (ShiftMode.getSelectedIndex() == 26) {
+            else if (ShiftMode.getSelectedIndex() == 27) {//Pathlines settings (window shared with the Beta 3D model)
+                PathLinesDialog.open(this);
+            } else if (ShiftMode.getSelectedIndex() == 26) {
                 int nx = myIndexArrayX.length;
                 for (int ii = 0; ii < nx; ii++) {
                     shiftLayerYZBlock((int) myIndexArrayX[ii][1], 0.2f);

@@ -152,6 +152,13 @@ public class GlobalVariables {
     private ArrayList SurfaceShapesVisible = new ArrayList();
     private ArrayList SurfaceShapesVisiblePLY = new ArrayList();
     public ArrayList myPlyFiles = new ArrayList();
+    /** Pathlines imported from VTP files (TOUGH2Path), drawn in the 3D views. */
+    public java.util.ArrayList<PathLineData> pathLines = new java.util.ArrayList<PathLineData>();
+    /** Quantity of the pathlines that gives their colour (see PathLineData.colorNames); null: one colour per file. */
+    public String pathColorKey = null;
+    public float pathLineWidth = 1.5f;
+    public boolean pathVisible = true;
+    public double[] pathRange = null;//null = automatic colour range
     public double[][] time_step_info_array;
     public ArrayList modflow_data_head_array = new ArrayList();
     //************************************************************************+

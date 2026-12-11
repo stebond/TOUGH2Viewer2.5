@@ -61,13 +61,34 @@ class SceneTreeSupport {
 
         void setSurfaceVisible(int index, boolean visible);
 
+        int getRockTypeCount();
+
+        String getRockTypeName(int index);
+
+        boolean isRockTypeVisible(int index);
+
+        void setRockTypeVisible(int index, boolean visible);
+
+        int getPathFileCount();
+
+        String getPathFileName(int index);
+
+        boolean isPathFileVisible(int index);
+
+        void setPathFileVisible(int index, boolean visible);
+
+        boolean isPathLinesVisible();
+
+        void setPathLinesVisible(boolean visible);
+
         boolean isPolylineVisible(int index);
 
         void setPolylineVisible(int index, boolean visible);
     }
 
     private static final int ROOT = 0, BOUND = 1, AXES = 2, BLOCKS = 3,
-            SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8;
+            SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8,
+            PATH_FOLDER = 9, PATH = 10, ROCK = 11;
 
     /** User object of every tree node. */
     private static final class Item {
@@ -158,7 +179,20 @@ class SceneTreeSupport {
         root.add(new DefaultMutableTreeNode(new Item(BOUND, 0, "Bound")));
         root.add(new DefaultMutableTreeNode(new Item(AXES, 0, "Axes")));
         root.add(new DefaultMutableTreeNode(new Item(COORD_AXES, 0, "Axes with coordinates")));
-        root.add(new DefaultMutableTreeNode(new Item(BLOCKS, 0, "Blocks")));
+        DefaultMutableTreeNode blocks = new DefaultMutableTreeNode(new Item(BLOCKS, 0, "Blocks"));
+        for (int i = 0; i < host.getRockTypeCount(); i++) {
+            blocks.add(new DefaultMutableTreeNode(new Item(ROCK, i, rockName(i))));
+        }
+        root.add(blocks);
+        int np = host.getPathFileCount();
+        if (np > 0) {
+            DefaultMutableTreeNode paths = new DefaultMutableTreeNode(new Item(PATH_FOLDER, 0, "Pathlines"));
+            for (int i = 0; i < np; i++) {
+                String pn = host.getPathFileName(i);
+                paths.add(new DefaultMutableTreeNode(new Item(PATH, i, (pn == null || pn.trim().isEmpty()) ? "Pathlines " + (i + 1) : pn)));
+            }
+            root.add(paths);
+        }
         int n = host.getSurfaceCount();
         if (n > 0) {
             DefaultMutableTreeNode surfaces = new DefaultMutableTreeNode(new Item(SURF_FOLDER, 0, "Surfaces"));
@@ -180,6 +214,11 @@ class SceneTreeSupport {
     /** Redraws the eyes (call it when a visibility changed elsewhere). */
     void refresh() {
         tree.repaint();
+    }
+
+    private String rockName(int i) {
+        String name = host.getRockTypeName(i);
+        return (name == null || name.trim().isEmpty()) ? "Rock type " + (i + 1) : name;
     }
 
     private String displayName(int i) {
@@ -224,6 +263,12 @@ class SceneTreeSupport {
                 return host.isCoordAxesVisible();
             case BLOCKS:
                 return host.isBlocksVisible();
+            case ROCK:
+                return host.isRockTypeVisible(item.index);
+            case PATH_FOLDER:
+                return host.isPathLinesVisible();
+            case PATH:
+                return host.isPathLinesVisible() && host.isPathFileVisible(item.index);
             case SURF:
                 return host.isSurfaceVisible(item.index);
             case POLY:
@@ -260,6 +305,23 @@ class SceneTreeSupport {
                 break;
             case BLOCKS:
                 host.setBlocksVisible(visible);
+                break;
+            case ROCK:
+                host.setRockTypeVisible(item.index, visible);
+                break;
+            case PATH_FOLDER:
+                host.setPathLinesVisible(visible);
+                if (visible) {
+                    for (int i = 0; i < host.getPathFileCount(); i++) {
+                        host.setPathFileVisible(i, true);
+                    }
+                }
+                break;
+            case PATH:
+                if (visible && !host.isPathLinesVisible()) {
+                    host.setPathLinesVisible(true);
+                }
+                host.setPathFileVisible(item.index, visible);
                 break;
             case SURF:
                 host.setSurfaceVisible(item.index, visible);

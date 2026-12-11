@@ -158,6 +158,8 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
     private Switch posSwitchBlocks;
     private BitSet posMaskBlocks;
     private boolean blocksVisible = true;
+    private PathLines3D pathNode;//pathlines of the scene (null if none)
+    private final javax.swing.JLabel blockInfoLabel = new javax.swing.JLabel();//information of the selected block
     //ArrayList myLocalData;
     KeyboardInput keyboard;
     MouseInput1BM3DB mouse;
@@ -677,6 +679,17 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
 
         posSwitchSurfaceShapes.setChildMask(posMaskSurfaceShapes);
         group.addChild(posSwitchSurfaceShapes);
+        pathNode = null;
+        if (!Tough2Viewer.dataobj.pathLines.isEmpty()) {
+            try {//pathlines imported from TOUGH2Path (VTP files)
+                GlobalVariables gv = Tough2Viewer.dataobj;
+                pathNode = new PathLines3D(gv.pathLines, gv.pathColorKey, gv.pathRange, new double[]{gv.get_xmin(), gv.get_ymin(), gv.get_zmin()},
+                        new float[]{xmin, ymin, zmin}, riduzione, Zfactor, gv.pathLineWidth);
+                group.addChild(pathNode);
+            } catch (RuntimeException ex) {
+                Tough2Viewer.toLogFile("Pathlines not created: " + ex);
+            }
+        }
 
         //ending adding surface new method
         //Adding polylines ... old method
@@ -2151,7 +2164,7 @@ public void pickUpBlock(int x, int y) {
         String variablename = Tough2Viewer.dataobj.get_variables_name(variable);
         String variableUM = Tough2Viewer.dataobj.get_variables_unit(variable);
         output+=variablename + "=" + Double.toString(value) + " " + variableUM;
-        jLabel1.setText(output);
+        blockInfoLabel.setText(output);
 
     }
        
@@ -2489,6 +2502,53 @@ public void pickUpBlock(int x, int y) {
                 repaint_shapes2();
             }
 
+            public int getRockTypeCount() {
+                return Tough2Viewer.dataobj.rocktype_visible == null ? 0 : Tough2Viewer.dataobj.rocktype_visible.length;
+            }
+
+            public String getRockTypeName(int index) {
+                return Tough2Viewer.dataobj.get_RockType_name(index);
+            }
+
+            public boolean isRockTypeVisible(int index) {
+                return Tough2Viewer.dataobj.is_rocktype_visible(index);
+            }
+
+            public void setRockTypeVisible(int index, boolean visible) {
+                Tough2Viewer.dataobj.set_rocktype_visible(index, visible);
+                repaint_model();
+            }
+
+            public int getPathFileCount() {
+                return Tough2Viewer.dataobj.pathLines.size();
+            }
+
+            public String getPathFileName(int index) {
+                return Tough2Viewer.dataobj.pathLines.get(index).name;
+            }
+
+            public boolean isPathFileVisible(int index) {
+                return Tough2Viewer.dataobj.pathLines.get(index).visible;
+            }
+
+            public void setPathFileVisible(int index, boolean visible) {
+                Tough2Viewer.dataobj.pathLines.get(index).visible = visible;
+                if (pathNode != null) {
+                    pathNode.applyVisibility();
+                }
+            }
+
+            public boolean isPathLinesVisible() {
+                return Tough2Viewer.dataobj.pathVisible;
+            }
+
+            public void setPathLinesVisible(boolean visible) {
+                Tough2Viewer.dataobj.pathVisible = visible;
+                if (pathNode != null) {
+                    pathNode.applyVisibility();
+                }
+            }
+
             public boolean isPolylineVisible(int index) {
                 return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).isPolyVisible();
             }
@@ -2528,6 +2588,8 @@ public void pickUpBlock(int x, int y) {
         drawingPanel.setPreferredSize(new Dimension(900, 650));
         drawingPanel.setMinimumSize(new Dimension(200, 200));
         cp.add(jSplitPane1, java.awt.BorderLayout.CENTER);
+        jLabel1.setText("Time step:");
+        jPanel1.add(blockInfoLabel);//the block information is shown after the slider
         cp.add(jPanel1, java.awt.BorderLayout.SOUTH);
 
         applyToolTips();
@@ -3199,6 +3261,7 @@ public void pickUpBlock(int x, int y) {
         jTglBtnAdvanceSelection = new javax.swing.JToggleButton();
         jBtnEditSelection = new javax.swing.JButton();
         jBtnSurfaceControl = new javax.swing.JButton();
+        jButton1 = new javax.swing.JButton();
         guiPanel = new javax.swing.JPanel();
         jPanelButton = new javax.swing.JPanel();
         jButtonOptions = new javax.swing.JButton();
@@ -3562,10 +3625,10 @@ public void pickUpBlock(int x, int y) {
         jToolBar3.add(jBtnEditSelection);
 
         jBtnSurfaceControl.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_surface.png"))); // NOI18N
-        jBtnSurfaceControl.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_surface_pressed.png"))); // NOI18N
         jBtnSurfaceControl.setToolTipText("SurfaceControl");
         jBtnSurfaceControl.setFocusable(false);
         jBtnSurfaceControl.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        jBtnSurfaceControl.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_surface_pressed.png"))); // NOI18N
         jBtnSurfaceControl.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         jBtnSurfaceControl.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3573,6 +3636,19 @@ public void pickUpBlock(int x, int y) {
             }
         });
         jToolBar3.add(jBtnSurfaceControl);
+
+        jButton1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_pathlines.png"))); // NOI18N
+        jButton1.setToolTipText("Pathlines settings");
+        jButton1.setFocusable(false);
+        jButton1.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        jButton1.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_pathlines_pressed.png"))); // NOI18N
+        jButton1.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        jButton1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton1ActionPerformed(evt);
+            }
+        });
+        jToolBar3.add(jButton1);
 
         guiPanel.setLayout(new java.awt.GridLayout(1, 0));
 
@@ -3586,7 +3662,7 @@ public void pickUpBlock(int x, int y) {
         });
         jPanelButton.add(jButtonOptions);
 
-        jLabel1.setText("Block:");
+        jLabel1.setText("Time step:");
         jPanel1.add(jLabel1);
 
         jSlider1.setMaximumSize(new java.awt.Dimension(300, 16));
@@ -3681,6 +3757,11 @@ public void pickUpBlock(int x, int y) {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    /** Opens the Pathlines settings window (shared with the Legacy 3D model); call it from jButton1. */
+    private void openPathLinesSettings() {
+        PathLinesDialog.open(this);
+    }
 
     private void exitMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitMenuItemActionPerformed
         //System.exit(0);
@@ -3866,6 +3947,10 @@ public void pickUpBlock(int x, int y) {
 
                 AdvancedBlockSelection3D_window.setVisible(true);
     }//GEN-LAST:event_jTglBtnAdvanceSelectionActionPerformed
+
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+        openPathLinesSettings();
+    }//GEN-LAST:event_jButton1ActionPerformed
     private boolean read_in(String fileName)
     {
         
@@ -3966,6 +4051,7 @@ public void pickUpBlock(int x, int y) {
     private javax.swing.JButton jBtnSurfaceControl;
     private javax.swing.JButton jBtnTop;
     private javax.swing.JButton jBtn_resetPosition;
+    private javax.swing.JButton jButton1;
     private javax.swing.JButton jButtonOptions;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JMenuBar jMenuBar1;
