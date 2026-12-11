@@ -132,6 +132,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItemUnsctructuredVplusplus = new javax.swing.JMenuItem();
         jMenuItem3 = new javax.swing.JMenuItem();
         jMenuItem8 = new javax.swing.JMenuItem();
+        jMenuItem13 = new javax.swing.JMenuItem();
         jMenuItemImportSurphaceFile = new javax.swing.JMenuItem();
         jMenuItemImportWells = new javax.swing.JMenuItem();
         jMenuMeshGenerator = new javax.swing.JMenuItem();
@@ -155,6 +156,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem2 = new javax.swing.JMenuItem();
         jMenuItem4 = new javax.swing.JMenuItem();
         jMenuItem6 = new javax.swing.JMenuItem();
+        jMenuItem16 = new javax.swing.JMenuItem();
         jMenuTool = new javax.swing.JMenu();
         jMenuItemOption = new javax.swing.JMenuItem();
         jMenuItemColorScale = new javax.swing.JMenuItem();
@@ -404,6 +406,14 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItem8);
 
+        jMenuItem13.setText("Import Pathlines (vtp)...");
+        jMenuItem13.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem13ActionPerformed(evt);
+            }
+        });
+        jMenuFile.add(jMenuItem13);
+
         jMenuItemImportSurphaceFile.setText("Import Surface File...");
         jMenuItemImportSurphaceFile.setEnabled(false);
         jMenuItemImportSurphaceFile.addActionListener(new java.awt.event.ActionListener() {
@@ -577,6 +587,14 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
             }
         });
         jMenuStatistic.add(jMenuItem6);
+
+        jMenuItem16.setText("Pathline computation");
+        jMenuItem16.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuItem16ActionPerformed(evt);
+            }
+        });
+        jMenuStatistic.add(jMenuItem16);
 
         jMenuBar1.add(jMenuStatistic);
 
@@ -1121,6 +1139,14 @@ public void showInputBoxBOAST() {
         showInputBoxRegular();
     }//GEN-LAST:event_jMenuItemOpenStructuredGridActionPerformed
 
+    private void jMenuItem16ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem16ActionPerformed
+        Tough2ViewerPRJ.TOUGH2PathDialog.open(this);
+    }//GEN-LAST:event_jMenuItem16ActionPerformed
+
+    private void jMenuItem13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem13ActionPerformed
+        Tough2ViewerPRJ.PathLinesImporter.importFiles(this);
+    }//GEN-LAST:event_jMenuItem13ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -1199,8 +1225,10 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem10;
     public javax.swing.JMenuItem jMenuItem11;
     public javax.swing.JMenuItem jMenuItem12;
+    public javax.swing.JMenuItem jMenuItem13;
     public javax.swing.JMenuItem jMenuItem14;
     public javax.swing.JMenuItem jMenuItem15;
+    public javax.swing.JMenuItem jMenuItem16;
     public javax.swing.JMenuItem jMenuItem2;
     public javax.swing.JMenuItem jMenuItem2DCountourPlot;
     public javax.swing.JMenuItem jMenuItem2DFlowVector;
