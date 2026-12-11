@@ -1827,11 +1827,12 @@
                   <Group type="102" alignment="0" attributes="0">
                       <EmptySpace min="-2" pref="25" max="-2" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
+                          <Component id="jCheckBox24" min="-2" max="-2" attributes="0"/>
                           <Component id="jCheckBox21" min="-2" max="-2" attributes="0"/>
                           <Component id="jCheckBox20" min="-2" max="-2" attributes="0"/>
                           <Component id="jCheckBox19" min="-2" max="-2" attributes="0"/>
                       </Group>
-                      <EmptySpace pref="573" max="32767" attributes="0"/>
+                      <EmptySpace pref="548" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -1844,7 +1845,9 @@
                       <Component id="jCheckBox20" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="jCheckBox21" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace pref="527" max="32767" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="jCheckBox24" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace pref="494" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -1863,6 +1866,11 @@
             <Component class="javax.swing.JCheckBox" name="jCheckBox21">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Save  Snapshot GUI changed"/>
+              </Properties>
+            </Component>
+            <Component class="javax.swing.JCheckBox" name="jCheckBox24">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Save Snapshot GUI (double click)"/>
               </Properties>
             </Component>
           </SubComponents>

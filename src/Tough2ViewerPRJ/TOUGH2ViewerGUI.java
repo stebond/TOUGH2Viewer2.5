@@ -801,13 +801,17 @@ public void showModel3DVoronoi_beta() {
     }
 
     public void showOptionBox() {
-        if (Tough2Viewer.dataobj.get_dataLoaded()) {
-            if (OptionBoxWindow == null) {
-                OptionBoxWindow = new OptionFrame1();
-
-            }
-            OptionBoxWindow.setVisible(true);
+        //the options can be opened also without a model (the model data are then empty); the window made without a model is
+        //built again when a model has been loaded
+        boolean loaded = Tough2Viewer.dataobj.get_dataLoaded();
+        if (OptionBoxWindow != null && loaded && !OptionBoxWindow.builtWithModel) {
+            OptionBoxWindow.dispose();
+            OptionBoxWindow = null;
         }
+        if (OptionBoxWindow == null) {
+            OptionBoxWindow = new OptionFrame1();
+        }
+        OptionBoxWindow.setVisible(true);
     }
 
     public void showTestJava3D() {

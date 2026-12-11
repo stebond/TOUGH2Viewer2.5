@@ -40,6 +40,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
     /**
      * Creates new form OptionFrame1
      */
+    /** True if the window was made when a model was loaded (see TOUGH2ViewerGUI.showOptionBox). */
+    boolean builtWithModel = false;
+
     public OptionFrame1() {
         
         LAF[0] = windows;
@@ -62,6 +65,13 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox20.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 GuiSnapshot.setOnClose(jCheckBox20.isSelected());
+            }
+        });
+        jCheckBox24.setSelected(GuiSnapshot.isOnDoubleClick());
+        jCheckBox24.setToolTipText("Saves silently a numbered PNG image of a form every time the user double clicks on it, in the folder " + GuiSnapshot.folder().getPath());
+        jCheckBox24.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                GuiSnapshot.setOnDoubleClick(jCheckBox24.isSelected());
             }
         });
         jCheckBox21.setSelected(GuiSnapshot.isOnChange());
@@ -87,6 +97,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 CoordinateAxes3D.applyBoundVisibility(jCheckBox23.isSelected());
             }
         });
+        //without a model the data of the model are empty: only the settings that do not depend on it are filled
+        builtWithModel = Tough2Viewer.dataobj.get_dataLoaded();
+        if (builtWithModel) {
         int dimension = (int) Tough2Viewer.dataobj.ShapeDimension;
         float thick = Tough2Viewer.dataobj.LineThicness;
         jComboBoxLineThicness.setSelectedIndex((int) thick);
@@ -100,8 +113,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         }
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(ColorScaleNames));
         jComboBox2.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
+        }
         jComboBox6.setModel(new javax.swing.DefaultComboBoxModel(LAF));
-
+        if (builtWithModel) {
         preparaTabella1();
         double zmin = Tough2Viewer.dataobj.get_GlobalScale(0, 0);
         double zmax = Tough2Viewer.dataobj.get_GlobalScale(0, 1);
@@ -159,6 +173,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jTextField19.setText(Float.toString(Tough2Viewer.dataobj.lDir3.z));
         String text=Integer.toString(Tough2Viewer.dataobj.background_image_dimension);
         jTextField20.setText(text);
+        }
     }
     //my code
 
@@ -479,6 +494,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox19 = new javax.swing.JCheckBox();
         jCheckBox20 = new javax.swing.JCheckBox();
         jCheckBox21 = new javax.swing.JCheckBox();
+        jCheckBox24 = new javax.swing.JCheckBox();
         jButton9 = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
@@ -1639,6 +1655,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
 
         jCheckBox21.setText("Save  Snapshot GUI changed");
 
+        jCheckBox24.setText("Save Snapshot GUI (double click)");
+
         javax.swing.GroupLayout jPanel15Layout = new javax.swing.GroupLayout(jPanel15);
         jPanel15.setLayout(jPanel15Layout);
         jPanel15Layout.setHorizontalGroup(
@@ -1646,10 +1664,11 @@ public class OptionFrame1 extends javax.swing.JFrame {
             .addGroup(jPanel15Layout.createSequentialGroup()
                 .addGap(25, 25, 25)
                 .addGroup(jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jCheckBox24)
                     .addComponent(jCheckBox21)
                     .addComponent(jCheckBox20)
                     .addComponent(jCheckBox19))
-                .addContainerGap(573, Short.MAX_VALUE))
+                .addContainerGap(548, Short.MAX_VALUE))
         );
         jPanel15Layout.setVerticalGroup(
             jPanel15Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1660,7 +1679,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 .addComponent(jCheckBox20)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jCheckBox21)
-                .addContainerGap(527, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox24)
+                .addContainerGap(494, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Developer", jPanel15);
@@ -2264,6 +2285,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
     private javax.swing.JCheckBox jCheckBox21;
     private javax.swing.JCheckBox jCheckBox22;
     private javax.swing.JCheckBox jCheckBox23;
+    private javax.swing.JCheckBox jCheckBox24;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;
     private javax.swing.JCheckBox jCheckBox5;

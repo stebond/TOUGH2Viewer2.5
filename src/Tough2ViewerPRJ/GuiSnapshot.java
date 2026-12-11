@@ -66,6 +66,7 @@ public final class GuiSnapshot {
     private static boolean enabled = false;
     private static boolean onClose = false;
     private static boolean onChange = false;
+    private static boolean onDoubleClick = false;
     private static AWTEventListener listener = null;
     /** Windows that already have the closing listener, and windows whose snapshot of the closing has been saved. */
     private static final Set<Window> watched = Collections.newSetFromMap(new WeakHashMap<Window, Boolean>());
@@ -86,6 +87,16 @@ public final class GuiSnapshot {
 
     public static boolean isOnChange() {
         return onChange;
+    }
+
+    public static boolean isOnDoubleClick() {
+        return onDoubleClick;
+    }
+
+    /** Snapshot of the form every time the user double clicks on it (numbered files). */
+    public static synchronized void setOnDoubleClick(boolean on) {
+        onDoubleClick = on;
+        update();
     }
 
     /** Folder where the snapshots are saved. */
@@ -118,7 +129,7 @@ public final class GuiSnapshot {
     }
 
     private static void update() {
-        boolean need = enabled || onClose || onChange;
+        boolean need = enabled || onClose || onChange || onDoubleClick;
         if (need && listener == null) {
             listener = new AWTEventListener() {
                 public void eventDispatched(AWTEvent e) {
@@ -151,6 +162,13 @@ public final class GuiSnapshot {
                     }
                 }
                 return;
+            }
+            if (onDoubleClick && id == MouseEvent.MOUSE_CLICKED && e instanceof MouseEvent && ((MouseEvent) e).getClickCount() == 2
+                    && e.getSource() instanceof Component) {
+                Window dw = formOf((Component) e.getSource());
+                if (dw != null && dw.isShowing()) {
+                    scheduleDoubleClick(dw);
+                }
             }
             if (!onChange || !(e.getSource() instanceof Component)) {
                 return;
@@ -214,6 +232,43 @@ public final class GuiSnapshot {
         });
         t.setRepeats(false);
         t.start();
+    }
+
+    /** Snapshot after a double click (a short pause lets the form react to the click first). */
+    private static void scheduleDoubleClick(final Window w) {
+        Timer t = new Timer(400, new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                if (onDoubleClick && w.isShowing()) {
+                    String base = fileName(w);
+                    int n;
+                    synchronized (counters) {
+                        Integer k = counters.get(base + "|dbl");
+                        n = k == null ? 1 : k + 1;
+                        counters.put(base + "|dbl", n);
+                    }
+                    write(capture(w, true), base + String.format(" - %03d - double click.png", n));
+                }
+            }
+        });
+        t.setRepeats(false);
+        t.start();
+    }
+
+    /** Name of the folder of the model that is loaded (to tell apart the snapshots of different models), or "". */
+    private static String modelTag() {
+        try {
+            if (Tough2Viewer.dataobj == null) {
+                return "";
+            }
+            String p = Tough2Viewer.dataobj.get_WorkingPath();
+            if (p == null || p.trim().isEmpty()) {
+                return "";
+            }
+            String n = new File(p.trim()).getName();
+            return clean(n, 40);
+        } catch (RuntimeException ex) {
+            return "";
+        }
     }
 
     /** Adds to the form the listener that saves the snapshot when it is closed. */
@@ -368,7 +423,9 @@ public final class GuiSnapshot {
         }
         String title = w instanceof Frame ? ((Frame) w).getTitle() : w instanceof Dialog ? ((Dialog) w).getTitle() : "";
         title = clean(title, 50);
-        return title.isEmpty() || title.equals(cls) ? cls : cls + " - " + title;
+        String name = title.isEmpty() || title.equals(cls) ? cls : cls + " - " + title;
+        String model = modelTag();
+        return model.isEmpty() ? name : name + " - " + model;//the name of the folder of the model: snapshots of different models are not overwritten
     }
 
     private static BufferedImage capture(Window w, boolean fromScreen) {
