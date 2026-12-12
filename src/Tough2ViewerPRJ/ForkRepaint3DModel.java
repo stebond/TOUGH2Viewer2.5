@@ -51,7 +51,7 @@ public class ForkRepaint3DModel extends RecursiveAction {
         if (rangeVariable <= 0) {
             rangeVariable = 1.0f;
         }
-        if (mVBM3D.appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(mVBM3D.appMaterialColor)) {
             mVBM3D.colore = Tough2Viewer.dataobj.getColo3fscale();
         } else {
             mVBM3D.colore = Tough2Viewer.dataobj.getColo3fRocksTypes();
@@ -81,7 +81,7 @@ public class ForkRepaint3DModel extends RecursiveAction {
             int color_index = 0;
             Color3f finalColor = new Color3f();
             boolean isOutOfRange = false;
-            if (mVBM3D.appMaterialColor.getSelectedIndex() == 0) {
+            if (VariableGroupSupport.colorByVariable(mVBM3D.appMaterialColor)) {
                 if (Tough2Viewer.dataobj.get_dataArray(i_b, timestep, variablename) < variableMinMax[0]) {
                     finalColor = new Color3f(.1f, .1f, .1f);
                     isOutOfRange = true;

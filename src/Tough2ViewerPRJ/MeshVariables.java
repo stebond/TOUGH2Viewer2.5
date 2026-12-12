@@ -119,6 +119,8 @@ public final class MeshVariables {
                 d.set_dataArray(i, 0, k, vars.get(k).v[i]);
             }
         }
+        //INCON, GENER and GOFT of the TOUGH input file, if it is known: they are variables of the model too
+        T4Sections.appendAll(d, d.t4InputFile);
     }
 
     // ------------------------------------------------------------------ ROCKS

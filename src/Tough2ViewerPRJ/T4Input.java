@@ -67,7 +67,7 @@ public class T4Input {
         }
         if (line.length() > 5) {
             char c = line.charAt(5);
-            if (c != ' ' && c != '-' && c != '.' && c != '\t') {
+            if (c != ' ' && c != '-' && c != '.' && c != '\t' && c != ':') {
                 return null;
             }
         }

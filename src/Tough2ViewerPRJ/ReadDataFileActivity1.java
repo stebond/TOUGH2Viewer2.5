@@ -59,8 +59,18 @@ class ReadDataFileActivity1 extends SwingWorker<Void, Integer> {
         }
 
 
+        if (withT4Data) {
+            T4Sections.afterResults(Tough2Viewer.dataobj);//grid data, INCON, GENER and GOFT of the input file
+        }
         myprogressBar.setValue(100);
     }
+
+    /** The data of the grid and of the TOUGH input file (INCON, GENER, GOFT) are added to the results that have been read. */
+    ReadDataFileActivity1 withT4Data() {
+        withT4Data = true;
+        return this;
+    }
+    private boolean withT4Data = false;
     private String myfilename;
     private JProgressBar myprogressBar;
 }

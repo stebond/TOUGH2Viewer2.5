@@ -347,7 +347,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
             Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
             Tough2Viewer.dataobj.set_DataFilePath(FilePathString);
             jTextField1.setText(FilePath);
-            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, FilePath, jProgressBar1);
+            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, FilePath, jProgressBar1).withT4Data();
             readactivity.execute();
             Tough2Viewer.dataobj.ID_grid_type = 0;
             Tough2Viewer.dataobj.set_dataLoaded(true);

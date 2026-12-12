@@ -1399,6 +1399,139 @@ double max(double x, double y) {
 
         variables_name_eos = values;
         number_of_variables = variables_name_eos.length;
+        variableGroup = null;//a new set of variables: every variable belongs to the first group
+    }
+
+    // ------------------------------------------------------------------ groups of variables
+    /** Names of the groups of variables, the items of the "Block Appearance" combo box of the 3D windows (the first is the default group). */
+    public static final String[] VARIABLE_GROUPS = {"Variable", "GENER", "GOFT"};
+    /** Group of every variable (index of VARIABLE_GROUPS); null if all the variables are in the first group. */
+    int[] variableGroup = null;
+
+    /** A variable to be added to the model: one value for every block (the same for all the time steps). */
+    static final class NewVariable {
+
+        final String name;
+        final String unit;
+        final double[] values;
+        final int group;
+
+        NewVariable(String name, String unit, double[] values, int group) {
+            this.name = name;
+            this.unit = unit;
+            this.values = values;
+            this.group = group;
+        }
+    }
+
+    int groupOfVariable(int index) {
+        return variableGroup != null && index >= 0 && index < variableGroup.length ? variableGroup[index] : 0;
+    }
+
+    /** Indices of the variables of a group (all the variables if the groups are not used). */
+    int[] getVariableIndicesOfGroup(int group) {
+        int n = Math.max(number_of_variables, 0);
+        int c = 0;
+        for (int i = 0; i < n; i++) {
+            if (groupOfVariable(i) == group) {
+                c++;
+            }
+        }
+        int[] r = new int[c];
+        c = 0;
+        for (int i = 0; i < n; i++) {
+            if (groupOfVariable(i) == group) {
+                r[c++] = i;
+            }
+        }
+        return r;
+    }
+
+    String[] getVariableNamesOfGroup(int group) {
+        int[] idx = getVariableIndicesOfGroup(group);
+        String[] r = new String[idx.length];
+        for (int i = 0; i < idx.length; i++) {
+            r[i] = variables_name_eos[idx[i]];
+        }
+        return r;
+    }
+
+    boolean hasVariableGroup(int group) {
+        return group > 0 && getVariableIndicesOfGroup(group).length > 0;
+    }
+
+    /** Index of the variable with this name, or -1. */
+    int indexOfVariableName(String name) {
+        if (name == null || variables_name_eos == null) {
+            return -1;
+        }
+        for (int i = 0; i < variables_name_eos.length; i++) {
+            if (name.equals(variables_name_eos[i])) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Adds variables to the model (the values are the same for every time step). The variables of the model that are
+     * already there are kept. Returns false if there is no model with data or the variables cannot be added.
+     */
+    boolean appendVariables(java.util.List<NewVariable> add) {
+        if (add == null || add.isEmpty() || dataArray == null || dataArray.length == 0 || dataArray[0].length == 0
+                || variables_name_eos == null || nxyz <= 0) {
+            return false;
+        }
+        int n0 = variables_name_eos.length;
+        if (dataArray[0][0].length != n0) {
+            return false;
+        }
+        java.util.HashSet<String> used = new java.util.HashSet<String>(java.util.Arrays.asList(variables_name_eos));
+        java.util.List<NewVariable> ok = new ArrayList<NewVariable>();
+        java.util.List<String> names = new ArrayList<String>();
+        for (NewVariable v : add) {
+            if (v.values == null || v.values.length < nxyz || used.contains(v.name)) {
+                continue;//already there (the model was read twice) or not valid
+            }
+            used.add(v.name);
+            ok.add(v);
+            names.add(v.name);
+        }
+        if (ok.isEmpty()) {
+            return false;
+        }
+        int k = ok.size(), n1 = n0 + k;
+        String[] nn = new String[n1], uu = new String[n1];
+        int[] gg = new int[n1];
+        for (int i = 0; i < n0; i++) {
+            nn[i] = variables_name_eos[i];
+            uu[i] = variables_unit_eos != null && i < variables_unit_eos.length ? variables_unit_eos[i] : "-";
+            gg[i] = groupOfVariable(i);
+        }
+        for (int j = 0; j < k; j++) {
+            nn[n0 + j] = ok.get(j).name;
+            uu[n0 + j] = ok.get(j).unit;
+            gg[n0 + j] = ok.get(j).group;
+        }
+        for (int b = 0; b < dataArray.length; b++) {
+            for (int t = 0; t < dataArray[b].length; t++) {
+                double[] row = java.util.Arrays.copyOf(dataArray[b][t], n1);
+                for (int j = 0; j < k; j++) {
+                    row[n0 + j] = ok.get(j).values[b];
+                }
+                dataArray[b][t] = row;
+            }
+        }
+        variables_name_eos = nn;
+        variables_unit_eos = uu;
+        variableGroup = gg;
+        number_of_variables = n1;
+        globalStatistics = new double[n1][4];
+        GlobalScale = new double[n1][2];
+        if (dataLoaded) {
+            CreateGlobalStatistics();
+        }
+        return true;
     }
 
     void addVariableName(String[] values) {

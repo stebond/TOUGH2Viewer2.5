@@ -245,10 +245,11 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
       
 //        slider.setUnitIncrement(1);
 
-        String values[] = Tough2Viewer.dataobj.getVariableName();
+        String values[] = Tough2Viewer.dataobj.getVariableNamesOfGroup(0);
         //chooseVariable = new JComboBox(values);
         chooseVariable.setModel(new javax.swing.DefaultComboBoxModel<>(values));
         chooseVariable.setSelectedIndex(0);
+        VariableGroupSupport.refreshAppearance(appMaterialColor, "Rocktype");//Variable, Rocktype and, if the model has them, GENER and GOFT
         keyboard = new KeyboardInput();
         ModelCanvas3D.addKeyListener(keyboard);
         mouse = new MouseInput1BM3DB();
@@ -1922,7 +1923,7 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
             rangeVariable = 1.0f;
         }
         boolean visible_i_b = Tough2Viewer.dataobj.is_rocktype_visible(Tough2Viewer.dataobj.get_RockType(pos));
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             colore = Tough2Viewer.dataobj.getColo3fscale();
         } else {
             colore = Tough2Viewer.dataobj.getColo3fRocksTypes();
@@ -1946,7 +1947,7 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
         //index3: variable
         int color_index = 0;
         Color3f finalColor = new Color3f();
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             if (Tough2Viewer.dataobj.get_dataArray(pos, timestep, variablename) < variableMinMax[0]) {
                 finalColor = new Color3f(.1f, .1f, .1f);
             }
@@ -2675,7 +2676,7 @@ public void pickUpBlock(int x, int y) {
         if (rangeVariable <= 0) {
             rangeVariable = 1.0f;
         }
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             colore = Tough2Viewer.dataobj.getColo3fscale();
         } else {
             colore = Tough2Viewer.dataobj.getColo3fRocksTypes();
@@ -2705,7 +2706,7 @@ public void pickUpBlock(int x, int y) {
             int color_index = 0;
             Color3f finalColor = new Color3f();
             boolean isOutOfRange = false;
-            if (appMaterialColor.getSelectedIndex() == 0) {
+            if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
                 if (Tough2Viewer.dataobj.get_dataArray(i_b, timestep, variablename) < variableMinMax[0]) {
                     finalColor = new Color3f(.1f, .1f, .1f);
                     isOutOfRange = true;
@@ -3857,22 +3858,34 @@ public void pickUpBlock(int x, int y) {
     }//GEN-LAST:event_jTBtnSetVOIActionPerformed
 
     private void appMaterialColorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_appMaterialColorActionPerformed
+        if (initcompleted) {
+            //GENER or GOFT: the combo box of the variables shows the variables of that group (Variable: the other ones)
+            int g = VariableGroupSupport.groupOf(appMaterialColor.getSelectedItem());
+            if (g >= 0 && g != shownGroup) {
+                shownGroup = g;
+                VariableGroupSupport.showGroup(chooseVariable, g);
+            }
+            Tough2Viewer.dataobj.set_actualVariableToPlot(VariableGroupSupport.variableIndex(chooseVariable));
+        }
         repaint_model(); 
     }//GEN-LAST:event_appMaterialColorActionPerformed
+
+    /** Group of the variables that the combo box of the variables shows (0 = Variable, 1 = GENER, 2 = GOFT). */
+    private int shownGroup = 0;
 
     private void jSlider1StateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_jSlider1StateChanged
        int timestep = (int) jSlider1.getValue();
             // the slider can be left over from a model with more time steps
             timestep = Math.max(0, Math.min(timestep, Tough2Viewer.dataobj.get_TimeSteps() - 1));
             Tough2Viewer.dataobj.set_actualTimeToPlot(timestep);
-            int variable = chooseVariable.getSelectedIndex();
-            Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
+            int variable = VariableGroupSupport.variableIndex(chooseVariable);
+            Tough2Viewer.dataobj.set_actualVariableToPlot(variable);
             jSlider1.setToolTipText(SliderLabels.timeText(jSlider1.getValue()));
             repaint_model();
     }//GEN-LAST:event_jSlider1StateChanged
 
     private void chooseVariableActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chooseVariableActionPerformed
-       int variable = chooseVariable.getSelectedIndex();
+       int variable = VariableGroupSupport.variableIndex(chooseVariable);
        Tough2Viewer.dataobj.set_actualVariableToPlot(variable);
        repaint_model();
     }//GEN-LAST:event_chooseVariableActionPerformed

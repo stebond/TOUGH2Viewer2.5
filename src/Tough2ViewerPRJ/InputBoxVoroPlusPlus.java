@@ -566,7 +566,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             Tough2Viewer.dataobj.set_DataFilePath(FilePathString);
             Tough2Viewer.dataobj.set_WorkingPath(file.getParent());
             //start to read file
-            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, FilePath, jProgressBar1);
+            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, FilePath, jProgressBar1).withT4Data();
             readactivity.execute();
             Tough2Viewer.dataobj.ID_grid_type = 2;
             Tough2Viewer.dataobj.set_dataLoaded(true);
@@ -1247,7 +1247,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         }
         if (!"none".equals(T2_data_file_name)) {
             //start to read file
-            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, T2_data_file_name, jProgressBar1);
+            ReadDataFileActivity1 readactivity = new ReadDataFileActivity1(10, T2_data_file_name, jProgressBar1).withT4Data();
             readactivity.execute();
             Tough2Viewer.dataobj.ID_grid_type = 2;
             Tough2Viewer.dataobj.set_dataLoaded(true);

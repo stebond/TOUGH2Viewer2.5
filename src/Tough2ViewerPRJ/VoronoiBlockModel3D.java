@@ -88,6 +88,8 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
     Scale3D myscale1;
     JComboBox altAppMaterialColor;
     JComboBox appMaterialColor;
+    /** Group of the variables that the combo box of the variables shows (0 = Variable, 1 = GENER, 2 = GOFT). */
+    private int shownGroup = 0;
     JComboBox chooseVariable;
     JComboBox ShiftMode;
     JSlider slider;
@@ -1342,7 +1344,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         if (rangeVariable <= 0) {
             rangeVariable = 1.0f;
         }
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             colore = Tough2Viewer.dataobj.getColo3fscale();
         } else {
             colore = Tough2Viewer.dataobj.getColo3fRocksTypes();
@@ -1372,7 +1374,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             int color_index = 0;
             Color3f finalColor = new Color3f();
             boolean isOutOfRange = false;
-            if (appMaterialColor.getSelectedIndex() == 0) {
+            if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
                 if (Tough2Viewer.dataobj.get_dataArray(i_b, timestep, variablename) < variableMinMax[0]) {
                     finalColor = new Color3f(.1f, .1f, .1f);
                     isOutOfRange = true;
@@ -1575,7 +1577,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             rangeVariable = 1.0f;
         }
         boolean visible_i_b = Tough2Viewer.dataobj.is_rocktype_visible(Tough2Viewer.dataobj.get_RockType(pos));
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             colore = Tough2Viewer.dataobj.getColo3fscale();
         } else {
             colore = Tough2Viewer.dataobj.getColo3fRocksTypes();
@@ -1599,7 +1601,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         //index3: variable
         int color_index = 0;
         Color3f finalColor = new Color3f();
-        if (appMaterialColor.getSelectedIndex() == 0) {
+        if (VariableGroupSupport.colorByVariable(appMaterialColor)) {
             if (Tough2Viewer.dataobj.get_dataArray(pos, timestep, variablename) < variableMinMax[0]) {
                 finalColor = new Color3f(.1f, .1f, .1f);
             }
@@ -1707,7 +1709,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         JPanel panel = new JPanel();
         panel.setBorder(new TitledBorder("Command panel"));
-        String values[] = Tough2Viewer.dataobj.getVariableName();
+        String values[] = Tough2Viewer.dataobj.getVariableNamesOfGroup(0);
         chooseVariable = new JComboBox(values);
         chooseVariable.setSelectedIndex(0);
         chooseVariable.setLightWeightPopupEnabled(false);
@@ -1767,6 +1769,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         appMaterialColor = new JComboBox(colorVals);
         appMaterialColor.addActionListener(this);
         appMaterialColor.setSelectedIndex(0);
+        VariableGroupSupport.refreshAppearance(appMaterialColor, "RockTypes");//Variable, RockTypes and, if the model has them, GENER and GOFT
         panel.add(new JLabel("Block Appearance "));
         panel.add(appMaterialColor);
         jLabel1 = new JLabel();
@@ -2017,8 +2020,8 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             // the slider can be left over from a model with more time steps
             timestep = Math.max(0, Math.min(timestep, Tough2Viewer.dataobj.get_TimeSteps() - 1));
             Tough2Viewer.dataobj.set_actualTimeToPlot(timestep);
-            int variable = chooseVariable.getSelectedIndex();
-            Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
+            int variable = VariableGroupSupport.variableIndex(chooseVariable);
+            Tough2Viewer.dataobj.set_actualVariableToPlot(variable);
             slider.setToolTipText(SliderLabels.timeText(slider.getValue()));
             VoronoiBlockModel3D.this.repaint_model();
 
@@ -2037,9 +2040,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         } else if (target == chooseVariable) {
 
             Tough2Viewer.dataobj.set_actualTimeToPlot(slider.getValue());
-            int variable = chooseVariable.getSelectedIndex();
+            int variable = VariableGroupSupport.variableIndex(chooseVariable);
 
-            Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
+            Tough2Viewer.dataobj.set_actualVariableToPlot(variable);
 
             VoronoiBlockModel3D.this.repaint_model();
 
@@ -2184,8 +2187,14 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             }
         } else if (target == appMaterialColor) {
             if (initcompleted) {
+                //GENER or GOFT: the combo box of the variables shows the variables of that group (Variable: the other ones)
+                int g = VariableGroupSupport.groupOf(appMaterialColor.getSelectedItem());
+                if (g >= 0 && g != shownGroup) {
+                    shownGroup = g;
+                    VariableGroupSupport.showGroup(chooseVariable, g);
+                }
                 Tough2Viewer.dataobj.set_actualTimeToPlot(slider.getValue());
-                Tough2Viewer.dataobj.set_actualVariableToPlot(chooseVariable.getSelectedIndex());
+                Tough2Viewer.dataobj.set_actualVariableToPlot(VariableGroupSupport.variableIndex(chooseVariable));
                 VoronoiBlockModel3D.this.repaint_model();
             }
         }
