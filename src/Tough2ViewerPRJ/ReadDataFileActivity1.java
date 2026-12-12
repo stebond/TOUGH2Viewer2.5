@@ -62,6 +62,7 @@ class ReadDataFileActivity1 extends SwingWorker<Void, Integer> {
         if (withT4Data) {
             T4Sections.afterResults(Tough2Viewer.dataobj);//grid data, INCON, GENER and GOFT of the input file
         }
+        FixedState.append(Tough2Viewer.dataobj);//variable Fixed state if there are elements with volume 0 or > 1E20
         myprogressBar.setValue(100);
     }
 

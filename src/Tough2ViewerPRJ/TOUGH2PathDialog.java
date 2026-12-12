@@ -62,6 +62,15 @@ public final class TOUGH2PathDialog extends JDialog {
         "Only the points above", "Points above + centre of each GENER block", "Points above + each face of the GENER blocks"});
     private final JCheckBox cbEnding = new JCheckBox("Stop the paths at ending points (file with x y z r, one line per seed point)");
     private final JTextField tfEnding = new JTextField(34);
+    private final JSpinner spCircleN = new JSpinner(new SpinnerNumberModel(12, 3, 10000, 1));
+    private final JCheckBox cbCircleAuto = new JCheckBox("block side", true);
+    private final JTextField tfCircleR = new JTextField(7);
+    private final JSpinner spSphereN = new JSpinner(new SpinnerNumberModel(40, 4, 100000, 1));
+    private final JCheckBox cbSphereAuto = new JCheckBox("largest block side", true);
+    private final JTextField tfSphereR = new JTextField(7);
+    private SeedGenerator geometry;
+    private String geometryKey = "";
+    private String velocityKey = "";
 
     private final JTextField tfDx = new JTextField("0.1", 9);
     private final JTextField tfDxRed = new JTextField("10", 9);
@@ -141,7 +150,17 @@ public final class TOUGH2PathDialog extends JDialog {
         sb.add(loadSeeds);
         sb.add(new JLabel("Add:"));
         sb.add(cmbGener);
-        seeds.add(sb, BorderLayout.SOUTH);
+        JPanel seedsSouth = new JPanel(new GridBagLayout());
+        GridBagConstraints sc = new GridBagConstraints();
+        sc.gridx = 0;
+        sc.anchor = GridBagConstraints.WEST;
+        sc.gridy = 0;
+        seedsSouth.add(sb, sc);
+        sc.gridy = 1;
+        seedsSouth.add(seedsAround(false), sc);
+        sc.gridy = 2;
+        seedsSouth.add(seedsAround(true), sc);
+        seeds.add(seedsSouth, BorderLayout.SOUTH);
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.gridy = r++;
@@ -317,9 +336,16 @@ public final class TOUGH2PathDialog extends JDialog {
             tfFolder.setText(folder.getAbsolutePath());
             fillFromFolder(folder);
         }
-        File t4 = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.t4InputFile;
-        if (tfOut.getText().isEmpty() && t4 != null && t4.isFile()) {
-            //nothing: the output file of a TOUGH4 run is chosen by the user
+        //the output file already loaded in the model is the default one (the user can choose another file)
+        File loaded = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.loadedOutputFile;
+        if (loaded != null && loaded.isFile()) {
+            tfOut.setText(loaded.getAbsolutePath());
+            //the velocity columns of the file are read when the window is shown, as if the file had been chosen with "..."
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    checkOutput(false);
+                }
+            });
         }
         tfExe.setText(OsUtil.resolveExecutable(tfFolder.getText().trim().isEmpty() ? null : tfFolder.getText().trim(), "TOUGH2path"));
     }
@@ -364,6 +390,150 @@ public final class TOUGH2PathDialog extends JDialog {
             taSeeds.setText(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim() + "\n");
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "The file cannot be read: " + ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // ------------------------------------------------------------------ seed points around the injection blocks
+
+    /** Row with the number of points, the radius and the button that adds the points around the GENER blocks with a positive rate. */
+    private JPanel seedsAround(final boolean sphere) {
+        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        final JCheckBox auto = sphere ? cbSphereAuto : cbCircleAuto;
+        final JTextField tf = sphere ? tfSphereR : tfCircleR;
+        tf.setEnabled(false);
+        auto.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                tf.setEnabled(!auto.isSelected());
+            }
+        });
+        JButton bt = new JButton(sphere ? "Add sphere (3D)" : "Add circle (2D)");
+        bt.setToolTipText(sphere ? "Points on a sphere around the centre of every block with a GENER rate > 0; the points outside the domain are not added"
+                : "Points on a circle in plan around the centre of every block with a GENER rate > 0; the points outside the domain are not added");
+        bt.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                addSeedsAround(sphere);
+            }
+        });
+        p.add(new JLabel(sphere ? "GENER rate > 0, sphere: points" : "GENER rate > 0, circle in plan: points"));
+        p.add(sphere ? spSphereN : spCircleN);
+        p.add(new JLabel("radius ="));
+        p.add(auto);
+        p.add(new JLabel("or"));
+        p.add(tf);
+        p.add(new JLabel("m"));
+        p.add(bt);
+        return p;
+    }
+
+    private SeedGenerator geometry() throws IOException {
+        File mesh = needFile(tfMesh.getText(), "The MESH file");
+        File dat = needFile(tfDat.getText(), "tough2viewer.dat");
+        String key = mesh.getAbsolutePath() + "|" + mesh.lastModified() + "|" + dat.getAbsolutePath() + "|" + dat.lastModified();
+        if (geometry == null || !key.equals(geometryKey)) {
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+            try {
+                geometry = SeedGenerator.read(mesh, dat);
+                geometryKey = key;
+            } finally {
+                setCursor(java.awt.Cursor.getDefaultCursor());
+            }
+        }
+        return geometry;
+    }
+
+    /** Loads the velocities of the connections (output file and velocity column chosen above) to avoid the faces without flow. */
+    private String loadVelocities(SeedGenerator g) {
+        File out = new File(tfOut.getText().trim());
+        if (tfOut.getText().trim().isEmpty() || !out.isFile()) {
+            return "Faces without flow not checked (no TOUGH2 output file): only the outer faces of the domain are avoided.";
+        }
+        if (scanResult == null && !checkOutput(false)) {
+            return "Faces without flow not checked (the output file has no velocities): only the outer faces of the domain are avoided.";
+        }
+        if (scanResult == null || scanResult.error != null || cmbVel.getSelectedIndex() < 0) {
+            return "Faces without flow not checked (no velocity column): only the outer faces of the domain are avoided.";
+        }
+        double vmin = 0;
+        try {
+            vmin = Double.parseDouble(tfVmin.getText().trim().replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            vmin = 0;
+        }
+        String key = out.getAbsolutePath() + "|" + out.lastModified() + "|" + cmbVel.getSelectedIndex() + "|" + vmin + "|" + geometryKey;
+        try {
+            if (!key.equals(velocityKey)) {
+                setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+                try {
+                    g.loadVelocities(out, scanResult, cmbVel.getSelectedIndex(), vmin);
+                } finally {
+                    setCursor(java.awt.Cursor.getDefaultCursor());
+                }
+                velocityKey = key;
+            }
+        } catch (IOException ex) {
+            return "Faces without flow not checked (" + ex.getMessage() + ").";
+        }
+        return "Faces without flow avoided (" + g.connectionsWithoutFlow() + " connections with " + cmbVel.getSelectedItem() + " = 0 in all the printouts).";
+    }
+
+    /** Adds to the seed points the circle (2D) or the sphere (3D) around every block with a positive GENER rate. */
+    private void addSeedsAround(boolean sphere) {
+        try {
+            File gener = needFile(tfGener.getText(), "The GENER file");
+            SeedGenerator g = geometry();
+            String velInfo = loadVelocities(g);
+            java.util.Map<String, Double> inj = SeedGenerator.injectors(gener);
+            if (inj.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "No GENER block with a positive rate in " + gener.getName() + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            int n = ((Number) (sphere ? spSphereN : spCircleN).getValue()).intValue();
+            boolean auto = (sphere ? cbSphereAuto : cbCircleAuto).isSelected();
+            double fixed = auto ? 0 : num(sphere ? tfSphereR : tfCircleR, "The radius");
+            if (!auto && fixed <= 0) {
+                throw new IllegalArgumentException("The radius must be positive.");
+            }
+            StringBuilder text = new StringBuilder();
+            StringBuilder report = new StringBuilder();
+            int total = 0;
+            java.util.Set<String> present = new java.util.HashSet<String>();
+            for (String l : taSeeds.getText().split("\\r?\\n")) {
+                present.add(l.trim());
+            }
+            for (String name : inj.keySet()) {
+                int b = g.indexOf(name);
+                if (b < 0) {
+                    report.append("Block ").append(name).append(" of GENER is not in the MESH file.\n");
+                    continue;
+                }
+                double radius = auto ? (sphere ? g.maxSide(b) : g.planSide(b)) : fixed;
+                List<double[]> pts = sphere ? g.sphere(b, n, radius) : g.circle(b, n, radius);
+                text.append("# ").append(sphere ? "sphere" : "circle").append(" around ").append(name).append(": radius ").append(plain(Math.round(radius * 1e4) / 1e4))
+                        .append(" m, ").append(pts.size()).append(" of ").append(n).append(" points inside the domain\n");
+                int added = 0;
+                for (double[] p : pts) {
+                    String line = plain(Math.round(p[0] * 1e4) / 1e4) + " " + plain(Math.round(p[1] * 1e4) / 1e4) + " " + plain(Math.round(p[2] * 1e4) / 1e4);
+                    if (present.add(line)) {//the points already in the list are not repeated
+                        text.append(line).append('\n');
+                        added++;
+                    }
+                }
+                total += added;
+                report.append("Block ").append(name).append(": ").append(pts.size()).append(" of ").append(n).append(" points inside the domain (radius ")
+                        .append(plain(Math.round(radius * 1e4) / 1e4)).append(" m).\n");
+            }
+            if (total > 0) {
+                String old = taSeeds.getText();
+                taSeeds.setText(old + (old.isEmpty() || old.endsWith("\n") ? "" : "\n") + text);
+            }
+            append(report.toString() + velInfo + "\n");
+            if (total == 0) {
+                JOptionPane.showMessageDialog(this, "No point inside the domain.\n" + report, "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
         }
     }
 

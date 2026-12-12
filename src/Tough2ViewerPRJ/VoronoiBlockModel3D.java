@@ -2774,14 +2774,14 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 {
                     str_format_type="%20.14e";
                 }
-                String strvol1= String.format(str_format_type, vol);
+                String strvol1= MeshNumberFormat.fmt(str_format_type, vol);
                 
                  
                 NumberFormat formatter = new DecimalFormat("0.####E00");
                 String test=formatter.format(vol);
                 strvol1 = strvol1.replace(",", ".");
                 lineaOUT = lineaOUT + strvol1;
-                String AHTX_str=String.format(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
+                String AHTX_str=MeshNumberFormat.fmt(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
                 String str_empty_space="          ";
                 if(Tough2Viewer.dataobj.tmgas_mesh_type==1)
                 {
@@ -2794,9 +2794,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 {
                     str_format_type_coord="%20.13e";
                 }
-                String CoordX = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
-                String CoordY = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
-                String CoordZ = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
+                String CoordX = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
+                String CoordY = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
+                String CoordZ = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
                 String CoordZ_test=formatter.format(Tough2Viewer.dataobj.get_Zo(k));
                 lineaOUT += CoordX + CoordY + CoordZ;
                 ps.println(lineaOUT);
@@ -3113,14 +3113,14 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                     }
                     lineaOUT = lineaOUT + "          " + rocktype;
                     double vol = Tough2Viewer.dataobj.get_BlockVolume(i_block);
-                    String strvol1 = String.format("%10.3e", vol);
+                    String strvol1 = MeshNumberFormat.fmt("%10.3e", vol);
                     strvol1 = strvol1.replace(",", ".");
                     lineaOUT = lineaOUT + strvol1;
                     String Surface = "                    ";
                     lineaOUT += Surface;
-                    String CoordX = String.format("%10.3e", Tough2Viewer.dataobj.get_Xo(i_block)).replace(",", ".");
-                    String CoordY = String.format("%10.3e", Tough2Viewer.dataobj.get_Yo(i_block)).replace(",", ".");
-                    String CoordZ = String.format("%10.3e", Tough2Viewer.dataobj.get_Zo(i_block)).replace(",", ".");
+                    String CoordX = MeshNumberFormat.fmt("%10.3e", Tough2Viewer.dataobj.get_Xo(i_block)).replace(",", ".");
+                    String CoordY = MeshNumberFormat.fmt("%10.3e", Tough2Viewer.dataobj.get_Yo(i_block)).replace(",", ".");
+                    String CoordZ = MeshNumberFormat.fmt("%10.3e", Tough2Viewer.dataobj.get_Zo(i_block)).replace(",", ".");
                     lineaOUT += CoordX + CoordY + CoordZ;
                     ps.println(lineaOUT);
                     if (Tough2Viewer.dataobj.ID_grid_type == 2) {
@@ -3195,28 +3195,28 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                     }
                     lineaOUT = lineaOUT + "          " + rocktype;
                     double vol = Tough2Viewer.dataobj.get_BlockVolume(k);
-                    String strvol1 = String.format(str_format_type, vol);
+                    String strvol1 = MeshNumberFormat.fmt(str_format_type, vol);
                     strvol1 = strvol1.replace(",", ".");
                     lineaOUT = lineaOUT + strvol1;
                     //String Surface = "                    ";
                     
-                    String AHTX_str=String.format(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
+                    String AHTX_str=MeshNumberFormat.fmt(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
                     
-                    String PMX_str=String.format(str_format_type, Tough2Viewer.dataobj.PermModifiers[k]).replace(",", ".");
+                    String PMX_str=MeshNumberFormat.fmt(str_format_type, Tough2Viewer.dataobj.PermModifiers[k]).replace(",", ".");
                     lineaOUT += AHTX_str+PMX_str;
                     
                     
                     
-                    String CoordX = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
-                    String CoordY = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
-                    String CoordZ = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
+                    String CoordX = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
+                    String CoordY = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
+                    String CoordZ = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
                     
                     
                     if(format_type_xyz==1)
                     {
-                        CoordX = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
-                        CoordY = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
-                        CoordZ = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
+                        CoordX = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
+                        CoordY = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
+                        CoordZ = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
                     }
                     lineaOUT += CoordX + CoordY + CoordZ;
                     ps.println(lineaOUT);
@@ -3294,30 +3294,30 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                     }
                     lineaOUT = lineaOUT + "          " + rocktype;
                     double vol = Tough2Viewer.dataobj.get_BlockVolume(k);
-                    String strvol1 = String.format(str_format_type, vol);
+                    String strvol1 = MeshNumberFormat.fmt(str_format_type, vol);
                     strvol1 = strvol1.replace(",", ".");
                     lineaOUT = lineaOUT + strvol1;
                     //String Surface = "                    ";
                     
-                    String AHTX_str=String.format(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
+                    String AHTX_str=MeshNumberFormat.fmt(str_format_type, Tough2Viewer.dataobj.AHTX[k]).replace(",", ".");
                     
                     Double value=Tough2Viewer.dataobj.get_dataArray(k, 0,selected_vars[i_file]);
-                    String PMX_str=String.format(str_format_type, value).replace(",", ".");
+                    String PMX_str=MeshNumberFormat.fmt(str_format_type, value).replace(",", ".");
                     
                     lineaOUT += AHTX_str+PMX_str;
                     
                     
                     
-                    String CoordX = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
-                    String CoordY = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
-                    String CoordZ = String.format(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
+                    String CoordX = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
+                    String CoordY = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
+                    String CoordZ = MeshNumberFormat.fmt(str_format_type_coord, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
                     
                     
                     if(format_type_xyz==1)
                     {
-                        CoordX = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
-                        CoordY = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
-                        CoordZ = String.format(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
+                        CoordX = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Xo(k)).replace(",", ".");
+                        CoordY = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Yo(k)).replace(",", ".");
+                        CoordZ = MeshNumberFormat.fmt(str_format_type_coord_numerical, Tough2Viewer.dataobj.get_Zo(k)).replace(",", ".");
                     }
                     lineaOUT += CoordX + CoordY + CoordZ;
                     ps.println(lineaOUT);

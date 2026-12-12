@@ -424,6 +424,8 @@ public class InputBoxStructured extends javax.swing.JDialog {
         if(dmax==0.0f)dmax=1.0f;
         ArrayList data = new ArrayList();
         ArrayList string_data = new ArrayList();
+        //In 2D models (e.g. "xy") the size in the missing direction comes from the volume of the blocks (real thickness)
+        Tough2Viewer.dataobj.fillThinDimensions();
         //ArrayList[] voronoiGeometryBox=new ArrayList[0];
         //voronoiGeometryBox= Tough2Viewer.dataobj.GetRegularGeometryBox();
 
@@ -444,12 +446,12 @@ public class InputBoxStructured extends javax.swing.JDialog {
             double[][] xv = new double[8][3];
 //0 50 250 500 8 (-50,-250,-25) (50,-250,-25) (-50,250,-25) (50,250,-25) (-50,-250,50) (50,-250,50) (-50,250,50) (50,250,50) 6 (1,3,2,0) (1,5,7,3) (1,0,4,5) (2,6,4,0) (2,3,7,6) (4,6,7,5) (-0,-0,-1) (1,-0,0) (0,-1,0) (-1,-0,-0) (0,1,-0) (-0,0,1)
 //                      0             1             2            3             4             5            6           7          
-            double dimBlock_X_L = Tough2Viewer.dataobj.get_DimBlockX_Left(i)  ;//x
-            double dimBlock_Y_F = Tough2Viewer.dataobj.get_DimBlockY_Front(i);//y
-            double dimBlock_Z_B = Tough2Viewer.dataobj.get_DimBlockZ_Bottom(i);//z
-            double dimBlock_X_R = Tough2Viewer.dataobj.get_DimBlockX_Right(i) ;//x
-            double dimBlock_Y_B = Tough2Viewer.dataobj.get_DimBlockY_Back(i);//y
-            double dimBlock_Z_T = Tough2Viewer.dataobj.get_DimBlockZ_Top(i);//z
+            double dimBlock_X_L = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockX_Left(i));//x
+            double dimBlock_Y_F = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockY_Front(i));//y
+            double dimBlock_Z_B = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockZ_Bottom(i));//z
+            double dimBlock_X_R = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockX_Right(i));//x
+            double dimBlock_Y_B = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockY_Back(i));//y
+            double dimBlock_Z_T = MeshNumberFormat.cleanFloat(Tough2Viewer.dataobj.get_DimBlockZ_Top(i));//z
             
             if (dimBlock_X_L+dimBlock_X_R == 0) {
                 dimBlock_X_L = dmax / (10.0f * 4.0f);

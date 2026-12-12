@@ -60,6 +60,7 @@ class ReadDataFileActivity extends SwingWorker<Void, Integer> {
         }
 
 
+        FixedState.append(Tough2Viewer.dataobj);//variable Fixed state if there are elements with volume 0 or > 1E20
         myprogressBar.setValue(100);
     }
     private String myfilename;

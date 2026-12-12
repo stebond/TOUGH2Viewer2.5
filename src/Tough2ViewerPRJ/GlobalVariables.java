@@ -716,6 +716,7 @@ public class GlobalVariables {
                 return e;
             }
             // same rule as GetRegularGeometryBox: 1D and 2D models get a thickness in the missing directions
+            fillThinDimensions();
             float dxmax = 0, dymax = 0, dzmax = 0;
             for (int i = 0; i < n; i++) {
                 dxmax = Math.max(dxmax, DimBlockX_Left[i] + DimBlockX_Right[i]);
@@ -1076,8 +1077,56 @@ double max(double x, double y) {
         return gridType;
     }
 
+    /**
+     * 2D models ("xy", "xz" or "yz") have no size in the missing direction. It is calculated from the volume of the blocks
+     * (volume / area of the block in the plane), so it is the real thickness of the model. The blocks without a usable volume
+     * (boundary blocks, with a huge or zero volume) get the median of the others. When the size is already known, or there is no
+     * volume, nothing is changed (the display falls back on an arbitrary thickness).
+     */
+    void fillThinDimensions() {
+        String gt = getGridType();
+        if (gt == null || gt.length() != 2 || BlockVolume == null || nxyz <= 0 || DimBlockX_Left == null || DimBlockX_Right == null
+                || DimBlockY_Front == null || DimBlockY_Back == null || DimBlockZ_Bottom == null || DimBlockZ_Top == null) {
+            return;
+        }
+        int axis = !gt.contains("x") ? 0 : (!gt.contains("y") ? 1 : 2);
+        float[] lo = axis == 0 ? DimBlockX_Left : (axis == 1 ? DimBlockY_Front : DimBlockZ_Bottom);
+        float[] hi = axis == 0 ? DimBlockX_Right : (axis == 1 ? DimBlockY_Back : DimBlockZ_Top);
+        float[] aLo = axis == 0 ? DimBlockY_Front : DimBlockX_Left;
+        float[] aHi = axis == 0 ? DimBlockY_Back : DimBlockX_Right;
+        float[] bLo = axis == 2 ? DimBlockY_Front : DimBlockZ_Bottom;
+        float[] bHi = axis == 2 ? DimBlockY_Back : DimBlockZ_Top;
+        int n = Math.min(nxyz, Math.min(BlockVolume.length, Math.min(lo.length, Math.min(aLo.length, bLo.length))));
+        for (int i = 0; i < n; i++) {
+            if (lo[i] + hi[i] != 0) {
+                return;//the size is defined
+            }
+        }
+        double[] h = new double[n];
+        ArrayList<Double> good = new ArrayList<Double>();
+        for (int i = 0; i < n; i++) {
+            double l1 = aLo[i] + aHi[i];
+            double l2 = bLo[i] + bHi[i];
+            if (BlockVolume[i] > 0 && BlockVolume[i] < 1.0e20 && l1 > 0 && l2 > 0) {
+                h[i] = BlockVolume[i] / (l1 * l2);
+                good.add(h[i]);
+            }
+        }
+        if (good.isEmpty()) {
+            return;
+        }
+        java.util.Collections.sort(good);
+        double median = good.get(good.size() / 2);
+        for (int i = 0; i < n; i++) {
+            double t = h[i] > 0 ? h[i] : median;
+            lo[i] = (float) (t / 2.0);
+            hi[i] = (float) (t / 2.0);
+        }
+    }
+
     ArrayList[] GetRegularGeometryBox() {
 
+        fillThinDimensions();
         voronoiGeometryBox = new ArrayList[nxyz];
 
         //preliminary check.
@@ -1404,7 +1453,7 @@ double max(double x, double y) {
 
     // ------------------------------------------------------------------ groups of variables
     /** Names of the groups of variables, the items of the "Block Appearance" combo box of the 3D windows (the first is the default group). */
-    public static final String[] VARIABLE_GROUPS = {"Variable", "GENER", "GOFT"};
+    public static final String[] VARIABLE_GROUPS = {"Variable", "GENER", "GOFT", "Fixed state"};
     /** Group of every variable (index of VARIABLE_GROUPS); null if all the variables are in the first group. */
     int[] variableGroup = null;
 
@@ -7715,7 +7764,11 @@ public boolean read_TOUGHREACT_file(File file) {
         return true;
     }
 
+    /** TOUGH2 output file loaded in the model (null if none): proposed by the windows that need it, e.g. the pathline computation. */
+    File loadedOutputFile = null;
+
     boolean readDataFile3(File file, boolean readKper, JProgressBar myProgressBar) {
+        loadedOutputFile = file;
         boolean readOK = false;
         int timestep = 0;
         int endblock = 6;
@@ -8421,6 +8474,7 @@ public boolean read_TOUGHREACT_file(File file) {
     }
 
     boolean readDataFile4(File file, JProgressBar myProgressBar) {
+        loadedOutputFile = file;
         boolean readOK = false;
         int timestep = 0;
         int endblock = 6;
@@ -9404,6 +9458,7 @@ public boolean read_TOUGHREACT_file(File file) {
         return readOK;
     }
     boolean readDataFile5(File file, JProgressBar myProgressBar) {
+        loadedOutputFile = file;
         boolean readOK = false;
         int timestep = 0;
         int endblock = 6;
