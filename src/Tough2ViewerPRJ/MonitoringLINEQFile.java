@@ -137,6 +137,29 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
         FFLOW_FILE=new File[n_folders_to_monitoring];
         
     }
+    /** Name of the i-th monitored simulation (set only when several folders are loaded; otherwise the folder name of its LINEQ file). */
+    private String simulationName(int i) {
+        if (simulationNames != null && i < simulationNames.size()) return simulationNames.get(i);
+        if (LINEQ_File != null && i < LINEQ_File.length && LINEQ_File[i] != null && LINEQ_File[i].getParentFile() != null) {
+            return LINEQ_File[i].getParentFile().getName();
+        }
+        return "Sim" + (i + 1);
+    }
+    /**
+     * Reads the LINEQ file keeping only the solver-step records ("At [kcyc,iter] DELT=...").
+     * Other lines (e.g. "At KCYC= n and ITER= m, IZEROD=..." written by some TOUGH2 versions)
+     * and truncated lines (file being written) are discarded.
+     */
+    private ArrayList read_lineq_file(File file) {
+        ArrayList all = read_file(file);
+        if (all == null) return null;
+        ArrayList out = new ArrayList();
+        for (int i = 0; i < all.size(); i++) {
+            String l = (String) all.get(i);
+            if (l.length() >= 85 && l.startsWith("     At [")) out.add(l);
+        }
+        return out;
+    }
     private ArrayList read_file(File file) {
 
         ArrayList file_array = new ArrayList();
@@ -1170,8 +1193,8 @@ private void update_chart_LINEQ()
          for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
         {
             
-            String VariableYName=(String)simulationNames.get(i_fld)+"_"+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
-            String VariableY1Name=(String)simulationNames.get(i_fld)+"_"+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
+            String VariableYName=simulationName(i_fld)+"_"+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
+            String VariableY1Name=simulationName(i_fld)+"_"+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
             series_var1[i_fld] = new XYSeries(VariableYName);
             series_var2[i_fld] = new XYSeries(VariableY1Name);
         
@@ -1589,8 +1612,10 @@ private void update_chart_FOFT1()
         XYSeriesCollection dataset_var1 = new XYSeriesCollection();
         XYSeriesCollection dataset_var2 = new XYSeriesCollection();
         XYSeriesCollection dataset = new XYSeriesCollection();
+        if(fflow_vars_array==null||fflow_vars_array.isEmpty())return;
         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
         {
+            if(FFLOW_array_file[i_fld]==null||i_fld>=fflow_vars_array.size()||times_array_fflow[i_fld]==null||times_array_fflow[i_fld].isEmpty())continue;
             int n_points=FFLOW_array_file[i_fld].size()-3;
             int well_id=Integer.parseInt((String)jComboBox5.getSelectedItem());
             int xvar=jComboBox6.getSelectedIndex();
@@ -1742,7 +1767,8 @@ private void update_chart_FStatus()
        
         
         String Title = VariableYName + " , " + VariableY1Name + " Vs " + VariableXName;
-        if(FSTATUS_array_file==null)return;
+        if(FSTATUS_array_file==null||FSTATUS_array_file[0]==null||FSTATUS_array_file[0].size()<4)return;
+        if(fstatus_vars==null||times_array_fstatus[0]==null||times_array_fstatus[0].isEmpty())return;
         int n_points=FSTATUS_array_file[0].size()-3;
         int well_id=Integer.parseInt((String)jComboBox9.getSelectedItem());
         int xvar=jComboBox10.getSelectedIndex();
@@ -2926,7 +2952,7 @@ private void update_chart_FStatus()
         {
             LINEQ_File[0] = fileChooser.getSelectedFile();
             label.setText("Folder Selected: " + LINEQ_File[0].getAbsolutePath());
-            LINEQ_array_file[0]=read_file(LINEQ_File[0]);
+            LINEQ_array_file[0]=read_lineq_file(LINEQ_File[0]);
             String LINEQ_string_path=LINEQ_File[0].toString();
             int n=LINEQ_string_path.lastIndexOf("LINEQ");
             String MESH_Sting_path=LINEQ_string_path.substring(0,n);
@@ -2944,7 +2970,7 @@ private void update_chart_FStatus()
             FOFT_File[0]=new File(FOFT_string_path);
             FOFT_array_file[0]=read_file(FOFT_File[0]);
             String GOFT_string_path=LINEQ_string_path.substring(0,n);
-            GOFT_string_path=FOFT_string_path+java.io.File.separator + "GOFT";
+            GOFT_string_path=LINEQ_string_path.substring(0,n)+java.io.File.separator + "GOFT";
             GOFT_File[0]=new File(GOFT_string_path);
             GOFT_array_file[0]=read_file(GOFT_File[0]);
             
@@ -3003,7 +3029,7 @@ private void update_chart_FStatus()
                     {
                     
                    
-                        LINEQ_array_file[i]=read_file(LINEQ_File[i]);
+                        LINEQ_array_file[i]=read_lineq_file(LINEQ_File[i]);
                         UpdateDataLINEQ();
                         update_chart_LINEQ();
                         COFT_array_file[i]=read_file(COFT_File[i]);
@@ -3022,7 +3048,7 @@ private void update_chart_FStatus()
             t.cancel();
             for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
             {
-                LINEQ_array_file[i_fld]=read_file(LINEQ_File[i_fld]);
+                LINEQ_array_file[i_fld]=read_lineq_file(LINEQ_File[i_fld]);
                 COFT_array_file[i_fld]=read_file(COFT_File[i_fld]);
                 FOFT_array_file[i_fld]=read_file(FOFT_File[i_fld]);
                 FFLOW_array_file[i_fld]=read_file(FFLOW_FILE[i_fld]);
@@ -3184,7 +3210,7 @@ private void update_chart_FStatus()
             for(int i=0;i<n_folders_to_monitoring;i++)
             {
                 LINEQ_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "LINEQ");
-                LINEQ_array_file[i]=read_file(LINEQ_File[i]);
+                LINEQ_array_file[i]=read_lineq_file(LINEQ_File[i]);
                 COFT_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "COFT");//MODIFY IN ARRAY!!!
                 COFT_array_file[i]=read_file(COFT_File[i]);
                 FOFT_File[i]=new File((String)SimulationPaths.get(i)+java.io.File.separator + "FOFT");//MODIFY IN ARRAY!!!

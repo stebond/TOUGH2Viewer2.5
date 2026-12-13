@@ -239,6 +239,8 @@ public class GlobalVariables {
     String MonitoringFileLINEQFolder = null;
     // last folder used to open files, per kind of model (BOAST, STRUCTURED, VORONOI, MODFLOW): saved in the .ini file
     java.util.Map<String, String> lastFolders = new java.util.HashMap<String, String>();
+    /** Settings of the Multiple simulations window, saved in the .ini file as lines "MultiSim_KEY=value" (line breaks written as \\n). */
+    java.util.Map<String, String> multiSimSettings = new java.util.LinkedHashMap<String, String>();
     String GeoStatToolSGSIMFolder=null;
     String GeoStatToolTBSIMFolder=null;
     GlobalVariables() {
@@ -4708,6 +4710,24 @@ public boolean read_TOUGHREACT_file(File file) {
                     String value_str = linea.substring(linea.lastIndexOf(key) + key.length()).trim();
                     axisCoordVisible = !value_str.equals("0");
                 }
+                if (linea.startsWith("MultiSim_")) {
+                    int eq_ms = linea.indexOf('=');
+                    if (eq_ms > "MultiSim_".length()) {
+                        String key_ms = linea.substring("MultiSim_".length(), eq_ms).trim();
+                        String val_ms = linea.substring(eq_ms + 1);
+                        StringBuilder dec = new StringBuilder();
+                        for (int c_ms = 0; c_ms < val_ms.length(); c_ms++) {
+                            char ch = val_ms.charAt(c_ms);
+                            if (ch == '\\' && c_ms + 1 < val_ms.length()) {
+                                char nx = val_ms.charAt(++c_ms);
+                                dec.append(nx == 'n' ? '\n' : nx);
+                            } else {
+                                dec.append(ch);
+                            }
+                        }
+                        multiSimSettings.put(key_ms, dec.toString());
+                    }
+                }
                 if (linea.startsWith("LastFolder_")) {
                     int eq = linea.indexOf('=');
                     if (eq > "LastFolder_".length()) {
@@ -5804,6 +5824,10 @@ public boolean read_TOUGHREACT_file(File file) {
             ps.println(linea_out);
             for (java.util.Map.Entry<String, String> lf : lastFolders.entrySet()) {
                 ps.println("LastFolder_" + lf.getKey() + "=" + lf.getValue());
+            }
+            for (java.util.Map.Entry<String, String> ms : multiSimSettings.entrySet()) {
+                String enc = ms.getValue().replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n");
+                ps.println("MultiSim_" + ms.getKey() + "=" + enc);
             }
             linea_out="MonitoringFileLINEQFolder="+MonitoringFileLINEQFolder;
             ps.println(linea_out);
@@ -12130,8 +12154,8 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         int n_p = 0;
         for (int timestep = 0; timestep < TimeSteps; timestep++) {
             for (int i_b = 0; i_b < nxyz; i_b = i_b + 1) {
-                if (dataArray[i_b][timestep][variable] >= big_float) {
-                    continue;
+                if (dataArray[i_b][timestep][variable] >= big_float || dataArray[i_b][timestep][variable] <= -1.0E10) {
+                    continue;//undefined value (e.g. block without data in an imported file)
                 }
                 n_p++;
                 mean = mean + dataArray[i_b][timestep][variable];

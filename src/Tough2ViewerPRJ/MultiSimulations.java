@@ -37,6 +37,7 @@ DefaultListModel model_list2;
 DefaultListModel model_list3;
 DefaultListModel model_list4;
  String FilePath;
+ String inputFileFullPath=null;//last input file loaded (saved in the .ini file)
  String WorkingFolder;
  int StartMesh=0;
  int StartINCON=0;
@@ -68,6 +69,118 @@ DefaultListModel model_list4;
         jList2.setModel(model_list2);
         jList3.setModel(model_list3);
         jList4.setModel(model_list4);
+        restoreSettings();
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                saveSettings();
+            }
+
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                saveSettings();
+            }
+        });
+    }
+
+    private static String namesOf(javax.swing.JList<String> list) {
+        StringBuilder sb = new StringBuilder();
+        for (String v : list.getSelectedValuesList()) {
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(v);
+        }
+        return sb.toString();
+    }
+
+    private static void selectNames(javax.swing.JList<String> list, String names) {
+        if (names == null || names.isEmpty()) {
+            return;
+        }
+        java.util.List<String> wanted = java.util.Arrays.asList(names.split("\n"));
+        ArrayList<Integer> idx = new ArrayList<Integer>();
+        for (int i = 0; i < list.getModel().getSize(); i++) {
+            if (wanted.contains(list.getModel().getElementAt(i))) {
+                idx.add(i);
+            }
+        }
+        int[] sel = new int[idx.size()];
+        for (int i = 0; i < sel.length; i++) {
+            sel[i] = idx.get(i);
+        }
+        list.setSelectedIndices(sel);
+    }
+
+    /** Saves the parameters of this window in the .ini file; they are proposed again the next time the window is opened. */
+    private void saveSettings() {
+        try {
+            java.util.Map<String, String> m = Tough2Viewer.dataobj.multiSimSettings;
+            m.put("ExePath", jTextField1.getText());
+            m.put("ExeFile", jTextField2.getText());
+            m.put("ShowPreview", jCheckBox1.isSelected() ? "1" : "0");
+            m.put("ELEMExCONNE", jCheckBox2.isSelected() ? "1" : "0");
+            m.put("Parallel", jCheckBox3.isSelected() ? "1" : "0");
+            m.put("Notes", jTextArea1.getText());
+            m.put("Tab", Integer.toString(jTabbedPane1.getSelectedIndex()));
+            m.put("PermVars", namesOf(jList1));
+            m.put("PorosityVars", namesOf(jList2));
+            m.put("RocktypeVars", namesOf(jList4));
+            if (inputFileFullPath != null) {
+                m.put("InputFile", inputFileFullPath);
+            }
+            Tough2Viewer.dataobj.write_tough2viewer_settings();
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("MultiSimulations.saveSettings: " + ex);
+        }
+    }
+
+    private void restoreSettings() {
+        try {
+            java.util.Map<String, String> m = Tough2Viewer.dataobj.multiSimSettings;
+            if (m.isEmpty()) {
+                return;
+            }
+            if (m.get("ExePath") != null) {
+                jTextField1.setText(m.get("ExePath"));
+            }
+            if (m.get("ExeFile") != null) {
+                jTextField2.setText(m.get("ExeFile"));
+            }
+            if (m.get("ShowPreview") != null) {
+                jCheckBox1.setSelected(m.get("ShowPreview").equals("1"));
+            }
+            if (m.get("ELEMExCONNE") != null) {
+                jCheckBox2.setSelected(m.get("ELEMExCONNE").equals("1"));
+            }
+            if (m.get("Parallel") != null) {
+                jCheckBox3.setSelected(m.get("Parallel").equals("1"));
+            }
+            if (m.get("Notes") != null && !m.get("Notes").isEmpty()) {
+                jTextArea1.setText(m.get("Notes"));
+            }
+            selectNames(jList1, m.get("PermVars"));
+            selectNames(jList2, m.get("PorosityVars"));
+            selectNames(jList4, m.get("RocktypeVars"));
+            String in = m.get("InputFile");
+            if (in != null && !in.isEmpty()) {
+                File f = new File(in);
+                if (f.getParentFile() != null && f.getParentFile().isDirectory()) {
+                    FilePathString = f.getParentFile().getPath();
+                    inputFileFullPath = in;
+                }
+            }
+            try {
+                int tab = Integer.parseInt(m.get("Tab"));
+                if (tab >= 0 && tab < jTabbedPane1.getTabCount()) {
+                    jTabbedPane1.setSelectedIndex(tab);
+                }
+            } catch (NumberFormatException ex) {
+                // keep the first tab
+            }
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("MultiSimulations.restoreSettings: " + ex);
+        }
     }
 
     /**
@@ -438,6 +551,9 @@ DefaultListModel model_list4;
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         //load an INPUT FILE
         final JFileChooser fc = new JFileChooser(FilePathString);
+        if (inputFileFullPath != null && new File(inputFileFullPath).isFile()) {
+            fc.setSelectedFile(new File(inputFileFullPath));
+        }
         fc.setDialogTitle("Open mesh");
         int returnVal = fc.showOpenDialog(MultiSimulations.this);
 
@@ -448,6 +564,9 @@ DefaultListModel model_list4;
             //iTough2Viewer.dataobj.set_DataFileName(fileName);
             FilePath = file.getAbsolutePath().replace(filename,"");
             INPUT_array_file=read_file(file);
+            inputFileFullPath=file.getAbsolutePath();
+            saveSettings();
+            check_SEED_keyword();//adds the SEED domain if missing (before the mesh positions are searched)
             String all_file="";
             if(jCheckBox1.isSelected())
             {
@@ -459,12 +578,12 @@ DefaultListModel model_list4;
                 jTextPane1.setText(all_file);
             }
             find_MESH_intervals();
-            check_SEED_keyword();
         }
         
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+        saveSettings();
         int[] i1=jList1.getSelectedIndices();
         int[] i2=jList2.getSelectedIndices();
         if(i1.length<=0&&i2.length<=0){
@@ -672,6 +791,7 @@ String exe_file = jTextField2.getText();
 
     }
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+        saveSettings();
         if(jCheckBox3.isSelected()){
            parallel_implementation(); 
         }else{serial_implementation();}
@@ -802,26 +922,71 @@ private void append_notes(String currentFolder, String out) {
             }
         }
     }
+    /**
+     * The domain "SEED " in the ROCKS block makes TOUGH2 apply the block-by-block permeability
+     * modifiers written in the ELEME block. Without it no modification is made, so the Multi
+     * simulation would run the base case in every folder. If it is missing, it is added as the
+     * last domain of the ROCKS block and the user is warned.
+     */
     private void check_SEED_keyword()
     {
-        boolean  not_found=true;
+        int i_rocks=-1;
         for (int i=0;i<INPUT_array_file.size();i++)
         {
             String line=(String)INPUT_array_file.get(i);
             if(line.startsWith("SEED"))
             {
-                not_found=false;
                 return;
             }
+            if(i_rocks<0&&line.startsWith("ROCKS"))
+            {
+                i_rocks=i;
+            }
         }
-        if(not_found)
+        String message;
+        if(i_rocks>=0)
         {
-               JOptionPane.showMessageDialog(this,
-           "keyword SEED not found. Please check",
-            "Warning",
-        JOptionPane.WARNING_MESSAGE
-                );
+            int insert_at=-1;
+            int i=i_rocks+1;
+            while(i<INPUT_array_file.size())
+            {
+                String line=(String)INPUT_array_file.get(i);
+                if(line.trim().isEmpty())
+                {
+                    insert_at=i;//blank record: end of the ROCKS block
+                    break;
+                }
+                int nad=0;
+                if(line.length()>=10)
+                {
+                    try
+                    {
+                        nad=Integer.parseInt(line.substring(5,10).trim());
+                    }catch(NumberFormatException ex)
+                    {
+                        nad=0;
+                    }
+                }
+                i=i+1+Math.max(nad,0);
+            }
+            if(insert_at>=0)
+            {
+                INPUT_array_file.add(insert_at,"SEED ");
+                message="The keyword SEED was not found in the input file.\n"
+                        + "The domain \"SEED \" has been added at the end of the ROCKS block (line "+(insert_at+1)+"),\n"
+                        + "so that TOUGH2 applies the permeability modifiers of each block.";
+                Tough2Viewer.toLogFile("MultiSimulations: domain SEED added to the input file at line "+(insert_at+1));
+            }else
+            {
+                message="The keyword SEED was not found in the input file and the end of the ROCKS block\n"
+                        + "could not be located. Please add the line \"SEED \" at the end of the ROCKS block.";
+            }
+        }else
+        {
+            message="The keyword SEED was not found in the input file and there is no ROCKS block.\n"
+                    + "Please add the line \"SEED \" at the end of the ROCKS block.";
         }
+        JOptionPane.showMessageDialog(this,message,"Warning",JOptionPane.WARNING_MESSAGE);
     }
     private void find_INCON_intervals(ArrayList mod_inpout)
     {

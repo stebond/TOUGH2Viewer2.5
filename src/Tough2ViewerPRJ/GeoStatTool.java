@@ -1691,6 +1691,7 @@ private void read2DVariabilityModelFromFile() {
         jLabel20 = new javax.swing.JLabel();
         jTextField17 = new javax.swing.JTextField();
         jLabel21 = new javax.swing.JLabel();
+        jButton39 = new javax.swing.JButton();
         jPanel4 = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTableVariogramModel = new javax.swing.JTable();
@@ -2043,6 +2044,13 @@ private void read2DVariabilityModelFromFile() {
 
         jLabel21.setText("nz");
 
+        jButton39.setText("Set As the current grid");
+        jButton39.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton39ActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
@@ -2080,7 +2088,9 @@ private void read2DVariabilityModelFromFile() {
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jButton5, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(jButton6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 204, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(1109, Short.MAX_VALUE))
+                .addGap(45, 45, 45)
+                .addComponent(jButton39)
+                .addContainerGap(897, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -2102,7 +2112,9 @@ private void read2DVariabilityModelFromFile() {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jLabel4)
-                    .addComponent(jTextField3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jTextField3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jButton39)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jTextField4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -4776,6 +4788,7 @@ private void read2DVariabilityModelFromFile() {
         int seed=Integer.parseInt(jTextField37.getText());
         for(int i_sim=0;i_sim<n_realizations;i_sim++)
         {
+            jTextField37.setText(Integer.toString(seed+i_sim));//each realization needs its own seed (it is written in the parameter file below)
             Update_and_WriteParameterDataToFIle();
             try
             {
@@ -4791,7 +4804,6 @@ private void read2DVariabilityModelFromFile() {
                 
                 sim_array3D=sim[i_sim].GetSimValues();
                 if(sim_array3D==null)return;
-                jTextField37.setText(Integer.toString(seed+i_sim));
             }
             catch (Exception e)
             {
@@ -5181,7 +5193,7 @@ private void read2DVariabilityModelFromFile() {
                 {
                     writer.write(" "+header[i_c]);
                 } 
-                writer.write(header[header.length-1]+"\n");
+                writer.write(" "+header[header.length-1]+"\n");
                 for(int i=0;i<id;i++)
                 {
                     for(int i_c=0;i_c<converted.size()+2;i_c++)
@@ -5253,6 +5265,79 @@ private void read2DVariabilityModelFromFile() {
 //        createImageBackGround();
 //        update_chart_map(jPanel11);
     }//GEN-LAST:event_jButton19ActionPerformed
+
+    /** Sorted distinct values of v (values closer than tol are the same value). */
+    private double[] distinctSorted(double[] v, double tol) {
+        double[] c = v.clone();
+        java.util.Arrays.sort(c);
+        java.util.ArrayList<Double> out = new java.util.ArrayList<Double>();
+        for (int i = 0; i < c.length; i++) {
+            if (out.isEmpty() || c[i] - out.get(out.size() - 1) > tol) {
+                out.add(c[i]);
+            }
+        }
+        double[] r = new double[out.size()];
+        for (int i = 0; i < r.length; i++) {
+            r[i] = out.get(i);
+        }
+        return r;
+    }
+
+    /** Grid spacing of a sorted set of block centres; returns {spacing, max deviation of the spacings}. */
+    private double[] spacingOf(double[] u, double single_block_width) {
+        if (u.length < 2) {
+            return new double[]{single_block_width, 0.0};
+        }
+        double sp = (u[u.length - 1] - u[0]) / (u.length - 1);
+        double dev = 0.0;
+        for (int i = 1; i < u.length; i++) {
+            dev = Math.max(dev, Math.abs((u[i] - u[i - 1]) - sp));
+        }
+        return new double[]{sp, dev};
+    }
+
+    /** Sets the grid fields (first cell centre, cell size, number of cells) to the grid of the loaded TOUGH model. */
+    private void jButton39ActionPerformed(java.awt.event.ActionEvent evt) {
+        if (!Tough2Viewer.dataobj.get_dataLoaded() || Tough2Viewer.dataobj.get_nxyz() < 1) {
+            JOptionPane.showMessageDialog(this, "No model is loaded. Please read the TOUGH2 mesh or input file first.");
+            return;
+        }
+        int n = Tough2Viewer.dataobj.get_nxyz();
+        double[] x = new double[n];
+        double[] y = new double[n];
+        double[] z = new double[n];
+        for (int i = 0; i < n; i++) {
+            x[i] = Tough2Viewer.dataobj.get_Xo(i);
+            y[i] = Tough2Viewer.dataobj.get_Yo(i);
+            z[i] = Tough2Viewer.dataobj.get_Zo(i);
+        }
+        double[] ux = distinctSorted(x, 1.0e-6 * Math.max(1.0, Math.abs(x[0])));
+        double[] uy = distinctSorted(y, 1.0e-6 * Math.max(1.0, Math.abs(y[0])));
+        double[] uz = distinctSorted(z, 1.0e-6 * Math.max(1.0, Math.abs(z[0])));
+        double wx = Tough2Viewer.dataobj.get_DimBlockX_Left(0) + Tough2Viewer.dataobj.get_DimBlockX_Right(0);
+        double wy = Tough2Viewer.dataobj.get_DimBlockY_Front(0) + Tough2Viewer.dataobj.get_DimBlockY_Back(0);
+        double wz = Tough2Viewer.dataobj.get_DimBlockZ_Bottom(0) + Tough2Viewer.dataobj.get_DimBlockZ_Top(0);
+        double[] sx = spacingOf(ux, wx > 0 ? wx : 1.0);
+        double[] sy = spacingOf(uy, wy > 0 ? wy : 1.0);
+        double[] sz = spacingOf(uz, wz > 0 ? wz : 1.0);
+        jTextField1.setText(String.valueOf(ux[0]));
+        jTextField2.setText(String.valueOf(uy[0]));
+        jTextField15.setText(String.valueOf(uz[0]));
+        jTextField3.setText(String.valueOf(sx[0]));
+        jTextField4.setText(String.valueOf(sy[0]));
+        jTextField16.setText(String.valueOf(sz[0]));
+        jTextField5.setText(String.valueOf(ux.length));
+        jTextField6.setText(String.valueOf(uy.length));
+        jTextField17.setText(String.valueOf(uz.length));
+        boolean regular = (long) ux.length * uy.length * uz.length == n
+                && sx[1] <= 1.0e-3 * Math.abs(sx[0]) && sy[1] <= 1.0e-3 * Math.abs(sy[0]) && sz[1] <= 1.0e-3 * Math.abs(sz[0]);
+        if (!regular) {
+            JOptionPane.showMessageDialog(this, "The grid of the model is not a regular grid (" + ux.length + " x " + uy.length + " x " + uz.length
+                    + " = " + ((long) ux.length * uy.length * uz.length) + " positions for " + n + " blocks, or the cell size changes).\n"
+                    + "The values have been set to the bounding regular grid; please check them before using the grid.",
+                    "Set as the current grid", JOptionPane.WARNING_MESSAGE);
+        }
+    }
 
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
       String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
@@ -6393,6 +6478,7 @@ private void read2DVariabilityModelFromFile() {
     private javax.swing.JButton jButton36;
     private javax.swing.JButton jButton37;
     private javax.swing.JButton jButton38;
+    private javax.swing.JButton jButton39;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;

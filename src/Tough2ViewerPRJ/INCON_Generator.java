@@ -2661,6 +2661,21 @@ public class INCON_Generator extends javax.swing.JFrame {
         String header = (String) xyz_csv_file.get(0);
         String[] header_cols = JoeStringUtils1.parseString(header, delimiter);
         int n_cols = header_cols.length;
+        if (n_rows > 0) {
+            // The number of columns is taken from the first data row: the header can have fewer names
+            // (e.g. two names written without a separator).
+            String[] first_row = JoeStringUtils1.parseString((String) xyz_csv_file.get(1), delimiter);
+            if (first_row != null && first_row.length > n_cols) {
+                String[] names = new String[first_row.length];
+                for (int i = 0; i < names.length; i++) {
+                    names[i] = i < header_cols.length ? header_cols[i] : "Column_" + (i + 1);
+                }
+                header_cols = names;
+                n_cols = names.length;
+                JOptionPane.showMessageDialog(this, "The header has fewer names than the data columns (" + first_row.length
+                        + "). The missing names have been generated as Column_N.", "Multiple import", JOptionPane.INFORMATION_MESSAGE);
+            }
+        }
         csv_val_array = new double[n_rows][n_cols];
         for (int i = 1; i < n_rows+1; i++) {
             String linea = (String) xyz_csv_file.get(i);
@@ -3363,6 +3378,21 @@ private void update_jLists()
         String header = (String) xyz_csv_file.get(0);
         String[] header_cols = JoeStringUtils1.parseString(header, delimiter);
         int n_cols = header_cols.length;
+        if (n_rows > 0) {
+            // The number of columns is taken from the first data row: the header can have fewer names
+            // (e.g. two names written without a separator).
+            String[] first_row = JoeStringUtils1.parseString((String) xyz_csv_file.get(1), delimiter);
+            if (first_row != null && first_row.length > n_cols) {
+                String[] names = new String[first_row.length];
+                for (int i = 0; i < names.length; i++) {
+                    names[i] = i < header_cols.length ? header_cols[i] : "Column_" + (i + 1);
+                }
+                header_cols = names;
+                n_cols = names.length;
+                JOptionPane.showMessageDialog(this, "The header has fewer names than the data columns (" + first_row.length
+                        + "). The missing names have been generated as Column_N.", "Multiple import", JOptionPane.INFORMATION_MESSAGE);
+            }
+        }
         csv_val_array = new double[n_rows][n_cols];
         for (int i = 1; i < n_rows+1; i++) {
             String linea = (String) xyz_csv_file.get(i);
@@ -3407,33 +3437,53 @@ private void update_jLists()
         int nxyz = Tough2Viewer.dataobj.get_nxyz();
         double toler_dist=Double.parseDouble(jTextField17.getText());
         int n_var_model=Tough2Viewer.dataobj.get_number_of_variables();
+        // Rows sorted by X, so that only the rows with |x - xo| <= tolerance are tested for each block.
+        final double[][] rows = csv_val_array;
+        Integer[] order = new Integer[n_rows];
+        for (int j = 0; j < n_rows; j++) order[j] = j;
+        java.util.Arrays.sort(order, new java.util.Comparator<Integer>() {
+            public int compare(Integer p, Integer q) { return Double.compare(rows[p][0], rows[q][0]); }
+        });
+        double[] sorted_x = new double[n_rows];
+        for (int j = 0; j < n_rows; j++) sorted_x[j] = rows[order[j]][0];
+        int n_matched = 0;
+        double max_dist = 0.0;
         for (int i_b = 0; i_b < nxyz; i_b++) {
             double xo = Tough2Viewer.dataobj.get_Xo(i_b);
             double yo = Tough2Viewer.dataobj.get_Yo(i_b);
             double zo = Tough2Viewer.dataobj.get_Zo(i_b);
-            for (int j = 0; j < n_rows; j++)
-            {
-                double xp = csv_val_array[j][0];
-                double yp = csv_val_array[j][1];
-                double zp = csv_val_array[j][2];
-                double dx2 = use_x * (xo - xp) * (xo - xp);
-                double dy2 = use_y * (yo - yp) * (yo - yp);
-                double dz2 = use_z * (zo - zp) * (zo - zp);
-                double d = Math.sqrt(dx2 + dy2 + dz2);
-                if(d<toler_dist)
-                {
-                    
-                    for(int icol=0;icol<n_varibles_to_add;icol++){
-                        double val= csv_val_array[j][3+icol];
-                        Tough2Viewer.dataobj.set_dataArray(i_b, 0, n_var_model-n_varibles_to_add+icol,val);
-                    }
-                    break;
-                }
-                
+            int lo = 0, hi = n_rows;
+            while (lo < hi) {
+                int mid = (lo + hi) >>> 1;
+                if (sorted_x[mid] < xo - toler_dist) lo = mid + 1; else hi = mid;
             }
-            
+            int best = -1;
+            double best_d = Double.MAX_VALUE;
+            for (int k = lo; k < n_rows && sorted_x[k] <= xo + toler_dist; k++) {
+                int j = order[k];
+                double dx2 = use_x * (xo - rows[j][0]) * (xo - rows[j][0]);
+                double dy2 = use_y * (yo - rows[j][1]) * (yo - rows[j][1]);
+                double dz2 = use_z * (zo - rows[j][2]) * (zo - rows[j][2]);
+                double d = Math.sqrt(dx2 + dy2 + dz2);
+                if (d < toler_dist && d < best_d) {
+                    best_d = d;
+                    best = j;
+                }
+            }
+            if (best >= 0) {
+                n_matched++;
+                max_dist = Math.max(max_dist, best_d);
+                for (int icol = 0; icol < n_varibles_to_add; icol++) {
+                    Tough2Viewer.dataobj.set_dataArray(i_b, 0, n_var_model - n_varibles_to_add + icol, rows[best][3 + icol]);
+                }
+            }
         }
      Tough2Viewer.dataobj.CreateGlobalStatistics();        
+        if (n_matched < nxyz) {
+            JOptionPane.showMessageDialog(this, "Only " + n_matched + " of " + nxyz + " blocks have a value in the file (" + (nxyz - n_matched)
+                    + " blocks keep the undefined value -1E10).\nCheck that X Y Z of the file are the block centres (also the sign of Z) and increase the tolerance if needed.",
+                    "Multiple import", JOptionPane.WARNING_MESSAGE);
+        }
         
 
     }//GEN-LAST:event_jButton26ActionPerformed
