@@ -2550,6 +2550,17 @@ public void pickUpBlock(int x, int y) {
                 }
             }
 
+            public boolean isPathVectorsVisible() {
+                return Tough2Viewer.dataobj.pathVectorsVisible;
+            }
+
+            public void setPathVectorsVisible(boolean visible) {
+                Tough2Viewer.dataobj.pathVectorsVisible = visible;
+                if (pathNode != null) {
+                    pathNode.applyVisibility();
+                }
+            }
+
             public boolean isPolylineVisible(int index) {
                 return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).isPolyVisible();
             }

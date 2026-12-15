@@ -23,8 +23,23 @@ public class PathLinesDialog extends JDialog {
     private final JTextField maxField = new JTextField(9);
     private final JSpinner width = new JSpinner(new SpinnerNumberModel(1.5, 0.5, 10.0, 0.5));
     private final JLabel info = new JLabel(" ");
+    private final JCheckBox vectors = new JCheckBox("Show vectors (cones along the pathlines)", true);
+    private final JCheckBox coneAuto = new JCheckBox("Automatic size and distance", true);
+    private final JTextField coneLength = new JTextField(9);
+    private final JTextField coneRadius = new JTextField(9);
+    private final JTextField coneSpacing = new JTextField(9);
+    private final JCheckBox coneSame = new JCheckBox("Same colour as the pathline", true);
+    private final JButton coneColor = new JButton("      ");
     private final JLabel legend = new JLabel(" ");
     private boolean updating = false;
+
+    /** Closes the shared window (the model has been closed): the next call of open creates a new one. */
+    public static void closeShared() {
+        if (instance != null) {
+            instance.dispose();
+            instance = null;
+        }
+    }
 
     /** Opens (or brings to front) the shared window. */
     public static void open(Component parent) {
@@ -71,6 +86,19 @@ public class PathLinesDialog extends JDialog {
 
         c.gridwidth = 1; c.gridy = r; c.gridx = 0; p.add(new JLabel("Line width (pixels)"), c);
         c.gridx = 1; c.gridwidth = 2; p.add(width, c); r++;
+
+        c.gridwidth = 3; c.gridx = 0; c.gridy = r++; p.add(new JSeparator(), c);
+        c.gridy = r++; p.add(vectors, c);
+        c.gridy = r++; p.add(coneAuto, c);
+        c.gridwidth = 1; c.gridy = r; c.gridx = 0; p.add(new JLabel("Cone length"), c);
+        c.gridx = 1; c.gridwidth = 2; p.add(coneLength, c); r++;
+        c.gridwidth = 1; c.gridy = r; c.gridx = 0; p.add(new JLabel("Cone radius"), c);
+        c.gridx = 1; c.gridwidth = 2; p.add(coneRadius, c); r++;
+        c.gridwidth = 1; c.gridy = r; c.gridx = 0; p.add(new JLabel("Distance between cones"), c);
+        c.gridx = 1; c.gridwidth = 2; p.add(coneSpacing, c); r++;
+        c.gridwidth = 1; c.gridy = r; c.gridx = 0; p.add(coneSame, c);
+        c.gridx = 1; c.gridwidth = 2; p.add(coneColor, c); r++;
+        c.gridwidth = 3; c.gridx = 0; c.gridy = r++; p.add(new JLabel("Lengths in the units of the model; the cones point where the flow goes"), c);
 
         c.gridwidth = 3; c.gridx = 0; c.gridy = r++; p.add(legend, c);
         c.gridy = r++; p.add(info, c);
@@ -120,11 +148,53 @@ public class PathLinesDialog extends JDialog {
                 if (!updating) { enableRange(); apply(); }
             }
         });
+        vectors.addActionListener(live);
+        coneAuto.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                if (!updating) { showCone(Tough2Viewer.dataobj); enableCone(); apply(); }
+            }
+        });
+        coneSame.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                if (!updating) { enableCone(); apply(); }
+            }
+        });
+        coneColor.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                java.awt.Color col = JColorChooser.showDialog(PathLinesDialog.this, "Colour of the cones", Tough2Viewer.dataobj.pathConeColor);
+                if (col != null) {
+                    Tough2Viewer.dataobj.pathConeColor = col;
+                    coneColor.setBackground(col);
+                    if (!updating) apply();
+                }
+            }
+        });
         width.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent e) { if (!updating) apply(); }
         });
         pack();
         setLocationRelativeTo(owner);
+    }
+
+    private void enableCone() {
+        boolean manual = !coneAuto.isSelected();
+        coneLength.setEnabled(manual);
+        coneRadius.setEnabled(manual);
+        coneSpacing.setEnabled(manual);
+        coneColor.setEnabled(!coneSame.isSelected());
+    }
+
+    /** Shows the sizes of the cones: the automatic ones, or the ones typed by the user. */
+    private void showCone(GlobalVariables gv) {
+        double[] a = PathLines3D.autoCone();
+        boolean auto = coneAuto.isSelected();
+        coneLength.setText(num(auto || gv.pathConeLength <= 0 ? a[0] : gv.pathConeLength));
+        coneRadius.setText(num(auto || gv.pathConeRadius <= 0 ? a[1] : gv.pathConeRadius));
+        coneSpacing.setText(num(auto || gv.pathConeSpacing <= 0 ? a[2] : gv.pathConeSpacing));
+    }
+
+    private static String num(double v) {
+        return Double.toString(Math.round(v * 1e4) / 1e4);
     }
 
     private void enableRange() {
@@ -153,6 +223,12 @@ public class PathLinesDialog extends JDialog {
             width.setValue((double) gv.pathLineWidth);
             autoRange.setSelected(gv.pathRange == null);
             showRange(gv);
+            vectors.setSelected(gv.pathVectorsVisible);
+            coneAuto.setSelected(gv.pathConeAuto);
+            coneSame.setSelected(gv.pathConeSameColor);
+            coneColor.setBackground(gv.pathConeColor);
+            showCone(gv);
+            enableCone();
             int nl = 0, np = 0;
             for (PathLineData f : files) { nl += f.nLines(); np += f.nPoints; }
             info.setText(files.isEmpty() ? "No pathlines loaded (use \"Add files...\")"
@@ -186,6 +262,27 @@ public class PathLinesDialog extends JDialog {
         gv.pathColorKey = (sel == null || SOLID.equals(sel)) ? null : sel.toString();
         gv.pathVisible = visible.isSelected();
         gv.pathLineWidth = ((Number) width.getValue()).floatValue();
+        gv.pathVectorsVisible = vectors.isSelected();
+        gv.pathConeAuto = coneAuto.isSelected();
+        gv.pathConeSameColor = coneSame.isSelected();
+        if (!coneAuto.isSelected()) {
+            try {
+                double l = Double.parseDouble(coneLength.getText().trim().replace(',', '.'));
+                double rr = Double.parseDouble(coneRadius.getText().trim().replace(',', '.'));
+                double sp = Double.parseDouble(coneSpacing.getText().trim().replace(',', '.'));
+                if (l > 0 && rr > 0 && sp > 0) {
+                    gv.pathConeLength = l;
+                    gv.pathConeRadius = rr;
+                    gv.pathConeSpacing = sp;
+                } else {
+                    JOptionPane.showMessageDialog(this, "Length, radius and distance of the cones must be greater than zero.", "Pathlines", JOptionPane.WARNING_MESSAGE);
+                    gv.pathConeAuto = true;
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Length, radius and distance of the cones must be numbers.", "Pathlines", JOptionPane.WARNING_MESSAGE);
+                gv.pathConeAuto = true;
+            }
+        }
         gv.pathRange = null;
         if (gv.pathColorKey != null && !autoRange.isSelected()) {
             try {
@@ -203,6 +300,9 @@ public class PathLinesDialog extends JDialog {
         updating = true;
         try {
             if (gv.pathRange == null) autoRange.setSelected(true);
+            coneAuto.setSelected(gv.pathConeAuto);
+            showCone(gv);
+            enableCone();
             showRange(gv);
             enableRange();
         } finally {

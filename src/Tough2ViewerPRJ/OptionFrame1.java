@@ -58,6 +58,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox19.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 GuiSnapshot.setEnabled(jCheckBox19.isSelected());
+                Tough2Viewer.dataobj.write_tough2viewer_settings();
             }
         });
         jCheckBox20.setSelected(GuiSnapshot.isOnClose());
@@ -65,6 +66,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox20.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 GuiSnapshot.setOnClose(jCheckBox20.isSelected());
+                Tough2Viewer.dataobj.write_tough2viewer_settings();
             }
         });
         jCheckBox24.setSelected(GuiSnapshot.isOnDoubleClick());
@@ -72,6 +74,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox24.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 GuiSnapshot.setOnDoubleClick(jCheckBox24.isSelected());
+                Tough2Viewer.dataobj.write_tough2viewer_settings();
             }
         });
         jCheckBox21.setSelected(GuiSnapshot.isOnChange());
@@ -79,6 +82,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jCheckBox21.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 GuiSnapshot.setOnChange(jCheckBox21.isSelected());
+                Tough2Viewer.dataobj.write_tough2viewer_settings();
             }
         });
         // axes with coordinates (ParaView-like) in the 3D windows; the setting is saved in the .ini file
@@ -1795,6 +1799,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
+        }
     }//GEN-LAST:event_jButton6ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
@@ -1810,6 +1817,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         Tough2Viewer.dataobj.set_hideoutofrange(jCheckBox4.isSelected());
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
+        }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
         }
     }//GEN-LAST:event_jCheckBox4ActionPerformed
 

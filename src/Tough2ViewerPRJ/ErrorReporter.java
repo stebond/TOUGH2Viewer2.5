@@ -58,6 +58,15 @@ public final class ErrorReporter {
         if (root instanceof InterruptedException) {
             return;
         }
+        if (isSwingPaintGlitch(root)) {
+            //a component changed while Swing was painting it (for example "No such child: 0"): the next repaint is correct, there is nothing for the user to do
+            try {
+                Tough2Viewer.toLogFile("Swing painting glitch ignored: " + root);
+            } catch (Throwable ignored) {
+                root.printStackTrace();
+            }
+            return;
+        }
         final String message = describe(root, context);
         try {
             Tough2Viewer.toLogFile(message + "\n" + stackTrace(root));
@@ -88,6 +97,24 @@ public final class ErrorReporter {
                 }
             }
         });
+    }
+
+    /** True for an exception thrown only inside the Swing painting code (no class of the program in the stack). */
+    static boolean isSwingPaintGlitch(Throwable e) {
+        if (!(e instanceof RuntimeException)) {
+            return false;
+        }
+        boolean painting = false;
+        for (StackTraceElement el : e.getStackTrace()) {
+            String c = el.getClassName();
+            if (c.startsWith("Tough2ViewerPRJ")) {
+                return false;
+            }
+            if (c.equals("javax.swing.RepaintManager") || (c.equals("javax.swing.JComponent") && el.getMethodName().startsWith("paint"))) {
+                painting = true;
+            }
+        }
+        return painting;
     }
 
     private static Throwable unwrap(Throwable e) {

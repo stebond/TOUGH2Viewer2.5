@@ -69,6 +69,8 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         jBtnMesh = new javax.swing.JButton();
         jCheckBox1 = new javax.swing.JCheckBox();
         jBtnTecFile = new javax.swing.JButton();
+        jButton8 = new javax.swing.JButton();
+        jLabel2 = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
         jButtonConvert2MESH = new javax.swing.JButton();
         jButton4 = new javax.swing.JButton();
@@ -165,32 +167,46 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             }
         });
 
+        jButton8.setText("T4...");
+        jButton8.setToolTipText("Open a TOUGH4 input file: ELEME, CONNE and the data come from it, the geometry of the cells from tough2viewer.dat");
+        jButton8.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton8ActionPerformed(evt);
+            }
+        });
+
+        jLabel2.setText("T4 input file");
+
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+            .addGroup(jPanel1Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, 136, Short.MAX_VALUE)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jLabel3)
-                            .addComponent(jLabel4))
+                            .addComponent(jLabel4)
+                            .addComponent(jLabel2))
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jBtnTecFile, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButtonIncon, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButtonTough2file, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButtonLoadVoroPlusPlus, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jBtnMesh, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addGap(18, 18, 18)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(Preview, javax.swing.GroupLayout.PREFERRED_SIZE, 123, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton2)
-                    .addComponent(jCheckBox1))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(jButton8, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jBtnTecFile, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jButtonIncon, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jButtonLoadVoroPlusPlus, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jBtnMesh, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(Preview, javax.swing.GroupLayout.PREFERRED_SIZE, 123, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jButton2)
+                            .addComponent(jCheckBox1)))
+                    .addComponent(jButtonTough2file, javax.swing.GroupLayout.PREFERRED_SIZE, 138, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap())
         );
 
@@ -202,21 +218,29 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(jButton1)
                 .addGap(4, 4, 4)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButtonLoadVoroPlusPlus)
-                    .addComponent(Preview)
-                    .addComponent(jLabel1))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jBtnMesh)
-                    .addComponent(jLabel3)
-                    .addComponent(jCheckBox1))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel4)
-                    .addComponent(jButton2)
-                    .addComponent(jButtonTough2file))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButtonLoadVoroPlusPlus)
+                            .addComponent(Preview)
+                            .addComponent(jLabel1))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                    .addComponent(jCheckBox1)
+                                    .addComponent(jButton8)
+                                    .addComponent(jLabel2))
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(jButton2)
+                                .addGap(1, 1, 1))
+                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                .addComponent(jBtnMesh)
+                                .addComponent(jLabel3)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButtonTough2file))
+                    .addComponent(jLabel4))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 34, Short.MAX_VALUE)
                 .addComponent(jBtnTecFile)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButtonIncon)
@@ -433,6 +457,61 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         JOptionPane.showMessageDialog(null, message);
 
     }//GEN-LAST:event_jButtonConvert2MESHActionPerformed
+
+    private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
+        //TOUGH4 input file: ELEME, CONNE and data from the file (as for the structured grid), the geometry of the cells from tough2viewer.dat
+        final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
+        fc.setDialogTitle("Open TOUGH4 input file");
+        if (fc.showOpenDialog(InputBoxVoroPlusPlus.this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = LastFolders.selected(LastFolders.VORONOI, fc);
+        FilePathString = file.getAbsoluteFile().getParent();
+        //1) the geometry of the cells: tough2viewer.dat in the folder of the input file, or chosen by the user
+        File dat = new File(file.getAbsoluteFile().getParentFile(), "tough2viewer.dat");
+        if (!dat.isFile()) {
+            JOptionPane.showMessageDialog(this, "tough2viewer.dat was not found in the folder of the input file.\nChoose the file with the geometry of the cells.", "Voronoi grid", JOptionPane.INFORMATION_MESSAGE);
+            final JFileChooser fd = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
+            fd.setDialogTitle("Open tough2viewer.dat");
+            if (fd.showOpenDialog(InputBoxVoroPlusPlus.this) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+            dat = LastFolders.selected(LastFolders.VORONOI, fd);
+        }
+        Tough2Viewer.dataobj.tough2viewer_dat_file_name = dat.getName();
+        Tough2Viewer.dataobj.tough2viewerdatfile = new ArrayList();
+        if (!Tough2Viewer.dataobj.read_tough2viewer_file(dat)) {
+            JOptionPane.showMessageDialog(this, "Error while reading " + dat.getName() + ". Operation aborted");
+            Preview.setEnabled(false);
+            return;
+        }
+        tough2viewer_dat_file_name = dat.getAbsolutePath();
+        Preview.setEnabled(true);
+        jButton3.setEnabled(true);
+        jButton4.setEnabled(true);
+        Tough2Viewer.dataobj.ID_grid_type = 2;
+        //2) ELEME and CONNE from the input file (it also becomes the current input file of the TOUGH4 editor)
+        ArrayList MESH_file = T4MeshLoader.load(this, file);
+        if (MESH_file == null) {
+            return;
+        }
+        String FilePath = file.getAbsolutePath();
+        Tough2Viewer.dataobj.set_WorkingPath(FilePath);
+        Tough2Viewer.dataobj.set_InFileName(FilePath);
+        int format_type = 0;
+        if (jCheckBox1.isSelected()) {
+            format_type = 1;
+        }
+        if (Tough2Viewer.dataobj.read_MESH_file_T4(MESH_file, 2, format_type)) {//2:VORO++ mesh
+            jBtnMesh.setEnabled(false);
+            jButtonTough2file.setEnabled(true);//read the simulation results
+            jButton2.setEnabled(true);//model with the variables of the input file (as the structured grid)
+            jButton4.setEnabled(true);
+            jBtnTecFile.setEnabled(true);
+            Tough2Viewer.dataobj.ID_grid_type = 2;
+            MESH_file_name = FilePath;
+        }
+    }//GEN-LAST:event_jButton8ActionPerformed
 
     private void jBtnMeshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnMeshActionPerformed
         final JFileChooser fc = LastFolders.chooser(LastFolders.VORONOI, FilePathString);
@@ -1819,6 +1898,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
     private javax.swing.JButton jButton7;
+    private javax.swing.JButton jButton8;
     private javax.swing.JButton jButtonConvert2MESH;
     private javax.swing.JButton jButtonExport2VTU;
     private javax.swing.JButton jButtonIncon;
@@ -1826,6 +1906,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     private javax.swing.JButton jButtonTough2file;
     private javax.swing.JCheckBox jCheckBox1;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JPanel jPanel1;

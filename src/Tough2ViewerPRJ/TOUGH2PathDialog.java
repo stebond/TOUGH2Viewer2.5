@@ -94,14 +94,38 @@ public final class TOUGH2PathDialog extends JDialog {
     private final JButton btWrite = new JButton("Write the input files only");
     private final JButton btCheck = new JButton("Check output file");
     private final JButton btClose = new JButton("Close");
+    //MODFLOW 6 model loaded in the viewer: the window asks for the MODFLOW files instead of the TOUGH2 ones
+    private final boolean modflowMode;
+    private final JComboBox<String> cmbMfType = new JComboBox<String>(new String[]{"2D", "2.5D", "Full Voronoi 3D"});
+    private final JLabel lbMfType = new JLabel(" ");
+    private final JTextField tfGrb = new JTextField(46);
+    private final JTextField tfCbc = new JTextField(46);
+    private final JTextField tfV3d = new JTextField(46);
+    private final JTextField tfPorosity = new JTextField("0.3", 9);
+    private final JTextField tfEndPk = new JTextField("WEL,DRN,CHD,GHB,RIV", 20);
+    private final JTextField tfTopPk = new JTextField("RCH,EVT", 14);
+    private final JTextField tfPlaneZ = new JTextField(9);
+    private final JTextField tfWel = new JTextField(46);
+    private final JLabel lbAround2d = new JLabel();
+    private final JLabel lbAround3d = new JLabel();
+    private JPanel around2dPanel;
+    private JPanel around3dPanel;
+    private final JCheckBox cbLastStep = new JCheckBox("Use only the last time step of the flows (default: all the time steps)", false);
+    private final List<Component> grpT2 = new ArrayList<Component>();//only for TOUGH2 models
+    private final List<Component> grpMesh = new ArrayList<Component>();//MESH + tough2viewer.dat: TOUGH2, MODFLOW 2D and 2.5D
+    private final List<Component> grpMf = new ArrayList<Component>();//only for MODFLOW models
+    private final List<Component> grpV3d = new ArrayList<Component>();//MODFLOW full 3D
+    private final List<Component> grpMf2d = new ArrayList<Component>();//MODFLOW 2D
     private volatile Process process;
     private T2OutScan scanResult;
 
     private TOUGH2PathDialog(Window owner) {
         super(owner, "Pathline computation (TOUGH2Path)", ModalityType.MODELESS);
+        modflowMode = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.modflow_model;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         buildGui();
         fillDefaults();
+        applyMode();
         pack();
         setMinimumSize(new Dimension(780, 680));
         setLocationRelativeTo(owner);
@@ -126,14 +150,24 @@ public final class TOUGH2PathDialog extends JDialog {
         in.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
         int r = 0;
         addRow(in, r++, "Model folder", tfFolder, browseFolder(tfFolder, "Folder of the model (the results are made in a sub-folder)"));
-        addRow(in, r++, "MESH file", tfMesh, browseFile(tfMesh, "MESH file of the simulation"));
-        addRow(in, r++, "tough2viewer.dat", tfDat, browseFile(tfDat, "tough2viewer.dat (geometry of the blocks)"));
+        addRow(in, r++, "MODFLOW grid", cmbMfType, lbMfType, grpMf);
+        addRow(in, r++, "Grid file (.grb)", tfGrb, browseFile(tfGrb, "MODFLOW 6 binary grid file (.grb)"), grpMf);
+        addRow(in, r++, "Flows file (.cbc)", tfCbc, browseFile(tfCbc, "MODFLOW 6 cell-by-cell budget file (.cbc, with FLOW-JA-FACE)"), grpMf);
+        addRow(in, r++, "Cell geometry (.v3d)", tfV3d, browseFile(tfV3d, "Geometry of the polyhedra (.v3d) written by VORO2MESH"), grpV3d);
+        addRow(in, r++, "MESH file", tfMesh, browseFile(tfMesh, "MESH file of the simulation"), grpT2);//not needed by MODFLOW 6
+        addRow(in, r++, "tough2viewer.dat", tfDat, browseFile(tfDat, "tough2viewer.dat (geometry of the blocks)"), grpMesh);
         JPanel outButtons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
         outButtons.add(browseFile(tfOut, "TOUGH2 output file (with the velocities between the blocks)"));
         outButtons.add(btCheck);
-        addRow(in, r++, "TOUGH2 output file", tfOut, outButtons);
-        addRow(in, r++, "Velocity to use", cmbVel, lbOut);
-        addRow(in, r++, "GENER file (optional)", tfGener, browseFile(tfGener, "GENER file of the simulation"));
+        addRow(in, r++, "TOUGH2 output file", tfOut, outButtons, grpT2);
+        addRow(in, r++, "Velocity to use", cmbVel, lbOut, grpT2);
+        addRow(in, r++, "GENER file (optional)", tfGener, browseFile(tfGener, "GENER file of the simulation"), grpT2);
+        addRow(in, r++, "Porosity", tfPorosity, new JLabel("modflow_porosity: seepage velocity = Darcy flux / porosity"), grpMf);
+        addRow(in, r++, "Packages ending the paths", tfEndPk, new JLabel("modflow_ending_packages: cells with net extraction end the paths, cells with net inflow are the injection cells of the Add menu"), grpMf);
+        addRow(in, r++, "Packages on the upward faces", tfTopPk, new JLabel("modflow_top_packages"), grpMf);
+        addRow(in, r++, "", cbLastStep, null, grpMf);
+        addRow(in, r++, "Injection file (.wel)", tfWel, browseFile(tfWel, "MODFLOW 6 well file (.wel): the cells with a positive rate inject"), grpMf);
+        addRow(in, r++, "Height of the plane (z)", tfPlaneZ, new JLabel("2D: z of the seed points written with x y only"), grpMf2d);
         addRow(in, r++, "TOUGH2Path program", tfExe, browseFile(tfExe, "TOUGH2path program"));
 
         JPanel seeds = new JPanel(new BorderLayout(4, 4));
@@ -157,9 +191,13 @@ public final class TOUGH2PathDialog extends JDialog {
         sc.gridy = 0;
         seedsSouth.add(sb, sc);
         sc.gridy = 1;
-        seedsSouth.add(seedsAround(false), sc);
+        JPanel around2d = seedsAround(false);
+        JPanel around3d = seedsAround(true);
+        around2dPanel = around2d;
+        around3dPanel = around3d;
+        seedsSouth.add(around2d, sc);
         sc.gridy = 2;
-        seedsSouth.add(seedsAround(true), sc);
+        seedsSouth.add(around3d, sc);
         seeds.add(seedsSouth, BorderLayout.SOUTH);
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -195,6 +233,11 @@ public final class TOUGH2PathDialog extends JDialog {
             }
         });
         tfEnding.setEnabled(false);
+        cmbMfType.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                applyMode();
+            }
+        });
         tabs.addTab("Input", in);
 
         JPanel pa = new JPanel(new GridBagLayout());
@@ -215,7 +258,7 @@ public final class TOUGH2PathDialog extends JDialog {
         addRow(pa, r++, "", cbDat, null);
         addRow(pa, r++, "", cbCsv, null);
         addRow(pa, r++, "", cbSteps, null);
-        addRow(pa, r++, "", cbNodeVel, null);
+        addRow(pa, r++, "", cbNodeVel, null, grpT2);
         c = new GridBagConstraints();
         c.gridx = 0;
         c.gridy = r;
@@ -265,6 +308,44 @@ public final class TOUGH2PathDialog extends JDialog {
         tfFolder.setToolTipText("The sub-folder yyyy_MM_dd_HH_mm_ss_Tough2Path is created here: it keeps the input files, the parameters and the results of the run.");
         tfDx.setToolTipText("Minimum integration step; with the adapted step, each block uses its diameter divided by the step reduction.");
         tfSpacing.setToolTipText("The points of the VTP file are at least this distance apart along the path (the accuracy of the computation is not affected).");
+    }
+
+    /** Adds a row and records its components in a group, to show or hide the whole row. */
+    private static void addRow(JPanel p, int row, String label, Component field, Component extra, List<Component> group) {
+        int n = p.getComponentCount();
+        addRow(p, row, label, field, extra);
+        for (int i = n; i < p.getComponentCount(); i++) {
+            group.add(p.getComponent(i));
+        }
+    }
+
+    /** Shows the rows of the model type: TOUGH2, or MODFLOW 2D / 2.5D / full Voronoi 3D. */
+    private void applyMode() {
+        int t = cmbMfType.getSelectedIndex();
+        boolean mf = modflowMode;
+        setVisibleAll(grpT2, !mf);
+        setVisibleAll(grpMf, mf);
+        setVisibleAll(grpMesh, !mf || t != 2);
+        setVisibleAll(grpV3d, mf && t == 2);
+        setVisibleAll(grpMf2d, mf && t == 0);
+        if (mf) {
+            setTitle("Pathline computation (TOUGH2Path, MODFLOW 6 " + cmbMfType.getSelectedItem() + ")");
+            cmbGener.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[]{
+                "Only the points above", "Points above + centre of each injection cell (WEL, q > 0)", "Points above + each face of the injection cells"}));
+            lbMfType.setText(t == 2 ? "geometry: .grb + .v3d" : "geometry: tough2viewer.dat (VORO2MESH), no MESH needed");
+            cbEnding.setText("Stop the paths at ending points (file with x y z r, one line per seed point)");
+            lbAround2d.setText("WEL rate > 0, circle in plan: points");
+            lbAround3d.setText("WEL rate > 0, sphere: points");
+        }
+        around3dPanel.setVisible(!mf || t != 0);//a 2D model has one layer: no sphere
+        revalidate();
+        repaint();
+    }
+
+    private static void setVisibleAll(List<Component> g, boolean v) {
+        for (Component c : g) {
+            c.setVisible(v);
+        }
     }
 
     private static void addRow(JPanel p, int row, String label, Component field, Component extra) {
@@ -332,12 +413,18 @@ public final class TOUGH2PathDialog extends JDialog {
     private void fillDefaults() {
         String wp = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.get_WorkingPath();
         File folder = wp != null && !wp.isEmpty() ? new File(wp) : LastFolders.last(KIND);
+        if (modflowMode && (folder == null || firstWithExtension(folder, ".grb") == null)) {
+            File mf = LastFolders.last("MODFLOW");
+            if (mf != null && mf.isDirectory()) {
+                folder = mf;
+            }
+        }
         if (folder != null && folder.isDirectory()) {
             tfFolder.setText(folder.getAbsolutePath());
             fillFromFolder(folder);
         }
         //the output file already loaded in the model is the default one (the user can choose another file)
-        File loaded = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.loadedOutputFile;
+        File loaded = Tough2Viewer.dataobj == null || modflowMode ? null : Tough2Viewer.dataobj.loadedOutputFile;
         if (loaded != null && loaded.isFile()) {
             tfOut.setText(loaded.getAbsolutePath());
             //the velocity columns of the file are read when the window is shown, as if the file had been chosen with "..."
@@ -352,7 +439,12 @@ public final class TOUGH2PathDialog extends JDialog {
 
     /** Proposes the files of the model folder. */
     private void fillFromFolder(File dir) {
-        setIfFile(tfMesh, new File(dir, "MESH"));
+        if (modflowMode) {
+            fillFromModflowFolder(dir);
+        }
+        if (!modflowMode) {
+            setIfFile(tfMesh, new File(dir, "MESH"));
+        }
         setIfFile(tfDat, new File(dir, "tough2viewer.dat"));
         setIfFile(tfGener, new File(dir, "GENER"));
         File[] outs = {new File(dir, "T2.out"), new File(dir, "t2.out"), new File(dir, "OUTPUT"), new File(dir, "output.out")};
@@ -366,6 +458,66 @@ public final class TOUGH2PathDialog extends JDialog {
         File seeds = new File(dir, "seed_points.dat");
         if (seeds.isFile() && taSeeds.getText().trim().isEmpty()) {
             readSeeds(seeds);
+        }
+    }
+
+    private static File firstWithExtension(File dir, final String ext) {
+        File[] l = dir.listFiles(new java.io.FilenameFilter() {
+            public boolean accept(File d, String n) {
+                return n.toLowerCase().endsWith(ext);
+            }
+        });
+        if (l == null || l.length == 0) {
+            return null;
+        }
+        java.util.Arrays.sort(l);
+        return l[0];
+    }
+
+    /** Proposes the MODFLOW files of the folder and the type of grid (full 3D if there is a .v3d file, 2D if there is one layer). */
+    private void fillFromModflowFolder(File dir) {
+        File grb = firstWithExtension(dir, ".grb");
+        File cbc = firstWithExtension(dir, ".cbc");
+        File v3d = firstWithExtension(dir, ".v3d");
+        if (grb != null) {
+            tfGrb.setText(grb.getAbsolutePath());
+        }
+        if (cbc != null) {
+            tfCbc.setText(cbc.getAbsolutePath());
+        }
+        if (v3d != null) {
+            tfV3d.setText(v3d.getAbsolutePath());
+        }
+        int type = 1;
+        if (v3d != null) {
+            type = 2;
+        } else {
+            double[] top = Tough2Viewer.dataobj.modflow_grid.top;
+            double[] bot = Tough2Viewer.dataobj.modflow_grid.bottom;
+            if (top != null && bot != null && top.length > 0 && top.length == bot.length) {
+                java.util.Set<String> layers = new java.util.HashSet<String>();
+                for (int i = 0; i < top.length; i++) {
+                    layers.add(top[i] + "|" + bot[i]);
+                }
+                type = layers.size() == 1 ? 0 : 1;
+            }
+        }
+        cmbMfType.setSelectedIndex(type);
+        for (java.util.Map.Entry<ModflowFiles.Type, List<File>> e : ModflowFiles.scan(dir).entrySet()) {
+            if (e.getKey().key.equals("wel") && !e.getValue().isEmpty() && tfWel.getText().trim().isEmpty()) {
+                tfWel.setText(e.getValue().get(0).getAbsolutePath());
+            }
+        }
+        File sp = new File(dir, "seed_points.dat");
+        if (tfPlaneZ.getText().trim().isEmpty() && sp.isFile()) {
+            try {
+                String[] first = new String(Files.readAllBytes(sp.toPath()), StandardCharsets.UTF_8).trim().split("\\s+");
+                if (first.length >= 3) {
+                    tfPlaneZ.setText(first[2]);
+                }
+            } catch (IOException ex) {
+                //the height is typed by the user
+            }
         }
     }
 
@@ -414,7 +566,9 @@ public final class TOUGH2PathDialog extends JDialog {
                 addSeedsAround(sphere);
             }
         });
-        p.add(new JLabel(sphere ? "GENER rate > 0, sphere: points" : "GENER rate > 0, circle in plan: points"));
+        JLabel lb = sphere ? lbAround3d : lbAround2d;
+        lb.setText(sphere ? "GENER rate > 0, sphere: points" : "GENER rate > 0, circle in plan: points");
+        p.add(lb);
         p.add(sphere ? spSphereN : spCircleN);
         p.add(new JLabel("radius ="));
         p.add(auto);
@@ -426,6 +580,9 @@ public final class TOUGH2PathDialog extends JDialog {
     }
 
     private SeedGenerator geometry() throws IOException {
+        if (modflowMode) {
+            return modflowGeometry();
+        }
         File mesh = needFile(tfMesh.getText(), "The MESH file");
         File dat = needFile(tfDat.getText(), "tough2viewer.dat");
         String key = mesh.getAbsolutePath() + "|" + mesh.lastModified() + "|" + dat.getAbsolutePath() + "|" + dat.lastModified();
@@ -439,6 +596,45 @@ public final class TOUGH2PathDialog extends JDialog {
             }
         }
         return geometry;
+    }
+
+    /** MODFLOW: geometry of the cells from tough2viewer.dat (the one of the model folder if the field is empty), without MESH. */
+    private SeedGenerator modflowGeometry() throws IOException {
+        File dat = new File(tfDat.getText().trim());
+        if (tfDat.getText().trim().isEmpty() || !dat.isFile()) {
+            dat = new File(tfFolder.getText().trim(), "tough2viewer.dat");
+        }
+        if (!dat.isFile()) {
+            throw new IllegalArgumentException("The seed points around the cells need tough2viewer.dat of the model (geometry of the cells).");
+        }
+        String key = "MF|" + dat.getAbsolutePath() + "|" + dat.lastModified();
+        if (geometry == null || !key.equals(geometryKey)) {
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+            try {
+                geometry = SeedGenerator.readGeometryOnly(dat);
+                geometryKey = key;
+            } finally {
+                setCursor(java.awt.Cursor.getDefaultCursor());
+            }
+        }
+        return geometry;
+    }
+
+    /** MODFLOW: cells (named by their number from 1) with a positive total rate in the well file. */
+    private java.util.Map<String, Double> modflowInjectors(File wel, int nCells) throws IOException {
+        ModflowBoundary.Data d = ModflowBoundary.parse(wel, ModflowBoundary.spec("wel"), nCells);
+        java.util.Map<String, Double> out = new java.util.LinkedHashMap<String, Double>();
+        if (d.values != null) {
+            for (int i = 0; i < nCells; i++) {
+                if (d.values[0][i] > 0) {
+                    out.put(String.valueOf(i + 1), d.values[0][i]);
+                }
+            }
+        }
+        if (d.skipped > 0 && out.isEmpty()) {
+            throw new IllegalArgumentException(wel.getName() + ": " + d.skipped + " lines skipped (cell number out of range, or a grid that is not DISU).");
+        }
+        return out;
     }
 
     /** Loads the velocities of the connections (output file and velocity column chosen above) to avoid the faces without flow. */
@@ -479,12 +675,12 @@ public final class TOUGH2PathDialog extends JDialog {
     /** Adds to the seed points the circle (2D) or the sphere (3D) around every block with a positive GENER rate. */
     private void addSeedsAround(boolean sphere) {
         try {
-            File gener = needFile(tfGener.getText(), "The GENER file");
+            File gener = needFile(modflowMode ? tfWel.getText() : tfGener.getText(), modflowMode ? "The injection file (.wel)" : "The GENER file");
             SeedGenerator g = geometry();
-            String velInfo = loadVelocities(g);
-            java.util.Map<String, Double> inj = SeedGenerator.injectors(gener);
+            String velInfo = modflowMode ? "" : loadVelocities(g);
+            java.util.Map<String, Double> inj = modflowMode ? modflowInjectors(gener, g.size()) : SeedGenerator.injectors(gener);
             if (inj.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No GENER block with a positive rate in " + gener.getName() + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, (modflowMode ? "No cell with a positive rate in " : "No GENER block with a positive rate in ") + gener.getName() + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             int n = ((Number) (sphere ? spSphereN : spCircleN).getValue()).intValue();
@@ -503,7 +699,7 @@ public final class TOUGH2PathDialog extends JDialog {
             for (String name : inj.keySet()) {
                 int b = g.indexOf(name);
                 if (b < 0) {
-                    report.append("Block ").append(name).append(" of GENER is not in the MESH file.\n");
+                    report.append(modflowMode ? "Cell " : "Block ").append(name).append(modflowMode ? " of the well file is not in tough2viewer.dat.\n" : " of GENER is not in the MESH file.\n");
                     continue;
                 }
                 double radius = auto ? (sphere ? g.maxSide(b) : g.planSide(b)) : fixed;
@@ -622,6 +818,15 @@ public final class TOUGH2PathDialog extends JDialog {
                 continue;
             }
             String[] p = t.split("\\s+");
+            if (modflowMode && cmbMfType.getSelectedIndex() == 0 && p.length == 2) {
+                //2D model: the point is in the plane of the cells
+                try {
+                    out.add(plain(Double.parseDouble(p[0])) + " " + plain(Double.parseDouble(p[1])) + " " + plain(num(tfPlaneZ, "The height of the plane (z)")));
+                } catch (NumberFormatException ex) {
+                    throw new IllegalArgumentException("Seed point not valid: " + l);
+                }
+                continue;
+            }
             if (p.length < 3) {
                 throw new IllegalArgumentException("Seed point with less than 3 coordinates: " + l);
             }
@@ -637,7 +842,29 @@ public final class TOUGH2PathDialog extends JDialog {
     private String parameters(String vtpFile) {
         StringBuilder b = new StringBuilder();
         b.append("! TOUGH2Path parameters written by TOUGH2Viewer on ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append("\n");
-        b.append("Grid_Type=0\n");
+        if (modflowMode) {
+            boolean d3 = cmbMfType.getSelectedIndex() == 2;
+            b.append("Grid_Type=3\n");
+            b.append("modflow_grb_file=").append(new File(tfGrb.getText().trim()).getName()).append("\n");
+            b.append("modflow_cbc_file=").append(new File(tfCbc.getText().trim()).getName()).append("\n");
+            if (d3) {
+                b.append("modflow_geometry_source=0\n");
+                b.append("modflow_v3d_file=").append(new File(tfV3d.getText().trim()).getName()).append("\n");
+            } else {
+                b.append("modflow_geometry_source=1\n");
+            }
+            double por = num(tfPorosity, "The porosity");
+            if (por <= 0) {
+                throw new IllegalArgumentException("The porosity must be greater than 0.");
+            }
+            b.append("modflow_porosity=").append(por).append("\n");
+            b.append("porosity=").append(por).append("\n");
+            b.append("modflow_ending_packages=").append(tfEndPk.getText().trim()).append("\n");
+            b.append("modflow_top_packages=").append(tfTopPk.getText().trim()).append("\n");
+            b.append("modflow_time_steps=").append(cbLastStep.isSelected() ? 1 : 0).append("\n");
+        } else {
+            b.append("Grid_Type=0\n");
+        }
         b.append("title_work=pathlines\n");
         b.append("t2path_vtp_file=").append(vtpFile).append("\n");
         b.append("integration_method=").append(cmbMethod.getSelectedIndex()).append("\n");
@@ -657,7 +884,9 @@ public final class TOUGH2PathDialog extends JDialog {
         b.append("vtp_output_spacing=").append(num(tfSpacing, "The spacing of the VTP points")).append("\n");
         b.append("gener_seeds=").append(cmbGener.getSelectedIndex()).append("\n");
         b.append("use_ending_seed_points=").append(cbEnding.isSelected() ? 1 : 0).append("\n");
-        b.append("number_of_line_to_skip_after_measurement_units=").append(scanResult.linesToSkip).append("\n");
+        if (!modflowMode) {
+            b.append("number_of_line_to_skip_after_measurement_units=").append(scanResult.linesToSkip).append("\n");
+        }
         b.append("int_compute_analytical_path=0\n");
         b.append("print_analytical_dat=0\nprint_analytical_vtp=0\n");
         b.append("print_t2path_vtp=1\n");
@@ -690,7 +919,7 @@ public final class TOUGH2PathDialog extends JDialog {
 
     private void start(final boolean run) {
         final File base;
-        final File mesh, dat, out, gener, ending;
+        final File mesh, dat, out, gener, ending, grb, cbc, v3d;
         final List<String> seeds;
         final String headerDat;
         final String par;
@@ -700,22 +929,30 @@ public final class TOUGH2PathDialog extends JDialog {
                 throw new IllegalArgumentException("Choose the folder of the model.");
             }
             base = new File(tfFolder.getText().trim());
-            mesh = needFile(tfMesh.getText(), "The MESH file");
-            dat = needFile(tfDat.getText(), "tough2viewer.dat");
-            out = needFile(tfOut.getText(), "The TOUGH2 output file");
-            gener = tfGener.getText().trim().isEmpty() ? null : needFile(tfGener.getText(), "The GENER file");
+            boolean d3 = modflowMode && cmbMfType.getSelectedIndex() == 2;
+            grb = modflowMode ? needFile(tfGrb.getText(), "The grid file (.grb)") : null;
+            cbc = modflowMode ? needFile(tfCbc.getText(), "The flows file (.cbc)") : null;
+            v3d = d3 ? needFile(tfV3d.getText(), "The cell geometry file (.v3d)") : null;
+            mesh = modflowMode ? null : needFile(tfMesh.getText(), "The MESH file");
+            dat = d3 ? null : needFile(tfDat.getText(), "tough2viewer.dat");
+            out = modflowMode ? null : needFile(tfOut.getText(), "The TOUGH2 output file");
+            gener = modflowMode || tfGener.getText().trim().isEmpty() ? null : needFile(tfGener.getText(), "The GENER file");
             ending = cbEnding.isSelected() ? needFile(tfEnding.getText(), "The ending points file") : null;
             seeds = seedLines();
             if (seeds.isEmpty() && cmbGener.getSelectedIndex() == 0) {
-                throw new IllegalArgumentException("Give at least one seed point, or add the points of the GENER blocks.");
+                throw new IllegalArgumentException(modflowMode ? "Give at least one seed point, or add the injection cells." : "Give at least one seed point, or add the points of the GENER blocks.");
             }
-            if (cmbGener.getSelectedIndex() > 0 && gener == null) {
+            if (!modflowMode && cmbGener.getSelectedIndex() > 0 && gener == null) {
                 throw new IllegalArgumentException("The seed points of the GENER blocks need the GENER file.");
             }
-            if (!checkOutput(false) || cmbVel.getSelectedIndex() < 0) {
-                return;
+            if (modflowMode) {
+                headerDat = null;
+            } else {
+                if (!checkOutput(false) || cmbVel.getSelectedIndex() < 0) {
+                    return;
+                }
+                headerDat = scanResult.headerDat(cmbVel.getSelectedIndex());
             }
-            headerDat = scanResult.headerDat(cmbVel.getSelectedIndex());
             par = parameters(vtpFile);
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
@@ -739,19 +976,34 @@ public final class TOUGH2PathDialog extends JDialog {
                     }
                     append("Run folder: " + dir.getAbsolutePath() + "\n");
                     append("Copying the input files...\n");
-                    Files.copy(mesh.toPath(), new File(dir, "MESH").toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    Files.copy(dat.toPath(), new File(dir, "tough2viewer.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    Files.copy(out.toPath(), new File(dir, "T2.out").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    if (mesh != null) {
+                        Files.copy(mesh.toPath(), new File(dir, "MESH").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (dat != null) {
+                        Files.copy(dat.toPath(), new File(dir, "tough2viewer.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (out != null) {
+                        Files.copy(out.toPath(), new File(dir, "T2.out").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (grb != null) {
+                        Files.copy(grb.toPath(), new File(dir, grb.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        Files.copy(cbc.toPath(), new File(dir, cbc.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (v3d != null) {
+                        Files.copy(v3d.toPath(), new File(dir, v3d.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
                     if (gener != null) {
                         Files.copy(gener.toPath(), new File(dir, "GENER").toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
                     if (ending != null) {
                         Files.copy(ending.toPath(), new File(dir, "ending_points.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
-                    Files.write(new File(dir, "header.dat").toPath(), headerDat.getBytes(StandardCharsets.UTF_8));
+                    if (headerDat != null) {
+                        Files.write(new File(dir, "header.dat").toPath(), headerDat.getBytes(StandardCharsets.UTF_8));
+                    }
                     Files.write(new File(dir, "seed_points.dat").toPath(), (String.join("\n", seeds) + (seeds.isEmpty() ? "" : "\n")).getBytes(StandardCharsets.UTF_8));
                     Files.write(new File(dir, "TOUGH2Path.par").toPath(), par.getBytes(StandardCharsets.UTF_8));
-                    append("Written: header.dat, seed_points.dat, TOUGH2Path.par\n");
+                    append("Written: " + (headerDat != null ? "header.dat, " : "") + "seed_points.dat, TOUGH2Path.par\n");
                     if (!run) {
                         append("Input files written (TOUGH2Path not run).\n");
                     } else {
@@ -810,6 +1062,30 @@ public final class TOUGH2PathDialog extends JDialog {
     /** Meaning of the exit codes that depend on the input of the simulation (see EXIT_CODES.md of TOUGH2Path). */
     private static String hint(int code) {
         switch (code) {
+            case 100:
+                return "The grid file (.grb) and the flows file (.cbc) must be given.";
+            case 101:
+            case 102:
+            case 114:
+            case 115:
+                return "The grid file (.grb) cannot be used: it must be the one written by MODFLOW 6 for this simulation.";
+            case 103:
+                return "The grid has no vertices: use a 2D or 2.5D model with tough2viewer.dat, or the full 3D model with the .v3d file.";
+            case 104:
+            case 105:
+            case 106:
+            case 107:
+                return "The .v3d file is missing or not valid: write it again with VORO2MESH.";
+            case 108:
+            case 109:
+                return "The geometry (.v3d or tough2viewer.dat) does not have the same number of cells as the grid file: they come from different grids.";
+            case 110:
+            case 111:
+                return "The flows file (.cbc) is missing or has no FLOW-JA-FACE: use SAVE_FLOWS in the GWF model and BUDGET SAVE in the OC package.";
+            case 112:
+                return "The flows file (.cbc) does not match the grid file: they come from different simulations, or there are inactive cells.";
+            case 113:
+                return "The porosity must be greater than 0.";
             case 4:
                 return "The ending points file is missing or its number of points differs from the number of seed points (or switch off the ending points).";
             case 6:

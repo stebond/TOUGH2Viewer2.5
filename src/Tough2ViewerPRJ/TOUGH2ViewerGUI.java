@@ -58,9 +58,25 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItemEditT4.setEnabled(on);
     }
 
+    /** "BOAST Plots" menu item (jMenuItem17): enabled only while a BOAST model is loaded. */
+    private void initBoastPlotsMenu() {
+        jMenuItem17.setEnabled(false);
+        jMenuItem17.setToolTipText("Plots of the run summary (.TAB) and of the wells (.WEL) of the loaded BOAST model");
+        jMenuItem17.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BoastPlotsFrame.openLoaded();
+            }
+        });
+    }
+
+    public void updateBoastPlotsMenu() {
+        jMenuItem17.setEnabled(Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.boastInput != null);
+    }
+
     public TOUGH2ViewerGUI() {
       
         initComponents();
+        initBoastPlotsMenu();
 
         jLabel12.setText("          ");
         jLabel13.setText("          ");
@@ -157,6 +173,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem4 = new javax.swing.JMenuItem();
         jMenuItem6 = new javax.swing.JMenuItem();
         jMenuItem16 = new javax.swing.JMenuItem();
+        jMenuItem17 = new javax.swing.JMenuItem();
         jMenuTool = new javax.swing.JMenu();
         jMenuItemOption = new javax.swing.JMenuItem();
         jMenuItemColorScale = new javax.swing.JMenuItem();
@@ -447,7 +464,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItem11);
 
-        jMenuItem9.setText("Close");
+        jMenuItem9.setText("Close model");
         jMenuItem9.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jMenuItem9ActionPerformed(evt);
@@ -595,6 +612,9 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
             }
         });
         jMenuStatistic.add(jMenuItem16);
+
+        jMenuItem17.setText("BOAST Plots");
+        jMenuStatistic.add(jMenuItem17);
 
         jMenuBar1.add(jMenuStatistic);
 
@@ -913,6 +933,112 @@ public void showInputBoxBOAST() {
         }
         inputMODFLOW6.setVisible(true);
     }
+    /** True if the window belongs to (or is owned by) a T4 input editor: these are not closed with the model. */
+    private static boolean belongsToT4Editor(java.awt.Window w) {
+        for (java.awt.Window x = w; x != null; x = x.getOwner()) {
+            if (x instanceof EditT4Frame) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * "Close model": closes all the windows of the model (3D views, plots, input boxes, tools), deletes all the data in memory and
+     * puts the main window in the state of a freshly started program, so that another model can be loaded. The settings of the
+     * program (options, colour maps, folders) are kept. The T4 input editors are not touched.
+     */
+    public void closeModel() {
+        boolean loaded = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.get_dataLoaded();
+        String msg = loaded ? "Close the model? All the windows of the model are closed and the data in memory are deleted."
+                : "Close all the windows of the model and delete the data in memory?";
+        if (JOptionPane.showConfirmDialog(this, msg, "Close model", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        try {
+            //the settings of the program (options of the session) are saved, to be read again after the reset
+            try {
+                Tough2Viewer.dataobj.write_tough2viewer_settings();
+            } catch (RuntimeException ex) {
+                Tough2Viewer.toLogFile("Close model: settings not saved: " + ex);
+            }
+            //3D views: the universe is released
+            try {
+                if (VoronoiModel3D != null) {
+                    VoronoiModel3D.destroy();
+                }
+            } catch (RuntimeException ex) {
+                Tough2Viewer.toLogFile("Close model: " + ex);
+            }
+            try {
+                if (FluxModel3DWindowArrow != null) {
+                    FluxModel3DWindowArrow.destroy();
+                }
+            } catch (RuntimeException ex) {
+                Tough2Viewer.toLogFile("Close model: " + ex);
+            }
+            PathLinesDialog.closeShared();
+            for (java.awt.Window w : java.awt.Window.getWindows()) {
+                if (w != this && w.isDisplayable() && !belongsToT4Editor(w)) {
+                    w.dispose();
+                }
+            }
+            //references to the windows
+            aboutBox = null;
+            inputBoxRegular = null;
+            inputBoxBOAST = null;
+            inputBoxVoronoi = null;
+            VoronoiModel3D = null;
+            VoronoiModel3D_beta = null;
+            FluxModel3DWindowArrow = null;
+            OptionBoxWindow = null;
+            IsoSurface3D = null;
+            CountourPlot = null;
+            TestCubeFRM = null;
+            importShape = null;
+            myIsoFrame = null;
+            ScaleFramewindow = null;
+            getStatisticWindow = null;
+            flow2d = null;
+            balla = null;
+            voroplusplus = null;
+            voro3D = null;
+            inputWellsBox = null;
+            inputMODFLOW6 = null;
+            INCON_Generator_frm = null;
+            plotVAR = null;
+            plotVAR2 = null;
+            conneeditor = null;
+            timestep_info = null;
+            gener = null;
+            myMonitoringLINEQFile = null;
+            //data in memory: a new object, then the settings of the program as at the start
+            Tough2Viewer.dataobj = new GlobalVariables();
+            Tough2Viewer.dataobj.read_tough2viewer_buildnumber();
+            Tough2Viewer.dataobj.read_tough2viewer_settings();
+            Tough2Viewer.dataobj.CreteColorArray3f();
+            Tough2Viewer.dataobj.read_color_maps();
+            Tough2Viewer.dataobj.readINIPathFile();
+            //main window as at the start
+            javax.swing.JLabel[] labels = {jLabel12, jLabel13, jLabel14, jLabel15, jLabel16, jLabel17, jLabel18, jLabel21, jLabel22, jLabel24, jLabel26, jLabelInfo};
+            for (javax.swing.JLabel l : labels) {
+                l.setText("          ");
+            }
+            jMenuItemImportSurphaceFile.setEnabled(false);
+            jMenuItem2DFlowVector.setEnabled(true);
+            jMenuItem2DCountourPlot.setEnabled(true);
+            jMenuItem3DIsoSurface.setEnabled(true);
+            jMenuItem3DFlowVector.setEnabled(true);
+            updateEditT4Menu();
+            updateBoastPlotsMenu();
+            System.gc();
+            UpdateInfoLabel("model closed");
+        } finally {
+            setCursor(java.awt.Cursor.getDefaultCursor());
+        }
+    }
+
     public void UpdateInfoLabel(String info) {
         info = "Info: " + info;
         jLabelInfo.setText(info);
@@ -1097,7 +1223,7 @@ public void showInputBoxBOAST() {
     }//GEN-LAST:event_jMenuItemExitActionPerformed
 
     private void jMenuItem9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9ActionPerformed
-        VoronoiModel3D = null;
+        closeModel();
     }//GEN-LAST:event_jMenuItem9ActionPerformed
 
     private void jMenuItem11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem11ActionPerformed
@@ -1233,6 +1359,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem14;
     public javax.swing.JMenuItem jMenuItem15;
     public javax.swing.JMenuItem jMenuItem16;
+    public javax.swing.JMenuItem jMenuItem17;
     public javax.swing.JMenuItem jMenuItem2;
     public javax.swing.JMenuItem jMenuItem2DCountourPlot;
     public javax.swing.JMenuItem jMenuItem2DFlowVector;

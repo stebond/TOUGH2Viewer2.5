@@ -42,6 +42,8 @@ final class SeedGenerator {
     /** Connections with a velocity different from zero in at least one printout; null when the velocities were not loaded. */
     private Set<Long> flowing;
     private int connectionsWithoutFlow;
+    /** True when there is no MESH file (MODFLOW): every face between two blocks is a connection. */
+    private boolean allConnected;
     private final double[] domainMin = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
     private final double[] domainMax = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
 
@@ -56,6 +58,25 @@ final class SeedGenerator {
                     + ": they come from different grids.");
         }
         return g;
+    }
+
+    /**
+     * Geometry only (tough2viewer.dat), for the MODFLOW models that have no MESH file: the blocks are named by their number, from 1
+     * (the cell number of MODFLOW), and all the faces between two blocks are connections.
+     */
+    static SeedGenerator readGeometryOnly(File dat) throws IOException {
+        SeedGenerator g = new SeedGenerator();
+        g.readGeometry(dat);
+        g.allConnected = true;
+        for (int i = 0; i < g.cells.size(); i++) {
+            g.names.add(String.valueOf(i + 1));
+        }
+        return g;
+    }
+
+    /** Number of blocks. */
+    int size() {
+        return cells.size();
     }
 
     private void readNames(File mesh) throws IOException {
@@ -451,7 +472,7 @@ final class SeedGenerator {
                     return 0;//face of the outer boundary of the domain
                 }
                 long kk = key(a, other);
-                if (!connected.contains(kk) || (flowing != null && !flowing.contains(kk))) {
+                if ((!allConnected && !connected.contains(kk)) || (flowing != null && !flowing.contains(kk))) {
                     return 0;//no connection or no flow through the face
                 }
             }

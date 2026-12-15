@@ -81,6 +81,10 @@ class SceneTreeSupport {
 
         void setPathLinesVisible(boolean visible);
 
+        boolean isPathVectorsVisible();
+
+        void setPathVectorsVisible(boolean visible);
+
         boolean isPolylineVisible(int index);
 
         void setPolylineVisible(int index, boolean visible);
@@ -88,7 +92,7 @@ class SceneTreeSupport {
 
     private static final int ROOT = 0, BOUND = 1, AXES = 2, BLOCKS = 3,
             SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8,
-            PATH_FOLDER = 9, PATH = 10, ROCK = 11;
+            PATH_FOLDER = 9, PATH = 10, ROCK = 11, PATH_VECTORS = 12;
 
     /** User object of every tree node. */
     private static final class Item {
@@ -191,6 +195,7 @@ class SceneTreeSupport {
                 String pn = host.getPathFileName(i);
                 paths.add(new DefaultMutableTreeNode(new Item(PATH, i, (pn == null || pn.trim().isEmpty()) ? "Pathlines " + (i + 1) : pn)));
             }
+            paths.add(new DefaultMutableTreeNode(new Item(PATH_VECTORS, 0, "Vectors")));
             root.add(paths);
         }
         int n = host.getSurfaceCount();
@@ -269,6 +274,8 @@ class SceneTreeSupport {
                 return host.isPathLinesVisible();
             case PATH:
                 return host.isPathLinesVisible() && host.isPathFileVisible(item.index);
+            case PATH_VECTORS:
+                return host.isPathLinesVisible() && host.isPathVectorsVisible();
             case SURF:
                 return host.isSurfaceVisible(item.index);
             case POLY:
@@ -316,6 +323,12 @@ class SceneTreeSupport {
                         host.setPathFileVisible(i, true);
                     }
                 }
+                break;
+            case PATH_VECTORS:
+                if (visible && !host.isPathLinesVisible()) {
+                    host.setPathLinesVisible(true);
+                }
+                host.setPathVectorsVisible(visible);
                 break;
             case PATH:
                 if (visible && !host.isPathLinesVisible()) {

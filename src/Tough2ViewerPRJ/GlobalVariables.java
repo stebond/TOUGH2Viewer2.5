@@ -158,6 +158,15 @@ public class GlobalVariables {
     public String pathColorKey = null;
     public float pathLineWidth = 1.5f;
     public boolean pathVisible = true;
+    /** Cones along the pathlines that show the direction of the flow. */
+    public boolean pathVectorsVisible = true;
+    /** True: size and distance of the cones are computed from the size of the model (PathLines3D.autoCone). */
+    public boolean pathConeAuto = true;
+    /** Length, base radius and distance between the cones (units of the model), used when pathConeAuto is false. */
+    public double pathConeLength = 0, pathConeRadius = 0, pathConeSpacing = 0;
+    /** True: the cones have the colour of the pathline at their position; false: pathConeColor. */
+    public boolean pathConeSameColor = true;
+    public java.awt.Color pathConeColor = new java.awt.Color(30, 30, 30);
     public double[] pathRange = null;//null = automatic colour range
     public double[][] time_step_info_array;
     public ArrayList modflow_data_head_array = new ArrayList();
@@ -1455,7 +1464,7 @@ double max(double x, double y) {
 
     // ------------------------------------------------------------------ groups of variables
     /** Names of the groups of variables, the items of the "Block Appearance" combo box of the 3D windows (the first is the default group). */
-    public static final String[] VARIABLE_GROUPS = {"Variable", "GENER", "GOFT", "Fixed state"};
+    public static final String[] VARIABLE_GROUPS = {"Variable", "GENER", "GOFT", "Fixed state", "Fixed flow"};
     /** Group of every variable (index of VARIABLE_GROUPS); null if all the variables are in the first group. */
     int[] variableGroup = null;
 
@@ -1752,6 +1761,7 @@ double max(double x, double y) {
 
     void BlockNamesArrayCreate(int n_blocks) {
         BlockNames = new String[n_blocks];
+        blockname_ordered = false;//the sorted copy used by the connection search belongs to the previous grid
     }
 
     void RockTypeArrayCreate(int n_blocks) {
@@ -4728,6 +4738,23 @@ public boolean read_TOUGHREACT_file(File file) {
                         multiSimSettings.put(key_ms, dec.toString());
                     }
                 }
+                if (linea.startsWith("GuiSnapshot_")) {
+                    //developer options (Options, tab Developer): snapshots of the forms
+                    int eq_gs = linea.indexOf('=');
+                    if (eq_gs > 0) {
+                        String k_gs = linea.substring("GuiSnapshot_".length(), eq_gs).trim();
+                        boolean on_gs = linea.substring(eq_gs + 1).trim().equals("1");
+                        if (k_gs.equals("Open")) {
+                            GuiSnapshot.setEnabled(on_gs);
+                        } else if (k_gs.equals("Close")) {
+                            GuiSnapshot.setOnClose(on_gs);
+                        } else if (k_gs.equals("Change")) {
+                            GuiSnapshot.setOnChange(on_gs);
+                        } else if (k_gs.equals("DoubleClick")) {
+                            GuiSnapshot.setOnDoubleClick(on_gs);
+                        }
+                    }
+                }
                 if (linea.startsWith("LastFolder_")) {
                     int eq = linea.indexOf('=');
                     if (eq > "LastFolder_".length()) {
@@ -5822,6 +5849,10 @@ public boolean read_TOUGHREACT_file(File file) {
             ps.println(linea_out);
             linea_out = "FormatDouble=" + Tough2Viewer.dataobj.FormatDouble + "\n";
             ps.println(linea_out);
+            ps.println("GuiSnapshot_Open=" + (GuiSnapshot.isEnabled() ? "1" : "0"));
+            ps.println("GuiSnapshot_Close=" + (GuiSnapshot.isOnClose() ? "1" : "0"));
+            ps.println("GuiSnapshot_Change=" + (GuiSnapshot.isOnChange() ? "1" : "0"));
+            ps.println("GuiSnapshot_DoubleClick=" + (GuiSnapshot.isOnDoubleClick() ? "1" : "0"));
             for (java.util.Map.Entry<String, String> lf : lastFolders.entrySet()) {
                 ps.println("LastFolder_" + lf.getKey() + "=" + lf.getValue());
             }
@@ -7554,6 +7585,8 @@ public boolean read_TOUGHREACT_file(File file) {
     BoastInput boastInput = null;
     /** Last BOAST output file read (null if none). */
     File boastOutputFile = null;
+    /** BOAST input file (.SIM) that is loaded (null if none). */
+    File boastInputFile = null;
 
     /** Value of the static BOAST variable "var" for the block with index i_b (i-major, k fastest). */
     float boastStaticValue(int var, int i_b) {
@@ -7599,7 +7632,15 @@ public boolean read_TOUGHREACT_file(File file) {
             return false;
         }
         boastInput = in;
+        boastInputFile = file;
         boastOutputFile = null;
+        javax.swing.SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                if (Tough2Viewer.tough2viewerGUI != null) {
+                    Tough2Viewer.tough2viewerGUI.updateBoastPlotsMenu();
+                }
+            }
+        });
         String dir = file.getAbsoluteFile().getParent();
         set_WorkingPath(dir == null ? "" : dir + File.separator);
 

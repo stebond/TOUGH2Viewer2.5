@@ -313,7 +313,8 @@
     </Container>
     <Component class="javax.swing.JCheckBox" name="jCheckBoxAutoLoad">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Auto load MODFLOW results"/>
+        <Property name="selected" type="boolean" value="true"/>
+        <Property name="text" type="java.lang.String" value="Ask to load the MODFLOW files of the folder"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="jButtonLoadLast">

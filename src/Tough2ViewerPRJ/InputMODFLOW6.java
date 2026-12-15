@@ -283,7 +283,8 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
                         .addGap(27, 27, 27))))
         );
 
-        jCheckBoxAutoLoad.setText("Auto load MODFLOW results");
+        jCheckBoxAutoLoad.setSelected(true);
+        jCheckBoxAutoLoad.setText("Ask to load the MODFLOW files of the folder");
 
         jButtonLoadLast.setText("Load Last");
         jButtonLoadLast.addActionListener(new java.awt.event.ActionListener() {
@@ -581,6 +582,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
         fc.addChoosableFileFilter(new FileNameExtensionFilter("tough2viewer.dat dat file", "dat"));
         fc.setAcceptAllFileFilterUsed(true);
         int returnVal = fc.showOpenDialog(InputMODFLOW6.this);
+        boolean gridLoaded = false;
         if (returnVal == JFileChooser.APPROVE_OPTION)
         {
             FilePathString = fc.getCurrentDirectory().toString();
@@ -615,6 +617,7 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
                 jButtonDISgrid.setEnabled(false);
                 
                 Tough2Viewer.dataobj.voro2mesh_grid=true;
+                gridLoaded = true;
             }
             else
             {
@@ -624,234 +627,177 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
 
         }
         
-        if(jCheckBoxAutoLoad.isSelected())
+        if(gridLoaded && jCheckBoxAutoLoad.isSelected())
         {
             autoload_modflow_files();
         }
     }//GEN-LAST:event_jButtonT2VdatActionPerformed
+    /** Asks whether to load the MODFLOW files of the folder of the grid (the most probable file of every type is proposed). */
     private void autoload_modflow_files()
     {
-        String message="List of uploaded files:\n";
-        String file_type=".hds";
-        File[] file_hds=list_files(FilePathString,file_type);
-        if(file_hds==null)return;
-        if(file_hds.length==1)
+        if (FilePathString == null || FilePathString.isEmpty())
         {
-                
-            try{
-                read_binary_HDS_DISV_file(file_hds[0]);
-                message=message+file_hds[0].getAbsolutePath()+"\n";
-                HDS_file=file_hds[0];
-                HDS_data_file_name = file_hds[0].getAbsolutePath();
-                Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
-                prepare_model_hds_DISV();
+            return;
+        }
+        java.util.Map<String, File> selected = ModflowFilesDialog.ask(InputMODFLOW6.this, new File(FilePathString));
+        if (selected == null || selected.isEmpty())
+        {
+            return;
+        }
+        load_modflow_files(selected);
+    }
+
+    /** Loads the files chosen, in this order: heads, grid, flows, initial heads, flow properties, boundary conditions. */
+    private void load_modflow_files(java.util.Map<String, File> selected)
+    {
+        StringBuilder message = new StringBuilder("List of loaded files:\n");
+        StringBuilder problems = new StringBuilder();
+        File f = selected.get("hds");
+        if (f != null)
+        {
+            try
+            {
+                if (Tough2Viewer.dataobj.dis_grid)
+                {
+                    read_binary_HDS_DIS_file(f);
+                    HDS_file = f;
+                    prepare_model_hds_DIS();
+                }
+                else
+                {
+                    read_binary_HDS_DISV_file(f);
+                    HDS_file = f;
+                    prepare_model_hds_DISV();
+                }
+                HDS_data_file_name = f.getAbsolutePath();
+                Tough2Viewer.dataobj.set_WorkingPath(f.getParent());
                 Tough2Viewer.dataobj.set_dataLoaded(true);
                 to_modflow_ini_File();
                 jBtn_HDS.setEnabled(false);
-                jButtonGRB.setEnabled(true);
-            }catch (IOException e) {
-                String output = "Unable to read "+file_hds[0];
-                Tough2Viewer.toLogFile(output);
-                JOptionPane.showMessageDialog(null, output);
+                jButtonGRB.setEnabled(!(Tough2Viewer.dataobj.disv_grid || Tough2Viewer.dataobj.dis_grid));
+                jButtonCBC.setEnabled(true);
+                int num_of_timesteps = Tough2Viewer.dataobj.get_TimeSteps();
+                String[] labels = new String[num_of_timesteps + 1];
+                labels[0] = "All";
+                for (int i = 0; i < num_of_timesteps; i++)
+                {
+                    labels[i + 1] = "timestep=" + Integer.toString(i) + ";Time=" + Double.toString(Tough2Viewer.dataobj.get_Times(i));
+                }
+                jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(labels));
+                message.append(f.getName()).append("\n");
+            }
+            catch (IOException e)
+            {
+                problems.append("Unable to read ").append(f.getAbsolutePath()).append("\n");
+                Tough2Viewer.toLogFile("Unable to read " + f);
             }
         }
-        
-        file_type=".grb";
-        File[] file_grb=list_files(FilePathString,file_type);
-        if(file_grb.length==1)
+        f = selected.get("grb");
+        if (f != null)
         {
-                
-            try{
-                read_binary_GRB_file(file_grb[0]);
-                message=message+file_grb[0].getAbsolutePath()+"\n";
-                GRB_data_file_name = file_grb[0].getAbsolutePath();
+            try
+            {
+                read_binary_GRB_file(f);
+                GRB_data_file_name = f.getAbsolutePath();
                 Tough2Viewer.dataobj.mesh_file_is_loaded = true;
                 to_modflow_ini_File();
                 jButtonGRB.setEnabled(false);
                 jButtonCBC.setEnabled(true);
-                
-                
-            }catch (IOException e) {
-                String output = "Unable to read "+file_grb[0];
-                Tough2Viewer.toLogFile(output);
-                JOptionPane.showMessageDialog(null, output);
-            }  
-                
+                message.append(f.getName()).append("\n");
+            }
+            catch (IOException e)
+            {
+                problems.append("Unable to read ").append(f.getAbsolutePath()).append("\n");
+                Tough2Viewer.toLogFile("Unable to read " + f);
+            }
         }
-        
-        file_type=".cbc";
-        File[] file_cbc=list_files(FilePathString,file_type);
-        if(file_cbc.length==1)
+        f = selected.get("cbc");
+        if (f != null)
         {
-                
-            try{
-                read_binary_CBC_file(file_cbc[0]);
-                CBC_data_file_name = file_cbc[0].getAbsolutePath();
-                message=message+file_cbc[0].getAbsolutePath()+"\n";
+            try
+            {
+                read_binary_CBC_file(f);
+                CBC_data_file_name = f.getAbsolutePath();
                 Tough2Viewer.dataobj.Create_Modflow_VectorData3D();
-                Tough2Viewer.dataobj.FluxFound=true;
+                Tough2Viewer.dataobj.FluxFound = true;
                 Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
                 to_modflow_ini_File();
-                
                 jButtonCBC.setEnabled(false);
                 jButtonIC.setEnabled(true);
-                
-                
-            }catch (IOException e) {
-                String output = "Unable to read "+file_grb[0];
-                Tough2Viewer.toLogFile(output);
-                JOptionPane.showMessageDialog(null, output);
-            }  
-        }
-        ////////////////////
-        //      IC
-        ////////////////////
-        file_type=".ic";
-        File[] file_ic=list_files(FilePathString,file_type);
-        if(file_ic.length==1)
-        {
-            String file_extension="ic";    
-            
-            //start to read file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_TABLE_file(file_ic[0], file_extension)) {
-                String error = "Read INCON error...";
-                JOptionPane.showMessageDialog(null, error);
-
-            } 
-            else
+                message.append(f.getName()).append("\n");
+            }
+            catch (IOException e)
             {
-                //String error = "Read INCON success!!...";
-                //JOptionPane.showMessageDialog(null, error);
-                
-                message=message+file_ic[0].getAbsolutePath()+"\n";
-                Tough2Viewer.tough2viewerGUI.inputMODFLOW6.IC_file_name= file_ic[0].getAbsolutePath();
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
+                problems.append("Unable to read ").append(f.getAbsolutePath()).append("\n");
+                Tough2Viewer.toLogFile("Unable to read " + f);
+            }
+        }
+        f = selected.get("ic");
+        if (f != null)
+        {
+            if (Tough2Viewer.dataobj.read_MODFLOW_TABLE_file(f, "ic"))
+            {
+                IC_file_name = f.getAbsolutePath();
                 to_modflow_ini_File();
                 jButtonIC.setEnabled(false);
+                message.append(f.getName()).append("\n");
             }
-        }
-        
-        
-        ///////////////////////////
-        //      CHD
-        ///////////////////////////        
-        file_type=".chd";
-        File[] file_chd=list_files(FilePathString,file_type);
-        if(file_chd.length==1)
-        {
-            String file_extension="chd";    
-            
-            //start to read file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_CHD_file(file_chd[0], file_extension)) {
-                String error = "Read INCON error...";
-                JOptionPane.showMessageDialog(null, error);
-
-            } 
             else
             {
-                //String error = "Read INCON success!!...";
-                //JOptionPane.showMessageDialog(null, error);
-                message=message+file_chd[0].getAbsolutePath()+"\n";
-                Tough2Viewer.tough2viewerGUI.inputMODFLOW6.CHD_file_name= file_chd[0].getAbsolutePath();
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                to_modflow_ini_File();
-                jButtonCHD.setEnabled(false);
+                problems.append("Unable to read ").append(f.getAbsolutePath()).append("\n");
             }
         }
-        
-        ///////////////////////////
-        //      NPF
-        ///////////////////////////        
-        file_type=".npf";
-        File[] file_npf=list_files(FilePathString,file_type);
-        if(file_npf.length==1)
+        f = selected.get("npf");
+        if (f != null)
         {
-            String file_extension="npf";    
-            
-            //start to read NPF file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_NPF_file(file_npf[0], file_extension)) {
-                String error = "Read NPF error...";
-                JOptionPane.showMessageDialog(null, error);
-
-            } else {
-                //String error = "Read NPF success!!...";
-                //JOptionPane.showMessageDialog(null, error);
-                message=message+file_npf[0].getAbsolutePath()+"\n";
-                Tough2Viewer.tough2viewerGUI.inputMODFLOW6.NPF_file_name= file_npf[0].getAbsolutePath();
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
+            if (Tough2Viewer.dataobj.read_MODFLOW_NPF_file(f, "npf"))
+            {
+                NPF_file_name = f.getAbsolutePath();
                 to_modflow_ini_File();
                 jButtonNPF.setEnabled(false);
+                message.append(f.getName()).append("\n");
+            }
+            else
+            {
+                problems.append("Unable to read ").append(f.getAbsolutePath()).append("\n");
             }
         }
-        
-        ///////////////////////////
-        //      WEL
-        ///////////////////////////        
-        file_type=".wel";
-        File[] file_wel=list_files(FilePathString,file_type);
-        if(file_wel.length==1)
+        for (ModflowBoundary.Spec spec : ModflowBoundary.all())
         {
-            String file_extension="wel";    
-            
-            //start to read file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_WEL_file(file_wel[0], file_extension)) {
-                String error = "Read WEL error...";
-                JOptionPane.showMessageDialog(null, error);
-
-            } else {
-                //String error = "Read WEL success!!...";
-                //JOptionPane.showMessageDialog(null, error);
-                message=message+file_wel[0].getAbsolutePath()+"\n";
-                Tough2Viewer.tough2viewerGUI.inputMODFLOW6.WEL_file_name= file_wel[0].getAbsolutePath();
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
+            f = selected.get(spec.ext);
+            if (f == null)
+            {
+                continue;
+            }
+            ModflowBoundary.Result res = ModflowBoundary.load(Tough2Viewer.dataobj, f);
+            if (res.ok)
+            {
+                message.append(f.getName()).append(": ").append(res.message).append("\n");
+                if (spec.ext.equals("chd"))
+                {
+                    CHD_file_name = f.getAbsolutePath();
+                    jButtonCHD.setEnabled(false);
                 }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
+                else if (spec.ext.equals("wel"))
+                {
+                    WEL_file_name = f.getAbsolutePath();
+                    jButtonWEL.setEnabled(false);
                 }
                 to_modflow_ini_File();
-                jButtonWEL.setEnabled(false);
+            }
+            else
+            {
+                problems.append(res.message).append("\n");
             }
         }
-        
-        
-        
-        JOptionPane.showMessageDialog(null, message);
-        
+        ModflowBoundary.refresh();
+        if (problems.length() > 0)
+        {
+            message.append("\nProblems:\n").append(problems);
+        }
+        JOptionPane.showMessageDialog(InputMODFLOW6.this, message.toString());
     }
-    
-    
+
     private File[] list_files(String folder, String exstension)
     {
         File file = new File(folder);
@@ -932,24 +878,14 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
             Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
 
             //start to read file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_CHD_file(file, file_extension)) {
-                String error = "Read CHD error...";
-                JOptionPane.showMessageDialog(null, error);
+            ModflowBoundary.Result res = ModflowBoundary.load(Tough2Viewer.dataobj, file);
+            if (!res.ok) {
+                JOptionPane.showMessageDialog(null, res.message);
 
             } else {
-                String error = "Read CHD success!!...";
-                JOptionPane.showMessageDialog(null, error);
+                JOptionPane.showMessageDialog(null, res.message);
                 Tough2Viewer.tough2viewerGUI.inputMODFLOW6.CHD_file_name= FilePath;
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
+                ModflowBoundary.refresh();
                 jButtonCHD.setEnabled(false);
             }
         }
@@ -974,24 +910,14 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
             Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
 
             //start to read file
-            if (!Tough2Viewer.dataobj.read_MODFLOW_WEL_file(file, file_extension)) {
-                String error = "Read WEL error...";
-                JOptionPane.showMessageDialog(null, error);
+            ModflowBoundary.Result res = ModflowBoundary.load(Tough2Viewer.dataobj, file);
+            if (!res.ok) {
+                JOptionPane.showMessageDialog(null, res.message);
 
             } else {
-                String error = "Read WEL success!!...";
-                JOptionPane.showMessageDialog(null, error);
+                JOptionPane.showMessageDialog(null, res.message);
                 Tough2Viewer.tough2viewerGUI.inputMODFLOW6.WEL_file_name= FilePath;
-                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
-                    String[] var_name = Tough2Viewer.dataobj.getVariableName();
-                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D.chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(var_name));
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
-                if (Tough2Viewer.tough2viewerGUI.INCON_Generator_frm != null) {
-
-                    Tough2Viewer.tough2viewerGUI.INCON_Generator_frm.update_variable_combobox();
-                    // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
-                }
+                ModflowBoundary.refresh();
                 jButtonWEL.setEnabled(false);
             }
         }
@@ -1142,13 +1068,15 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
         if(!CHD_file_name.contains("none"))
         {
             File fc=new File(CHD_file_name);
-            Tough2Viewer.dataobj.read_MODFLOW_CHD_file(fc, "chd");
+            ModflowBoundary.load(Tough2Viewer.dataobj, fc);
+            ModflowBoundary.refresh();
         }
 //    String WEL_file_name="none"; 
         if(!WEL_file_name.contains("none"))
         {
             File fc=new File(WEL_file_name);
-            Tough2Viewer.dataobj.read_MODFLOW_WEL_file(fc, "wel");
+            ModflowBoundary.load(Tough2Viewer.dataobj, fc);
+            ModflowBoundary.refresh();
         }
 
         
@@ -1875,107 +1803,109 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
         int LENTXT=(int)Double.parseDouble(LENTXT_str);
         Tough2Viewer.dataobj.modflow_grid.NTXT=NTXT;
         //Tough2Viewer.dataobj.modflow_grid.Definition0=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition1=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition2=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition3=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition4=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition5=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition6=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition7=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition8=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition9=readString(LENTXT);
-        Tough2Viewer.dataobj.modflow_grid.Definition10=readString(LENTXT);
-        if(NTXT==15){
-            Tough2Viewer.dataobj.modflow_grid.Definition11=readString(LENTXT);
-            Tough2Viewer.dataobj.modflow_grid.Definition12=readString(LENTXT);
-            Tough2Viewer.dataobj.modflow_grid.Definition13=readString(LENTXT);
-            Tough2Viewer.dataobj.modflow_grid.Definition14=readString(LENTXT);
-            Tough2Viewer.dataobj.modflow_grid.Definition15=readString(LENTXT);
+        //the text lines that describe the records: NTXT of them (10 in the old files, 11 with IDOMAIN, 15-17 with vertices)
+        String[] defs = new String[NTXT];
+        for (int r = 0; r < NTXT; r++) {
+            defs[r] = readString(LENTXT);
         }
-        boolean[] end_of_file={false};
-        Tough2Viewer.dataobj.modflow_grid.NODES=readInt(end_of_file);          //Record 1: NODES INTEGER
-        Tough2Viewer.dataobj.modflow_grid.NJA=readInt(end_of_file);            //Record 2: NJA INTEGER
-        Tough2Viewer.dataobj.modflow_grid.XORIGIN=readDouble();//Record 3: XORIGIN DOUBLE
-        Tough2Viewer.dataobj.modflow_grid.YORIGIN=readDouble();//Record 4: YORIGIN DOUBLE
-        Tough2Viewer.dataobj.modflow_grid.ANGROT=readDouble();//Record 5: ANGROT DOUBLE
-//Tough2Viewer.dataobj.modflow_grid.public double[] top;//Record 6: (TOP(J),J=1,NODES) DOUBLE PRECISION ARRAY SIZE(NODES)
-//    public double[] bottom;//Record 7: ((BOT(J),J=1,NODES) DOUBLE PRECISION ARRAY SIZE(NODES)
-//    public int[] IA;//Record 8: (IA(J),J=1,NODES+1) INTEGER ARRAY SIZE(NODES+1)
-//    public double[] JA;//Record 9: (JA(J),J=1,NJA) INTEGER ARRAY SIZE(NJA)
-//    public double[] ICELLTYPE;//Record 10: (ICELLTYPE(J),J=1,NCELLS) INTEGER ARRAY SIZE(NCELLS)
-//    public double[][] VERT;//Record 11: ((VERT(J,K),J=1,2),K=1,NVERT) DOUBLE PRECISION ARRAY SIZE(2,NVERT)
-//    public double[] CELLX;//Record 12: (CELLX(J),J=1,NODES) DOUBLE PRECISION ARRAY SIZE(NODES)
-//    public double[] CELLY;//Record 13: (CELLY(J),J=1,NODES) DOUBLE PRECISION ARRAY SIZE(NODES)
-//    public int[] IAVERT;//Record 14: (IAVERT(J),J=1,NODES+1) INTEGER ARRAY SIZE(NODES+1)
-//    public int[] JAVERT;//Record 15: (JAVERT(J),J=1,NJAVERT) INTEGER ARRAY SIZE(NJAVERT)
-        Tough2Viewer.dataobj.modflow_grid.top=new double[Tough2Viewer.dataobj.modflow_grid.NODES];
-        for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-        {
-            Tough2Viewer.dataobj.modflow_grid.top[i]=readDouble();
+        Tough2Viewer.dataobj.modflow_grid.Definition1 = NTXT > 0 ? defs[0] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition2 = NTXT > 1 ? defs[1] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition3 = NTXT > 2 ? defs[2] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition4 = NTXT > 3 ? defs[3] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition5 = NTXT > 4 ? defs[4] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition6 = NTXT > 5 ? defs[5] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition7 = NTXT > 6 ? defs[6] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition8 = NTXT > 7 ? defs[7] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition9 = NTXT > 8 ? defs[8] : null;
+        Tough2Viewer.dataobj.modflow_grid.Definition10 = NTXT > 9 ? defs[9] : null;
+        if (NTXT == 15) {
+            Tough2Viewer.dataobj.modflow_grid.Definition11 = defs[10];
+            Tough2Viewer.dataobj.modflow_grid.Definition12 = defs[11];
+            Tough2Viewer.dataobj.modflow_grid.Definition13 = defs[12];
+            Tough2Viewer.dataobj.modflow_grid.Definition14 = defs[13];
+            Tough2Viewer.dataobj.modflow_grid.Definition15 = defs[14];
         }
-        
-        Tough2Viewer.dataobj.modflow_grid.bottom=new double[Tough2Viewer.dataobj.modflow_grid.NODES];
-        for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-        {
-            Tough2Viewer.dataobj.modflow_grid.bottom[i]=readDouble();
-        }
-        
-        Tough2Viewer.dataobj.modflow_grid.IA=new int[Tough2Viewer.dataobj.modflow_grid.NODES+1];
-        for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES+1;i++)
-        {
-            
-            Tough2Viewer.dataobj.modflow_grid.IA[i]=readInt(end_of_file);
-        }
-        
-        Tough2Viewer.dataobj.modflow_grid.JA=new int[Tough2Viewer.dataobj.modflow_grid.NJA];
-        for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NJA;i++)
-        {
-            Tough2Viewer.dataobj.modflow_grid.JA[i]=readInt(end_of_file);
-        }
-        //ICELLTYPE
-        Tough2Viewer.dataobj.modflow_grid.ICELLTYPE=new int[Tough2Viewer.dataobj.modflow_grid.NODES];
-        for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-        {
-            Tough2Viewer.dataobj.modflow_grid.ICELLTYPE[i]=readInt(end_of_file);
-        }
-        
-        if(NTXT==15)
-        {
-            //VERT
-            Tough2Viewer.dataobj.modflow_grid.VERT=new double[2][Tough2Viewer.dataobj.modflow_grid.NODES];//Record 11: ((VERT(J,K),J=1,2),K=1,NVERT) DOUBLE PRECISION ARRAY SIZE(2,NVERT)            
-            for(int j=0;j<2;j++)
-            {
-                for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-                {
-                    Tough2Viewer.dataobj.modflow_grid.VERT[j][i]=readDouble();
+        boolean[] end_of_file = {false};
+        long remaining = file.length() - (200L + (long) NTXT * LENTXT);
+        //the records follow the order of the text lines: every one is read by its name, type and size
+        for (int r = 0; r < NTXT; r++) {
+            String[] t = defs[r].trim().split("\\s+");
+            if (t.length < 4) {
+                throw new IOException("The GRB file is not valid: the line " + (r + 1) + " of the record list cannot be read.");
+            }
+            String name = t[0].toUpperCase();
+            boolean isInt = t[1].toUpperCase().startsWith("INT");
+            int ndim = Integer.parseInt(t[3]);
+            long count = 1;
+            if (ndim > 0) {
+                for (int d = 0; d < ndim; d++) {
+                    count *= Long.parseLong(t[4 + d]);
                 }
             }
-            //CELLX
-            Tough2Viewer.dataobj.modflow_grid.CELLX=new double[Tough2Viewer.dataobj.modflow_grid.NODES];
-            for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-            {
-                Tough2Viewer.dataobj.modflow_grid.CELLX[i]=readDouble();
+            long bytes = count * (isInt ? 4L : 8L);
+            if (count < 0 || bytes > remaining) {
+                throw new IOException("The GRB file is not valid or it is not complete: the record " + name + " is larger than the rest of the file.");
             }
-            Tough2Viewer.dataobj.modflow_grid.CELLY=new double[Tough2Viewer.dataobj.modflow_grid.NODES];
-            //CELLY
-            for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES;i++)
-            {
-                Tough2Viewer.dataobj.modflow_grid.CELLY[i]=readDouble();
+            remaining -= bytes;
+            int n = (int) count;
+            if (ndim == 0) {
+                if (isInt) {
+                    int v = readInt(end_of_file);
+                    if (name.equals("NODES")) {
+                        Tough2Viewer.dataobj.modflow_grid.NODES = v;
+                    } else if (name.equals("NJA")) {
+                        Tough2Viewer.dataobj.modflow_grid.NJA = v;
+                    }
+                } else {
+                    double v = readDouble();
+                    if (name.equals("XORIGIN")) {
+                        Tough2Viewer.dataobj.modflow_grid.XORIGIN = v;
+                    } else if (name.equals("YORIGIN")) {
+                        Tough2Viewer.dataobj.modflow_grid.YORIGIN = v;
+                    } else if (name.equals("ANGROT")) {
+                        Tough2Viewer.dataobj.modflow_grid.ANGROT = v;
+                    }
+                }
+            } else if (isInt) {
+                int[] a = new int[n];
+                for (int i = 0; i < n; i++) {
+                    a[i] = readInt(end_of_file);
+                }
+                if (name.equals("IA")) {
+                    Tough2Viewer.dataobj.modflow_grid.IA = a;
+                } else if (name.equals("JA")) {
+                    Tough2Viewer.dataobj.modflow_grid.JA = a;
+                } else if (name.equals("ICELLTYPE")) {
+                    Tough2Viewer.dataobj.modflow_grid.ICELLTYPE = a;
+                } else if (name.equals("IAVERT")) {
+                    Tough2Viewer.dataobj.modflow_grid.IAVERT = a;
+                } else if (name.equals("JAVERT")) {
+                    Tough2Viewer.dataobj.modflow_grid.JAVERT = a;
+                    Tough2Viewer.dataobj.modflow_grid.NJAVERT = n;
+                }//IDOMAIN and any other integer record: read and not used
+            } else {
+                double[] a = new double[n];
+                for (int i = 0; i < n; i++) {
+                    a[i] = readDouble();
+                }
+                if (name.equals("TOP")) {
+                    Tough2Viewer.dataobj.modflow_grid.top = a;
+                } else if (name.equals("BOT")) {
+                    Tough2Viewer.dataobj.modflow_grid.bottom = a;
+                } else if (name.equals("CELLX")) {
+                    Tough2Viewer.dataobj.modflow_grid.CELLX = a;
+                } else if (name.equals("CELLY")) {
+                    Tough2Viewer.dataobj.modflow_grid.CELLY = a;
+                } else if (name.equals("VERTICES")) {
+                    int nv = n / 2;
+                    double[][] v2 = new double[2][nv];
+                    for (int k = 0; k < nv; k++) {
+                        v2[0][k] = a[2 * k];
+                        v2[1][k] = a[2 * k + 1];
+                    }
+                    Tough2Viewer.dataobj.modflow_grid.VERT = v2;
+                }
             }
-            //IAVERT
-            Tough2Viewer.dataobj.modflow_grid.IAVERT=new int[Tough2Viewer.dataobj.modflow_grid.NODES+1];
-            for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NODES+1;i++)
-            {
-                Tough2Viewer.dataobj.modflow_grid.IAVERT[i]=readInt(end_of_file);
-            }
-            //JAVERT
-            String NJAVERT_str=Tough2Viewer.dataobj.modflow_grid.Definition15.substring(23);
-            Tough2Viewer.dataobj.modflow_grid.NJAVERT=(int)Double.parseDouble(NJAVERT_str);
-            for (int i=0;i<Tough2Viewer.dataobj.modflow_grid.NJAVERT+1;i++)
-            {
-                Tough2Viewer.dataobj.modflow_grid.IAVERT[i]=readInt(end_of_file);
-            }
-            
         }
         this.inputStream.close();
 //        int KSPT=readInt();

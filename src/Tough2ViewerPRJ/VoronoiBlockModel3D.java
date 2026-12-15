@@ -1705,6 +1705,28 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
     }
 
+    /**
+     * The items of the combo box of the appearance and the variables of the group shown, after variables were added to the model
+     * (e.g. the boundary conditions of MODFLOW: groups "Fixed state" and "Fixed flow").
+     */
+    void refreshVariableGroups() {
+        if (appMaterialColor == null || chooseVariable == null) {
+            return;
+        }
+        Object old = chooseVariable.getSelectedItem();
+        VariableGroupSupport.refreshAppearance(appMaterialColor, "RockTypes");
+        String[] names = Tough2Viewer.dataobj.getVariableNamesOfGroup(shownGroup);
+        if (names.length == 0) {
+            shownGroup = 0;
+            names = Tough2Viewer.dataobj.getVariableNamesOfGroup(0);
+        }
+        chooseVariable.setModel(new javax.swing.DefaultComboBoxModel(names));
+        int k = old == null ? -1 : java.util.Arrays.asList(names).indexOf(old.toString());
+        if (names.length > 0) {
+            chooseVariable.setSelectedIndex(Math.max(k, 0));
+        }
+    }
+
     JPanel createSelectionPanel() {
 
         JPanel panel = new JPanel();

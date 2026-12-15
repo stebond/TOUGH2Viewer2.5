@@ -82,6 +82,10 @@ public final class Voro2MeshDialog extends JDialog {
     private final JTextField tfSeeds = new JTextField(34);
     private final JCheckBox cbRock = new JCheckBox("The file has the rock type in the 5th column", false);
     private final JCheckBox cbDup = new JCheckBox("Remove duplicate seeds", true);
+    private final JCheckBox cbRandSeeds = new JCheckBox("Random seed points (no file needed)", false);
+    private final JSpinner spRandN = new JSpinner(new SpinnerNumberModel(1000, 1, 100000000, 100));
+    private final JSpinner spRandSeed = new JSpinner(new SpinnerNumberModel(1, 0, 1000000, 1));
+    private final JButton btSeeds = new JButton("...");
     private final JComboBox<String> cmbCvt = new JComboBox<String>(new String[]{
         "None: use the seeds as they are",
         "Classical CVT, Lloyd (CVT=1)",
@@ -312,7 +316,7 @@ public final class Voro2MeshDialog extends JDialog {
 
     private JPanel seedsTab() {
         JPanel p = new JPanel(new GridBagLayout());
-        JButton bs = new JButton("...");
+        JButton bs = btSeeds;
         bs.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 File f = choose("Seed points file (in.dat format: a header line, then id x y z [rock type])", false);
@@ -328,6 +332,19 @@ public final class Voro2MeshDialog extends JDialog {
         c.anchor = GridBagConstraints.WEST;
         c.gridwidth = 2;
         JPanel o = new JPanel(new GridLayout(0, 1));
+        JPanel rp = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        rp.add(cbRandSeeds);
+        rp.add(new JLabel("Number of points"));
+        rp.add(spRandN);
+        rp.add(new JLabel("Random seed"));
+        rp.add(spRandSeed);
+        cbRandSeeds.setToolTipText("The seeds are drawn at random, uniformly, inside the domain limits (and inside the convex volume, if used) and written as in.dat. The seeds file is not needed; the CVT optimisation can still be applied.");
+        cbRandSeeds.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                updateEnabled();
+            }
+        });
+        o.add(rp);
         o.add(cbRock);
         o.add(cbDup);
         cbRock.setToolTipText("read_rocktype=1. Rock types below 100 are free seeds; 101 is fixed (refinement point); 102-107 move only along some axes; 108 is the centre of a local refinement.");
@@ -612,7 +629,12 @@ public final class Voro2MeshDialog extends JDialog {
         tfRefRatio.setEnabled(code == 1);
         tfRefRadius.setEnabled(code == 1);
         boolean cf = tabs.getSelectedIndex() == 1;
-        cbRock.setEnabled(!cf);
+        boolean rnd = cbRandSeeds.isSelected();
+        cbRock.setEnabled(!cf && !rnd);
+        tfSeeds.setEnabled(!rnd);
+        btSeeds.setEnabled(!rnd);
+        spRandN.setEnabled(rnd);
+        spRandSeed.setEnabled(rnd);
     }
 
     // ------------------------------------------------------------------ files
@@ -649,6 +671,10 @@ public final class Voro2MeshDialog extends JDialog {
     }
 
     private void limitsFromSeeds() {
+        if (cbRandSeeds.isSelected() || tfSeeds.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "There is no seeds file: type the limits of the domain.", "Domain", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
         try {
             File f = new File(tfSeeds.getText().trim());
             List<double[]> rows = ConvexHullWalls.readNumbers(f);
@@ -782,6 +808,42 @@ public final class Voro2MeshDialog extends JDialog {
         }
     }
 
+    /** Writes in.dat with n random seeds, uniform inside the box (and inside the planes Ax+By+Cz < D, if given). */
+    private static void writeRandomSeeds(File dir, double[] lim, List<double[]> planes, int n, long seed, boolean rockColumn) throws IOException {
+        java.util.Random rnd = new java.util.Random(seed);
+        PrintWriter w = new PrintWriter(new File(dir, "in.dat"), "US-ASCII");
+        try {
+            w.println(rockColumn ? "id x y z rocktype" : "id x y z");
+            long tries = 0;
+            long maxTries = 1000L * n + 100000L;
+            int made = 0;
+            while (made < n) {
+                if (++tries > maxTries) {
+                    throw new IOException("Only " + made + " random seeds fall inside the convex volume: check the limits of the domain.");
+                }
+                double x = lim[0] + rnd.nextDouble() * (lim[1] - lim[0]);
+                double y = lim[2] + rnd.nextDouble() * (lim[3] - lim[2]);
+                double z = lim[4] + rnd.nextDouble() * (lim[5] - lim[4]);
+                if (planes != null) {
+                    boolean inside = true;
+                    for (double[] pl : planes) {
+                        if (pl[0] * x + pl[1] * y + pl[2] * z >= pl[3]) {
+                            inside = false;
+                            break;
+                        }
+                    }
+                    if (!inside) {
+                        continue;
+                    }
+                }
+                made++;
+                w.println(made + " " + d(x) + " " + d(y) + " " + d(z) + (rockColumn ? " 0" : ""));
+            }
+        } finally {
+            w.close();
+        }
+    }
+
     /** Makes the input files in the folder and returns the list of what was written. */
     private String prepare(File dir) throws IOException {
         boolean conf = tabs.getSelectedIndex() == 1;
@@ -800,12 +862,14 @@ public final class Voro2MeshDialog extends JDialog {
         }
         par.put("verbose", "0");
         //walls
+        List<double[]> hullPlanes = null;
         if (cbHull.isSelected()) {
             File hf = new File(tfHull.getText().trim());
             if (!hf.isFile()) {
                 throw new IOException("The file of the convex volume does not exist: " + tfHull.getText());
             }
             List<double[]> planes = ConvexHullWalls.planes(hf, cmbHull.getSelectedIndex());
+            hullPlanes = planes;
             ConvexHullWalls.write(planes, new File(dir, "wallsList.dat"));
             par.put("add_walls", "1");
             done.append("wallsList.dat (").append(planes.size()).append(" planes)\n");
@@ -814,14 +878,21 @@ public final class Voro2MeshDialog extends JDialog {
         }
         //seeds and method
         if (!conf) {
-            File sf = new File(tfSeeds.getText().trim());
-            if (!sf.isFile()) {
-                throw new IOException("Choose the seed points file.");
+            boolean rnd = cbRandSeeds.isSelected();
+            if (rnd) {
+                int n = ((Number) spRandN.getValue()).intValue();
+                writeRandomSeeds(dir, lim, hullPlanes, n, ((Number) spRandSeed.getValue()).longValue(), cbPly.isSelected());
+                done.append("in.dat (").append(n).append(" random seeds)\n");
+            } else {
+                File sf = new File(tfSeeds.getText().trim());
+                if (!sf.isFile()) {
+                    throw new IOException("Choose the seed points file, or select the random seed points.");
+                }
+                writeSeeds(sf, dir, cbPly.isSelected() && !cbRock.isSelected());
+                done.append("in.dat\n");
             }
-            writeSeeds(sf, dir, cbPly.isSelected() && !cbRock.isSelected());
-            done.append("in.dat\n");
             //VORO2MESH writes the rock types in MESH only with read_rocktype=1 (also needed by the assignment from the surfaces)
-            par.put("read_rocktype", cbRock.isSelected() || cbPly.isSelected() ? "1" : "0");
+            par.put("read_rocktype", (cbRock.isSelected() && !rnd) || cbPly.isSelected() ? "1" : "0");
             par.put("check_4_duplicates", cbDup.isSelected() ? "1" : "0");
             int code = CVT_CODE[cmbCvt.getSelectedIndex()];
             par.put("CVT", String.valueOf(code));

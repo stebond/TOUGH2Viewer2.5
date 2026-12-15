@@ -31,6 +31,18 @@ public class AutoSnap extends javax.swing.JFrame {
         buttonGroup1.add(jRadioButton2);
         buttonGroup2.add(jRadioButton3);
         buttonGroup2.add(jRadioButton4);
+        loadSettings();
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                saveSettings();
+            }
+
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                saveSettings();
+            }
+        });
         String title_parent=parent.getTitle();
         type=mytype;
         if(type==1){
@@ -39,6 +51,50 @@ public class AutoSnap extends javax.swing.JFrame {
             VBM3D=(VoronoiBlockModel3D)parent;
         }
         
+    }
+
+    private static final String KEY_PREFIX = "AutoSnap_";
+
+    /** Restores the options used the last time (saved in the .ini file). */
+    private void loadSettings() {
+        java.util.Map<String, String> m = Tough2Viewer.dataobj.multiSimSettings;
+        String v = m.get(KEY_PREFIX + "SnapsPerTimeStep");
+        if (v != null) {
+            jTextField1.setText(v);
+        }
+        v = m.get(KEY_PREFIX + "TotalAngle");
+        if (v != null) {
+            jTextField2.setText(v);
+        }
+        v = m.get(KEY_PREFIX + "Suffix");
+        if (v != null) {
+            jTextField3.setText(v);
+        }
+        v = m.get(KEY_PREFIX + "AllTimeSteps");
+        if (v != null) {
+            jRadioButton1.setSelected(v.equals("1"));
+            jRadioButton2.setSelected(!v.equals("1"));
+        }
+        v = m.get(KEY_PREFIX + "AllVariables");
+        if (v != null) {
+            jRadioButton4.setSelected(v.equals("1"));
+            jRadioButton3.setSelected(!v.equals("1"));
+        }
+    }
+
+    /** Saves the options in the .ini file, to use them again at the next session. */
+    private void saveSettings() {
+        try {
+            java.util.Map<String, String> m = Tough2Viewer.dataobj.multiSimSettings;
+            m.put(KEY_PREFIX + "SnapsPerTimeStep", jTextField1.getText().trim());
+            m.put(KEY_PREFIX + "TotalAngle", jTextField2.getText().trim());
+            m.put(KEY_PREFIX + "Suffix", jTextField3.getText());
+            m.put(KEY_PREFIX + "AllTimeSteps", jRadioButton1.isSelected() ? "1" : "0");
+            m.put(KEY_PREFIX + "AllVariables", jRadioButton4.isSelected() ? "1" : "0");
+            Tough2Viewer.dataobj.write_tough2viewer_settings();
+        } catch (RuntimeException ex) {
+            Tough2Viewer.toLogFile("AutoSnap.saveSettings: " + ex);
+        }
     }
 
     /**
@@ -313,6 +369,7 @@ public class AutoSnap extends javax.swing.JFrame {
         boolean alltimestep = jRadioButton1.isSelected();
         boolean allvariable = jRadioButton4.isSelected();
         String suffix = jTextField3.getText();
+        saveSettings();
         if(type==1){
             BM3D_B.autosnap2(alltimestep, allvariable, suffix);
         }else{
