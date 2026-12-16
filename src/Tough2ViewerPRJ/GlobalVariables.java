@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
@@ -1582,6 +1583,124 @@ double max(double x, double y) {
                 dataArray[b][t] = row;
             }
         }
+        variables_name_eos = nn;
+        variables_unit_eos = uu;
+        variableGroup = gg;
+        number_of_variables = n1;
+        globalStatistics = new double[n1][4];
+        GlobalScale = new double[n1][2];
+        if (dataLoaded) {
+            CreateGlobalStatistics();
+        }
+        return true;
+    }
+
+    /** For every time of the axis, the index of the last time of src that is not after it (0 if there is none). */
+    private static int[] mapTimeIndex(double[] src, double[] axis) {
+        int[] r = new int[axis.length];
+        for (int a = 0; a < axis.length; a++) {
+            double tol = 1e-6 * Math.max(1.0, Math.abs(axis[a]));
+            int idx = 0;
+            for (int i = 0; i < src.length; i++) {
+                if (src[i] <= axis[a] + tol) {
+                    idx = i;
+                }
+            }
+            r[a] = idx;
+        }
+        return r;
+    }
+
+    private static float[][][] remapTimeAxis(float[][][] arr, int[] map) {
+        if (arr == null) {
+            return null;
+        }
+        float[][][] r = new float[arr.length][map.length][];
+        for (int b = 0; b < arr.length; b++) {
+            for (int t = 0; t < map.length; t++) {
+                r[b][t] = arr[b][Math.min(map[t], arr[b].length - 1)];
+            }
+        }
+        return r;
+    }
+
+    /**
+     * Adds a variable that changes with time (e.g. the concentration or the temperature of a transport model) to a model that
+     * has already been loaded. times: the times of the variable, values[t][block]. If the model has one time only (steady
+     * flow) the times of the new variable become the times of the model and the old variables are repeated; if the new variable has
+     * one time only the times of the model are kept; otherwise the times of the model are the union of the two series and every
+     * variable has, at a time, the value of its last time not after it. Returns false if the variable cannot be added.
+     */
+    boolean appendTimeVariable(String name, String unit, double[] times, double[][] values) {
+        if (times == null || times.length == 0 || values == null || values.length != times.length || dataArray == null
+                || dataArray.length == 0 || dataArray[0].length == 0 || variables_name_eos == null || nxyz <= 0
+                || Times == null || indexOfVariableName(name) >= 0) {
+            return false;
+        }
+        int n0 = variables_name_eos.length;
+        if (dataArray[0][0].length != n0) {
+            return false;
+        }
+        for (double[] v : values) {
+            if (v == null || v.length < nxyz) {
+                return false;
+            }
+        }
+        int T = dataArray[0].length;
+        double[] old = new double[T];
+        for (int i = 0; i < T; i++) {
+            old[i] = Times[i];
+        }
+        double[] axis;
+        if (T == 1) {
+            axis = times.clone();
+        } else if (times.length == 1) {
+            axis = old;
+        } else {
+            double[] all = new double[T + times.length];
+            System.arraycopy(old, 0, all, 0, T);
+            System.arraycopy(times, 0, all, T, times.length);
+            java.util.Arrays.sort(all);
+            double[] tmp = new double[all.length];
+            int c = 0;
+            for (double v : all) {
+                if (c == 0 || v - tmp[c - 1] > 1e-6 * Math.max(1.0, Math.abs(v))) {
+                    tmp[c++] = v;
+                }
+            }
+            axis = java.util.Arrays.copyOf(tmp, c);
+        }
+        int A = axis.length;
+        int[] mapOld = mapTimeIndex(old, axis);
+        int[] mapNew = mapTimeIndex(times, axis);
+        int n1 = n0 + 1;
+        double[][][] nd = new double[nxyz][A][n1];
+        for (int b = 0; b < nxyz; b++) {
+            for (int t = 0; t < A; t++) {
+                System.arraycopy(dataArray[b][mapOld[t]], 0, nd[b][t], 0, n0);
+                nd[b][t][n0] = values[mapNew[t]][b];
+            }
+        }
+        String[] nn = java.util.Arrays.copyOf(variables_name_eos, n1);
+        String[] uu = new String[n1];
+        int[] gg = new int[n1];
+        for (int i = 0; i < n0; i++) {
+            uu[i] = variables_unit_eos != null && i < variables_unit_eos.length ? variables_unit_eos[i] : "-";
+            gg[i] = groupOfVariable(i);
+        }
+        nn[n0] = name;
+        uu[n0] = unit;
+        gg[n0] = 0;
+        float[] nt = new float[A];
+        for (int t = 0; t < A; t++) {
+            nt[t] = (float) axis[t];
+        }
+        // flows and vectors that have been read before follow the new times
+        FluxDataArray = remapTimeAxis(FluxDataArray, mapOld);
+        VectorDataArray = remapTimeAxis(VectorDataArray, mapOld);
+        dataArray = nd;
+        Times = nt;
+        TimeSteps = A;
         variables_name_eos = nn;
         variables_unit_eos = uu;
         variableGroup = gg;
@@ -12050,6 +12169,143 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         }
     }
 
+    /**
+     * Builds modflow_grid.IA and modflow_grid.JA from the DISU input file (IAC and JA arrays)
+     * when the binary grid (.grb) file is not available. The DISU file name is taken from the
+     * DISU6 line of the *.nam files of the model folder, otherwise "grid_gwf.disu" is tried.
+     */
+    boolean readConnectivityFromDisu() {
+        if (WorkingPath == null) {
+            return false;
+        }
+        File dir = new File(WorkingPath);
+        if (dir.isFile()) {
+            dir = dir.getParentFile();
+        }
+        if (dir == null || !dir.isDirectory()) {
+            return false;
+        }
+        File disu = null;
+        File[] nams = dir.listFiles();
+        if (nams != null) {
+            for (File nf : nams) {
+                if (disu != null) {
+                    break;
+                }
+                if (!nf.isFile() || !nf.getName().toLowerCase().endsWith(".nam") || nf.getName().equalsIgnoreCase("mfsim.nam")) {
+                    continue;
+                }
+                try (BufferedReader br = new BufferedReader(new FileReader(nf))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        String[] t = line.trim().split("\\s+");
+                        if (t.length >= 2 && t[0].equalsIgnoreCase("DISU6")) {
+                            File c = new File(dir, t[1]);
+                            if (c.isFile()) {
+                                disu = c;
+                            }
+                            break;
+                        }
+                    }
+                } catch (IOException e) {
+                    // try next file
+                }
+            }
+        }
+        if (disu == null) {
+            File c = new File(dir, "grid_gwf.disu");
+            if (c.isFile()) {
+                disu = c;
+            }
+        }
+        if (disu == null) {
+            return false;
+        }
+        int[] iac = null;
+        int[] ja = null;
+        try (BufferedReader br = new BufferedReader(new FileReader(disu))) {
+            String line;
+            String block = "";
+            String array = "";
+            int nodes = 0;
+            int nja = 0;
+            int filled = 0;
+            int[] target = null;
+            while ((line = br.readLine()) != null) {
+                String tl = line.trim();
+                if (tl.isEmpty() || tl.startsWith("#")) {
+                    continue;
+                }
+                String[] t = tl.split("\\s+");
+                String key = t[0].toUpperCase();
+                if (key.equals("BEGIN")) {
+                    block = t.length > 1 ? t[1].toUpperCase() : "";
+                    array = "";
+                    target = null;
+                    continue;
+                }
+                if (key.equals("END")) {
+                    block = "";
+                    target = null;
+                    continue;
+                }
+                if (block.equals("DIMENSIONS")) {
+                    if (key.equals("NODES")) {
+                        nodes = Integer.parseInt(t[1]);
+                    } else if (key.equals("NJA")) {
+                        nja = Integer.parseInt(t[1]);
+                    }
+                    continue;
+                }
+                if (!block.equals("CONNECTIONDATA")) {
+                    continue;
+                }
+                if (key.equals("IAC") || key.equals("JA") || key.equals("IHC") || key.equals("CL12") || key.equals("HWVA") || key.equals("ANGLDEGX")) {
+                    array = key;
+                    filled = 0;
+                    if (key.equals("IAC") && nodes > 0) {
+                        iac = new int[nodes];
+                        target = iac;
+                    } else if (key.equals("JA") && nja > 0) {
+                        ja = new int[nja];
+                        target = ja;
+                    } else {
+                        target = null;
+                    }
+                    continue;
+                }
+                if (key.equals("INTERNAL")) {
+                    continue;
+                }
+                if (target != null) {
+                    for (String v : t) {
+                        if (filled < target.length) {
+                            target[filled++] = Math.abs(Integer.parseInt(v));
+                        }
+                    }
+                }
+            }
+            if (iac == null || ja == null) {
+                return false;
+            }
+            int[] ia = new int[iac.length + 1];
+            ia[0] = 1;
+            for (int i = 0; i < iac.length; i++) {
+                ia[i + 1] = ia[i] + iac[i];
+            }
+            if (ia[iac.length] - 1 != ja.length) {
+                return false;
+            }
+            modflow_grid.IA = ia;
+            modflow_grid.JA = ja;
+            Tough2Viewer.toLogFile("Cell connectivity rebuilt from " + disu.getName() + " (no .grb file found)");
+            return true;
+        } catch (Exception e) {
+            Tough2Viewer.toLogFile("Unable to read the connectivity from " + disu + ": " + e);
+            return false;
+        }
+    }
+
     void Create_Modflow_VectorData3D() {
 
         if (disv_grid) {
@@ -12075,23 +12331,37 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         } else if (voro2mesh_grid) {
 
         }
+        if (modflow_grid.IA == null || modflow_grid.JA == null) {
+            // No .grb file: rebuild the connectivity (IA, JA) from the DISU input file
+            if (!readConnectivityFromDisu()) {
+                Tough2Viewer.toLogFile("Cell connectivity (IA, JA) not available: neither a .grb file nor a readable DISU file was found in " + WorkingPath);
+                JOptionPane.showMessageDialog(null, "The cell connectivity is not available.\n"
+                        + "Please load the binary grid file (.grb) written by MODFLOW 6 (e.g. grid_gwf.disu.grb),\n"
+                        + "or put the DISU file (e.g. grid_gwf.disu) in the model folder.");
+                return;
+            }
+        }
         //first check
 
         int number_of_modflow_data = modflow_data_flows_array.size();
         int num_of_flow_data = 0;
-        int[] flow_ja_face_index = new int[TimeSteps];
+        java.util.List<Integer> flow_records = new ArrayList<Integer>();
         for (int i = 0; i < number_of_modflow_data; i++) {
             modflow_data_flows tmp_mff = (modflow_data_flows) modflow_data_flows_array.get(i);
             if (tmp_mff.desccription.contains("FLOW-JA-FACE")) {
-                flow_ja_face_index[num_of_flow_data] = i;
+                flow_records.add(i);
                 num_of_flow_data++;
-
             }
         }
-        if (num_of_flow_data == TimeSteps) {
-            //ok
-        } else {
-            //here we have some error
+        if (num_of_flow_data == 0) {
+            Tough2Viewer.toLogFile("No FLOW-JA-FACE record in the budget file");
+            return;
+        }
+        // One flow record for every time step; if the budget has fewer records than the time steps
+        // (e.g. a steady flow model and a transport model with several output times) the last record is used.
+        int[] flow_ja_face_index = new int[TimeSteps];
+        for (int i = 0; i < TimeSteps; i++) {
+            flow_ja_face_index[i] = flow_records.get(Math.min(i, num_of_flow_data - 1));
         }
         number_of_flow_variables = 1;
         VectorDataArray = new float[nxyz][TimeSteps][number_of_flow_variables * 3];

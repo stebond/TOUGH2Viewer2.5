@@ -692,6 +692,50 @@ public class InputMODFLOW6 extends javax.swing.JFrame {
                 Tough2Viewer.toLogFile("Unable to read " + f);
             }
         }
+        f = selected.get("ucn");
+        if (f != null)
+        {
+            // the result of the transport model chosen and the ones of the other transport models (GWT, GWE) of the model
+            java.util.List<File> ucns = new java.util.ArrayList<File>();
+            ucns.add(f);
+            java.util.List<File> found = ModflowFiles.scan(new File(FilePathString)).get(ModflowFiles.TYPES[1]);
+            if (found != null)
+            {
+                for (File o : found)
+                {
+                    if (!o.equals(f) && !o.getParentFile().equals(f.getParentFile()))
+                    {
+                        ucns.add(o);
+                    }
+                }
+            }
+            boolean any = false;
+            for (File u : ucns)
+            {
+                ModflowTransport.Result res = ModflowTransport.load(Tough2Viewer.dataobj, u);
+                if (res.ok)
+                {
+                    any = true;
+                    message.append(u.getName()).append(": ").append(res.message).append("\n");
+                }
+                else
+                {
+                    problems.append(res.message).append("\n");
+                }
+            }
+            if (any)
+            {
+                int num_of_timesteps = Tough2Viewer.dataobj.get_TimeSteps();
+                String[] labels = new String[num_of_timesteps + 1];
+                labels[0] = "All";
+                for (int i = 0; i < num_of_timesteps; i++)
+                {
+                    labels[i + 1] = "timestep=" + Integer.toString(i) + ";Time=" + Double.toString(Tough2Viewer.dataobj.get_Times(i));
+                }
+                jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(labels));
+                Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+            }
+        }
         f = selected.get("grb");
         if (f != null)
         {

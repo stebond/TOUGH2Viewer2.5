@@ -48,6 +48,7 @@ final class ModflowFiles {
     /** The types, in the order in which the files are loaded (the boundary conditions need the results of the model). */
     static final Type[] TYPES = {
         new Type("hds", "Heads (.hds)", "hds", "bhd"),
+        new Type("ucn", "Transport results (.ucn)", "ucn"),
         new Type("grb", "Grid (.grb)", "grb"),
         new Type("cbc", "Flows (.cbc)", "cbc"),
         new Type("ic", "Initial heads (.ic)", "ic"),
@@ -76,6 +77,20 @@ final class ModflowFiles {
             for (File f : all) {
                 if (f.isFile() && t.matches(f.getName())) {
                     l.add(f);
+                }
+            }
+            if (t.key.equals("ucn")) {
+                // the results of the transport models (GWT, GWE) are usually in the sub-folders gwt, gwe...
+                for (File d : all) {
+                    File[] sub = d.isDirectory() ? d.listFiles() : null;
+                    if (sub == null) {
+                        continue;
+                    }
+                    for (File f : sub) {
+                        if (f.isFile() && t.matches(f.getName())) {
+                            l.add(f);
+                        }
+                    }
                 }
             }
             if (!l.isEmpty()) {
