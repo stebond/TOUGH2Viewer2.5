@@ -29,10 +29,71 @@ public class InputBoxBOAST extends javax.swing.JDialog {
 
         initComponents();
         getRootPane().setDefaultButton(closeButton);
-        this.setPreferredSize(new Dimension(570, 350));
         jButtonReadData4.setEnabled(false);
         readINIPathFile();
         createCurvesMenu();
+        ((SplitButton) jButtonLoadLast).setPopupProvider(new java.util.function.Supplier<javax.swing.JPopupMenu>() {
+            public javax.swing.JPopupMenu get() {
+                return HISTORY.menu(new java.util.function.Consumer<ModelHistory.Entry>() {
+                    public void accept(ModelHistory.Entry e) {
+                        load_history_entry(e);
+                    }
+                });
+            }
+        });
+        jButtonLoadLast.setToolTipText("Load the last model again. The arrow shows the last 10 models.");
+        pack();//again: the menu bar was added after the pack() of initComponents
+        setLocationRelativeTo(null);
+    }
+
+    private static final ModelHistory HISTORY = new ModelHistory("boast_history.ini", "mesh");
+
+    /** Files of the model that is loaded now (only the ones that exist), to be saved in the history of the models. */
+    private java.util.Map<String, String> currentFiles() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<String, String>();
+        if (new File(jTextField2.getText().trim()).isFile()) {
+            m.put("mesh", jTextField2.getText().trim());
+        }
+        if (new File(jTextField1.getText().trim()).isFile()) {
+            m.put("output", jTextField1.getText().trim());
+        }
+        m.put("tmgas", jCheckBox2.isSelected() ? "1" : "0");
+        return m;
+    }
+
+    private void jButtonLoadLastActionPerformed(java.awt.event.ActionEvent evt) {
+        java.util.List<ModelHistory.Entry> h = HISTORY.load();
+        if (h.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No model has been loaded yet.");
+            return;
+        }
+        load_history_entry(h.get(0));
+    }
+
+    /** Loads again a model of the history (the BOAST input file and, if it was loaded, the output file), without asking anything. */
+    private void load_history_entry(ModelHistory.Entry e) {
+        if (!e.exists()) {
+            JOptionPane.showMessageDialog(this, "The file " + e.mainFile() + " has not been found.");
+            return;
+        }
+        if (Tough2Viewer.dataobj.get_dataLoaded()) {
+            JOptionPane.showMessageDialog(this, "A model is already loaded.\nClose it first, then load the other one.");
+            return;
+        }
+        jCheckBox2.setSelected("1".equals(e.files.get("tmgas")));
+        File mesh = e.mainFile().getAbsoluteFile();
+        read_mesh(mesh);
+        jButtonReadData4.setEnabled(true);
+        jButton7.setEnabled(true);
+        String out = e.files.get("output");
+        if (out != null) {
+            File of = new File(out);
+            if (of.isFile()) {
+                read_output_file(of);
+            } else {
+                JOptionPane.showMessageDialog(this, "The output file has not been found and is not loaded:\n" + out);
+            }
+        }
     }
 
     /** Menu with the relative permeability / capillary pressure viewer (added outside the generated code). */
@@ -127,24 +188,38 @@ public class InputBoxBOAST extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        closeButton = new javax.swing.JButton();
-        jTextField1 = new javax.swing.JTextField();
-        jTextField2 = new javax.swing.JTextField();
-        FileName1 = new javax.swing.JButton();
-        jProgressBar1 = new javax.swing.JProgressBar();
-        jButton7 = new javax.swing.JButton();
-        jButtonReadData4 = new javax.swing.JButton();
-        jButtonIncon = new javax.swing.JButton();
-        jBtnExport_tough2viewerdatR = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
-        jBtnT2Viewer = new javax.swing.JButton();
-        jCheckBox1 = new javax.swing.JCheckBox();
-        jCheckBox2 = new javax.swing.JCheckBox();
         jLabel1 = new javax.swing.JLabel();
+        jButtonLoadLast = new SplitButton();
+        closeButton = new javax.swing.JButton();
+        jProgressBar1 = new javax.swing.JProgressBar();
+        jPanel1 = new javax.swing.JPanel();
+        FileName1 = new javax.swing.JButton();
+        jTextField2 = new javax.swing.JTextField();
+        jButtonReadData4 = new javax.swing.JButton();
+        jTextField1 = new javax.swing.JTextField();
+        jCheckBox2 = new javax.swing.JCheckBox();
+        jPanel2 = new javax.swing.JPanel();
+        jButton7 = new javax.swing.JButton();
+        jButtonIncon = new javax.swing.JButton();
+        jButton2 = new javax.swing.JButton();
+        jPanel3 = new javax.swing.JPanel();
+        jBtnT2Viewer = new javax.swing.JButton();
+        jBtnExport_tough2viewerdatR = new javax.swing.JButton();
+        jCheckBox1 = new javax.swing.JCheckBox();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Open structured BOAST grid");
         setResizable(false);
+
+        jLabel1.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
+        jLabel1.setText("BOAST READER");
+
+        jButtonLoadLast.setText("Load Last");
+        jButtonLoadLast.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonLoadLastActionPerformed(evt);
+            }
+        });
 
         closeButton.setText("Close");
         closeButton.addActionListener(new java.awt.event.ActionListener() {
@@ -153,9 +228,9 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             }
         });
 
-        jTextField1.setText("FileNameOut");
+        jProgressBar1.setStringPainted(true);
 
-        jTextField2.setText("FileNameMesh");
+        jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("Input files"));
 
         FileName1.setText("Input BOAST File...");
         FileName1.addActionListener(new java.awt.event.ActionListener() {
@@ -164,20 +239,56 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             }
         });
 
-        jProgressBar1.setStringPainted(true);
+        jButtonReadData4.setText("Output BOAST Simulated File...");
+        jButtonReadData4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonReadData4ActionPerformed(evt);
+            }
+        });
+
+        jCheckBox2.setText("TMGAS MESH");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(FileName1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jButtonReadData4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jTextField2)
+                    .addComponent(jTextField1)
+                    .addComponent(jCheckBox2))
+                .addContainerGap())
+        );
+        jPanel1Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {FileName1, jButtonReadData4});
+
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(FileName1)
+                    .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jButtonReadData4)
+                    .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox2)
+                .addContainerGap())
+        );
+
+        jPanel2.setBorder(javax.swing.BorderFactory.createTitledBorder("Model"));
 
         jButton7.setText("CreateEmptyModel");
         jButton7.setEnabled(false);
         jButton7.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton7ActionPerformed(evt);
-            }
-        });
-
-        jButtonReadData4.setText("Output BOAST Simulated File...");
-        jButtonReadData4.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonReadData4ActionPerformed(evt);
             }
         });
 
@@ -189,19 +300,40 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             }
         });
 
-        jBtnExport_tough2viewerdatR.setText("Export_radial");
-        jBtnExport_tough2viewerdatR.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jBtnExport_tough2viewerdatRActionPerformed(evt);
-            }
-        });
-
         jButton2.setText("INCON/SAVE File...");
         jButton2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButton2ActionPerformed(evt);
             }
         });
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jButton7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButtonIncon, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
+        jPanel2Layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jButton2, jButton7, jButtonIncon});
+
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jButton7)
+                    .addComponent(jButtonIncon)
+                    .addComponent(jButton2))
+                .addContainerGap())
+        );
+
+        jPanel3.setBorder(javax.swing.BorderFactory.createTitledBorder("Export to TOUGH2Viewer"));
 
         jBtnT2Viewer.setText("ExportTOUGH2Viewer.dat");
         jBtnT2Viewer.addActionListener(new java.awt.event.ActionListener() {
@@ -210,13 +342,39 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             }
         });
 
+        jBtnExport_tough2viewerdatR.setText("Export_radial");
+        jBtnExport_tough2viewerdatR.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jBtnExport_tough2viewerdatRActionPerformed(evt);
+            }
+        });
+
         jCheckBox1.setSelected(true);
         jCheckBox1.setText("Well radius not to scale");
 
-        jCheckBox2.setText("TMGAS MESH");
-
-        jLabel1.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
-        jLabel1.setText("BOAST READER");
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jBtnT2Viewer)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jBtnExport_tough2viewerdatR)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox1)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jBtnT2Viewer)
+                    .addComponent(jBtnExport_tough2viewerdatR)
+                    .addComponent(jCheckBox1))
+                .addContainerGap())
+        );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -224,84 +382,39 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jProgressBar1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, 289, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                    .addComponent(jButton7, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(jButtonReadData4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(jButtonIncon, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                        .addComponent(jLabel1)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jButtonLoadLast))
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jProgressBar1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(closeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 125, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(jBtnT2Viewer)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                            .addComponent(jCheckBox1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                            .addComponent(jBtnExport_tough2viewerdatR, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-                                .addContainerGap(121, Short.MAX_VALUE))
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                .addGap(0, 0, Short.MAX_VALUE)
-                                .addComponent(jButton2))))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, 289, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(FileName1, javax.swing.GroupLayout.PREFERRED_SIZE, 123, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jCheckBox2, javax.swing.GroupLayout.PREFERRED_SIZE, 123, javax.swing.GroupLayout.PREFERRED_SIZE))))
-            .addGroup(layout.createSequentialGroup()
-                .addGap(70, 70, 70)
-                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 177, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(closeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap())
         );
-
-        layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {jProgressBar1, jTextField1});
-
-        layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {FileName1, jButton7, jButtonIncon, jButtonReadData4});
-
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(54, 54, 54)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jButtonReadData4)))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(25, 25, 25)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jTextField2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(FileName1)
-                            .addComponent(jCheckBox2))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jButton2)))
-                .addGap(256, 256, 256)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(jBtnT2Viewer)
-                        .addComponent(jBtnExport_tough2viewerdatR))
-                    .addComponent(jButton7))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButtonIncon)
-                    .addComponent(jCheckBox1))
+                    .addComponent(jLabel1)
+                    .addComponent(jButtonLoadLast))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jProgressBar1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(closeButton, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(17, 17, 17))
+                    .addComponent(closeButton))
+                .addContainerGap())
         );
-
-        layout.linkSize(javax.swing.SwingConstants.VERTICAL, new java.awt.Component[] {FileName1, jButton7, jButtonIncon, jButtonReadData4});
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -371,21 +484,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         fc.setDialogTitle("Open simulated");
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
         if (returnVal == JFileChooser.APPROVE_OPTION) {
-            File file = LastFolders.selected(LastFolders.BOAST, fc);
-            String fileName = file.getName();
-            Tough2Viewer.dataobj.set_DataFileName(fileName);
-            String FilePath = file.getAbsolutePath();
-            FilePathString = FilePath.substring(0, FilePath.length() - fileName.length());
-            Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
-            Tough2Viewer.dataobj.set_DataFilePath(FilePathString);
-            jTextField1.setText(FilePath);
-            ReadDataFileActivity_boast readactivity = new ReadDataFileActivity_boast(10, FilePath, jProgressBar1);
-            readactivity.execute();
-            Tough2Viewer.dataobj.ID_grid_type = 0;
-            Tough2Viewer.dataobj.set_dataLoaded(true);
-            Tough2Viewer.dataobj.initializeRockType();
-
-            //start to read file
+            read_output_file(LastFolders.selected(LastFolders.BOAST, fc));
         }
     }//GEN-LAST:event_jButtonReadData4ActionPerformed
 
@@ -1046,20 +1145,38 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {//start IF
-            File file = LastFolders.selected(LastFolders.BOAST, fc);
-            String fileName = file.getName();
-            //iTough2Viewer.dataobj.set_DataFileName(fileName);
-            String FilePath = file.getAbsolutePath();
-            jTextField2.setText(FilePath);
-            FilePathString = FilePath;
-            int format_type=0;
-            if(jCheckBox2.isSelected()) format_type=1;
-            //Tough2Viewer.dataobj.read_MESH_file(file, 0,format_type);
-            Tough2Viewer.dataobj.read_BOAST_file(file, 0,format_type);
+            read_mesh(LastFolders.selected(LastFolders.BOAST, fc));
         }//END IF
 
-
         return true;
+    }
+
+    /** Reads the BOAST input file (the mesh) and puts the model in the history. */
+    private void read_mesh(File file) {
+        String FilePath = file.getAbsolutePath();
+        jTextField2.setText(FilePath);
+        FilePathString = FilePath;
+        int format_type = 0;
+        if (jCheckBox2.isSelected()) format_type = 1;
+        Tough2Viewer.dataobj.read_BOAST_file(file, 0, format_type);
+        HISTORY.record(currentFiles());
+    }
+
+    /** Reads the BOAST output file (the simulated results) and puts the model in the history. */
+    private void read_output_file(File file) {
+        String fileName = file.getName();
+        Tough2Viewer.dataobj.set_DataFileName(fileName);
+        String FilePath = file.getAbsolutePath();
+        FilePathString = FilePath.substring(0, FilePath.length() - fileName.length());
+        Tough2Viewer.dataobj.set_WorkingPath(FilePathString);
+        Tough2Viewer.dataobj.set_DataFilePath(FilePathString);
+        jTextField1.setText(FilePath);
+        ReadDataFileActivity_boast readactivity = new ReadDataFileActivity_boast(10, FilePath, jProgressBar1);
+        readactivity.execute();
+        Tough2Viewer.dataobj.ID_grid_type = 0;
+        Tough2Viewer.dataobj.set_dataLoaded(true);
+        Tough2Viewer.dataobj.initializeRockType();
+        HISTORY.record(currentFiles());
     }
 
     public void showFileChooser() {
@@ -1096,10 +1213,14 @@ public class InputBoxBOAST extends javax.swing.JDialog {
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton7;
     private javax.swing.JButton jButtonIncon;
+    private javax.swing.JButton jButtonLoadLast;
     private javax.swing.JButton jButtonReadData4;
     private javax.swing.JCheckBox jCheckBox1;
     private javax.swing.JCheckBox jCheckBox2;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
     private javax.swing.JProgressBar jProgressBar1;
     private javax.swing.JTextField jTextField1;
     private javax.swing.JTextField jTextField2;

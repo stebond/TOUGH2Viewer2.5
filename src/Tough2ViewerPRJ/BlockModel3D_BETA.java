@@ -2413,6 +2413,35 @@ public void pickUpBlock(int x, int y) {
         refreshSceneTree();
     }
 
+    /** Switches on or off one of the lights of the model (0-2 directional, 3 ambient). */
+    public void set_light(boolean value, int i) {
+        if (posMaskLigthModel == null || posSwitchLigthModel == null) {
+            return;
+        }
+        if (value) {
+            posMaskLigthModel.set(i);
+        } else {
+            posMaskLigthModel.clear(i);
+        }
+        posSwitchLigthModel.setChildMask(posMaskLigthModel);
+    }
+
+    /** Applies the directions of the lights that are in the options. */
+    public void set_light_direction() {
+        if (lgt1 != null && lgt2 != null && lgt3 != null) {
+            lgt1.setDirection(Tough2Viewer.dataobj.lDir1);
+            lgt2.setDirection(Tough2Viewer.dataobj.lDir2);
+            lgt3.setDirection(Tough2Viewer.dataobj.lDir3);
+        }
+    }
+
+    /** Applies the background colour that is in the options. */
+    public void setbackground() {
+        if (bgNode != null) {
+            bgNode.setColor(Tough2Viewer.dataobj.bgColor);
+        }
+    }
+
     public void setAxisVisibility(Boolean visible) {
         if (visible) {
             posMaskAxis.set(0);
@@ -2584,6 +2613,8 @@ public void pickUpBlock(int x, int y) {
         cp.setLayout(new java.awt.BorderLayout());
 
         jToolBar3.setFloatable(false);
+        jButtonOptions.setText("");
+        jButtonOptions.setIcon(new javax.swing.ImageIcon(FormIcons.render("gear", new java.awt.Color(0x5C6670), 24)));
         jToolBar3.add(jButtonOptions);
         javax.swing.JScrollPane toolScroll = new javax.swing.JScrollPane(jToolBar3,
                 javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
@@ -3781,7 +3812,7 @@ public void pickUpBlock(int x, int y) {
     }//GEN-LAST:event_exitMenuItemActionPerformed
 
     private void jButtonOptionsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonOptionsActionPerformed
-        // TODO add your handling code here:
+        Tough2Viewer.tough2viewerGUI.showOptionBox();
     }//GEN-LAST:event_jButtonOptionsActionPerformed
 
     private void jBtnTopActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jBtnTopActionPerformed

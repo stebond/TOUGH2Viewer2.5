@@ -229,6 +229,9 @@
           </Events>
         </Component>
         <Component class="javax.swing.JButton" name="jButton1">
+          <AuxValues>
+            <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new SplitButton()"/>
+          </AuxValues>
           <Properties>
             <Property name="text" type="java.lang.String" value="Load last"/>
           </Properties>

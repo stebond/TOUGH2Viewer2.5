@@ -43,6 +43,61 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
     public InputBoxVoroPlusPlus() {
         initComponents();
         readINIPathFile();
+        ((SplitButton) jButton1).setPopupProvider(new java.util.function.Supplier<javax.swing.JPopupMenu>() {
+            public javax.swing.JPopupMenu get() {
+                return HISTORY.menu(new java.util.function.Consumer<ModelHistory.Entry>() {
+                    public void accept(ModelHistory.Entry e) {
+                        load_history_entry(e);
+                    }
+                });
+            }
+        });
+        jButton1.setToolTipText("Load the last model again. The arrow shows the last 10 models.");
+    }
+
+    private static final ModelHistory HISTORY = new ModelHistory("voro_pp_history.ini", "dat", "mesh", "data");
+
+    /** Files (by type) of the model that is loaded now, to be saved in the history of the models. */
+    private java.util.Map<String, String> currentFiles() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<String, String>();
+        m.put("dat", tough2viewer_dat_file_name);
+        m.put("mesh", MESH_file_name);
+        m.put("data", T2_data_file_name);
+        m.put("incon", INCON_file_name);
+        return m;
+    }
+
+    /** Loads again a model of the history, without asking anything. */
+    private void load_history_entry(ModelHistory.Entry e) {
+        if (!e.exists()) {
+            JOptionPane.showMessageDialog(this, "The file " + e.mainFile() + " has not been found.");
+            return;
+        }
+        if (Tough2Viewer.dataobj.get_dataLoaded()) {
+            JOptionPane.showMessageDialog(this, "A model is already loaded.\nClose it first, then load the other one.");
+            return;
+        }
+        StringBuilder missing = new StringBuilder();
+        String[] keys = {"dat", "mesh", "data", "incon"};
+        String[] v = new String[4];
+        for (int i = 0; i < 4; i++) {
+            v[i] = e.files.get(keys[i]);
+            if (v[i] == null) {
+                v[i] = "none";
+            } else if (!new File(v[i]).isFile()) {
+                missing.append(v[i]).append("\n");
+                v[i] = "none";
+            }
+        }
+        if (missing.length() > 0) {
+            JOptionPane.showMessageDialog(this, "These files have not been found and are not loaded:\n" + missing);
+        }
+        tough2viewer_dat_file_name = v[0];
+        MESH_file_name = v[1];
+        T2_data_file_name = v[2];
+        INCON_file_name = v[3];
+        load_model_files();
+        HISTORY.record(currentFiles());
     }
 
     /**
@@ -65,7 +120,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
         jLabel4 = new javax.swing.JLabel();
         jButtonIncon = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
-        jButton1 = new javax.swing.JButton();
+        jButton1 = new SplitButton();
         jBtnMesh = new javax.swing.JButton();
         jCheckBox1 = new javax.swing.JCheckBox();
         jBtnTecFile = new javax.swing.JButton();
@@ -1293,6 +1348,12 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(null, error);
             Tough2Viewer.toLogFile("File ini not found");
         }
+        load_model_files();
+        HISTORY.record(currentFiles());
+    }
+
+    /** Loads the files whose names are in tough2viewer_dat_file_name, MESH_file_name, T2_data_file_name, INCON_file_name. */
+    private void load_model_files() {
         //start reading all files...
         if (!"none".equals(tough2viewer_dat_file_name)) {
             File tough2viewer_dat = new File(tough2viewer_dat_file_name);
@@ -1354,7 +1415,12 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
 
     }
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        readINIFile();
+        java.util.List<ModelHistory.Entry> h = HISTORY.load();
+        if (h.isEmpty()) {
+            readINIFile();//no history yet: the model saved in voro_pp.ini
+        } else {
+            load_history_entry(h.get(0));
+        }
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
@@ -1463,6 +1529,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
             ps.println(T2_data_file_name);
             ps.println(INCON_file_name);
             fos.close();
+            HISTORY.record(currentFiles());
         } // Catches any error conditions
         catch (IOException e) {
             String output = Tough2ViewerPRJ.AppFiles.path("voro_pp.ini");

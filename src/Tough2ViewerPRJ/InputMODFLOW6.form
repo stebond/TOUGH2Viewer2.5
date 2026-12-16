@@ -318,6 +318,9 @@
       </Properties>
     </Component>
     <Component class="javax.swing.JButton" name="jButtonLoadLast">
+      <AuxValues>
+        <AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new SplitButton()"/>
+      </AuxValues>
       <Properties>
         <Property name="text" type="java.lang.String" value="Load Last"/>
       </Properties>

@@ -199,6 +199,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
                     Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
                 }
+                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
+                }
 
             }
 
@@ -226,6 +229,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
                     Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_shapes2();
                 }
+                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_shapes2();
+                }
             }
             if (column == 3) {//surfaces column
                 Object data = model.getValueAt(row, column);
@@ -236,6 +242,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 Tough2Viewer.dataobj.set_SurfaceShapesVisible2(row, newvalue);
                 if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
                     Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_shapes2();
+                }
+                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_shapes2();
                 }
             }
 
@@ -1724,6 +1733,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.set_light(jCheckBox2.isSelected(), 1);
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.set_light(jCheckBox2.isSelected(), 1);
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jCheckBox2ActionPerformed
 
@@ -1745,6 +1757,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.setbackground();
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.setbackground();
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jButton1ActionPerformed
 
@@ -1752,6 +1767,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         Tough2Viewer.dataobj.light_3D[0] = jCheckBox1.isSelected();
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.set_light(jCheckBox1.isSelected(), 0);
+        }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.set_light(jCheckBox1.isSelected(), 0);
         }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jCheckBox1ActionPerformed
@@ -1840,6 +1858,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_model_scene();
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
 
     }//GEN-LAST:event_jButtonReduceBlockFactorActionPerformed
@@ -1863,6 +1884,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
                 Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
             }
+            if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
+            }
 
         }
     }//GEN-LAST:event_jTableMaterialTypeMouseClicked
@@ -1884,6 +1908,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 //iTough2Viewer.dataobj.set_ColorPolyShape(row, r, g, b);
                 Tough2Viewer.dataobj.set_ColorPolyShape2(row, r, g, b);
                 Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_shapes2();
+                if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+                    Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_shapes2();
+                }
                 int i = 1111;
             }
             coloracolonna1Tabella2();
@@ -1906,6 +1933,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_model_scene();
             // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jButtonZStretchFactorActionPerformed
 
@@ -1916,6 +1946,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//this one is brand new 21/12/11
+        }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
         }
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
@@ -2034,6 +2067,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.set_light(jCheckBox3.isSelected(), 3);
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.set_light(jCheckBox3.isSelected(), 3);
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
 
     }//GEN-LAST:event_jCheckBox3ActionPerformed
@@ -2065,6 +2101,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_model_scene();
             // Tough2Viewer.tough2viewerGUI.ReBuild3DVoronoi();(not working)
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jButtonCampoActionPerformed
 
@@ -2074,6 +2113,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.setAxisVisibility(jCheckBox13.isSelected());
 
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.setAxisVisibility(jCheckBox13.isSelected());
+        }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
         // TODO add your handling code here:
     }//GEN-LAST:event_jCheckBox13ActionPerformed
@@ -2082,6 +2124,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         Tough2Viewer.dataobj.light_3D[2] = jCheckBoxLGT3.isSelected();
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.set_light(jCheckBoxLGT3.isSelected(), 2);
+        }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.set_light(jCheckBoxLGT3.isSelected(), 2);
         }
         Tough2Viewer.dataobj.write_tough2viewer_settings();
     }//GEN-LAST:event_jCheckBoxLGT3ActionPerformed
@@ -2149,6 +2194,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.update_scale_scene();//this one is brand new 21/12/11
         }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.repaint_model();
+        }
     }//GEN-LAST:event_jCheckBox17ActionPerformed
 
     private void jButton15ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton15ActionPerformed
@@ -2189,6 +2237,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
         
         
         Tough2Viewer.tough2viewerGUI.VoronoiModel3D.set_light_direction();
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.set_light_direction();
+        }
     }//GEN-LAST:event_jButton16ActionPerformed
 
     private void jButton17ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton17ActionPerformed
