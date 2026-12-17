@@ -127,6 +127,8 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
         jScrollPane1 = new javax.swing.JScrollPane();
         jList1 = new javax.swing.JList<>();
         jLabel7 = new javax.swing.JLabel();
+        jPanel9 = new javax.swing.JPanel();
+        jButton11 = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         jTextField_dx = new javax.swing.JTextField();
         jTextField_dy = new javax.swing.JTextField();
@@ -468,7 +470,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                 .addComponent(jPanel8, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton15)
-                .addContainerGap(199, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jPanel6.setBorder(javax.swing.BorderFactory.createTitledBorder("Recursive Grid Generation and PMX modifications"));
@@ -513,6 +515,33 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                 .addGap(18, 18, 18))
         );
 
+        jPanel9.setBorder(javax.swing.BorderFactory.createTitledBorder("Auto Surface Rocktype assignement"));
+
+        jButton11.setText("Auto Rocktype assignation");
+        jButton11.setToolTipText("Auto Rocktype assignation by surfaces");
+        jButton11.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton11ActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout jPanel9Layout = new javax.swing.GroupLayout(jPanel9);
+        jPanel9.setLayout(jPanel9Layout);
+        jPanel9Layout.setHorizontalGroup(
+            jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel9Layout.createSequentialGroup()
+                .addGap(14, 14, 14)
+                .addComponent(jButton11, javax.swing.GroupLayout.PREFERRED_SIZE, 214, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        jPanel9Layout.setVerticalGroup(
+            jPanel9Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel9Layout.createSequentialGroup()
+                .addGap(21, 21, 21)
+                .addComponent(jButton11)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
@@ -536,20 +565,22 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
                                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addGap(12, 12, 12))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
+                    .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jButton5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGap(253, 253, 253))
-                    .addGroup(jPanel2Layout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(jButton4)
-                        .addGap(18, 18, 18))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jPanel6, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGap(127, 127, 127))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jRadioButton2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(jButton4)
+                        .addGap(18, 18, 18)))
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jPanel9, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(21, 21, 21))
         );
         jPanel2Layout.setVerticalGroup(
@@ -557,7 +588,10 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jPanel9, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -575,7 +609,7 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
                         .addComponent(jRadioButton1)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jRadioButton2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGap(53, 53, 53)
                         .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jButton4, javax.swing.GroupLayout.Alignment.TRAILING)
                             .addComponent(jPanel6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 363, javax.swing.GroupLayout.PREFERRED_SIZE))))
@@ -890,48 +924,122 @@ public class PropertyModifier_Jform extends javax.swing.JFrame {
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
-        String delimiter = ";";
         FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
         final JFileChooser fc = new JFileChooser(FilePathString);
-        fc.setDialogTitle("Open tough2viewer.dat");
+        fc.setDialogTitle("Select the CSV file (columns separated by commas, semicolons, tabs or spaces)");
         int returnVal = fc.showOpenDialog(PropertyModifier_Jform.this);
-        if (returnVal == JFileChooser.APPROVE_OPTION) {
-            FilePathString = fc.getCurrentDirectory().toString();
-            File file = fc.getSelectedFile();
-            String fileName = file.getName();
-            xyz_csv_file = read_csv_file(file, delimiter);
+        if (returnVal != JFileChooser.APPROVE_OPTION) {
+            return;
         }
-        int n_rows = xyz_csv_file.size();
-        String header = (String) xyz_csv_file.get(0);
-        String[] header_cols = JoeStringUtils1.parseString(header, delimiter);
-        
-        int n_cols = header_cols.length;
-//        for(int j=0;j<n_cols;j++)
-//        {
-//            if (header_cols[j].contentEquals("RockType"))
-//            {
-//                
-//            };
-//        }
-        csv_val_array = new Object[n_rows][n_cols];
-        for (int i = 1; i < n_rows; i++) {
-            String linea = (String) xyz_csv_file.get(i);
-            String[] vars_string = JoeStringUtils1.parseString(linea, delimiter);
-            if (vars_string.length != n_cols) {
-                //uhm error here
-
-            } else {
-                for (int j = 0; j < n_cols; j++) {
-                    csv_val_array[i - 1][j] = (vars_string[j]);
-                }
+        FilePathString = fc.getCurrentDirectory().toString();
+        File file = fc.getSelectedFile();
+        ArrayList raw_lines = read_csv_file(file, ";");
+        if (raw_lines == null) {
+            javax.swing.JOptionPane.showMessageDialog(this, "The file could not be read.", "CSV file", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        // keep only the useful lines (no blank lines, no comments, no byte order mark)
+        ArrayList<String> lines = new ArrayList<String>();
+        for (int i = 0; i < raw_lines.size(); i++) {
+            String s = ((String) raw_lines.get(i)).replace("\uFEFF", "").trim();
+            if (s.isEmpty() || s.startsWith("#")) {
+                continue;
             }
+            lines.add(s);
+        }
+        if (lines.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "The file is empty.", "CSV file", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        // the separator is found automatically on the first line: ';' then tab then ',' then blanks
+        String first = lines.get(0);
+        String delimiter;
+        if (first.indexOf(';') >= 0) {
+            delimiter = ";";
+        } else if (first.indexOf('\t') >= 0) {
+            delimiter = "\t";
+        } else if (first.indexOf(',') >= 0) {
+            delimiter = ",";
+        } else {
+            delimiter = "\\s+";
+        }
+        boolean decimal_comma = delimiter.equals(";") || delimiter.equals("\t");
+        String[] header_cols = split_csv_line(first, delimiter, decimal_comma);
+        int n_cols = header_cols.length;
+        // if the first line contains only numbers there is no header: names are generated and the line is data
+        boolean has_header = false;
+        for (int j = 0; j < n_cols; j++) {
+            try {
+                Double.parseDouble(header_cols[j]);
+            } catch (NumberFormatException ex) {
+                has_header = true;
+                break;
+            }
+        }
+        int first_data = 1;
+        if (!has_header) {
+            first_data = 0;
+            for (int j = 0; j < n_cols; j++) {
+                header_cols[j] = "col" + (j + 1);
+            }
+        }
+        // n_rows_csv counts the header line too (as before): the data rows are n_rows_csv-1
+        csv_val_array = new Object[lines.size() + 1][n_cols];
+        int n_data = 0;
+        for (int i = first_data; i < lines.size(); i++) {
+            String[] vars_string = split_csv_line(lines.get(i), delimiter, decimal_comma);
+            if (vars_string.length != n_cols) {
+                continue; // lines with a different number of columns are skipped
+            }
+            for (int j = 0; j < n_cols; j++) {
+                csv_val_array[n_data][j] = vars_string[j];
+            }
+            n_data++;
+        }
+        if (n_data == 0) {
+            javax.swing.JOptionPane.showMessageDialog(this, "No data line with " + n_cols + " columns was found.", "CSV file", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
         }
         jComboBox4.setModel(new javax.swing.DefaultComboBoxModel(header_cols));
         jComboBox5.setModel(new javax.swing.DefaultComboBoxModel(header_cols));
         jComboBox6.setModel(new javax.swing.DefaultComboBoxModel(header_cols));
         jComboBox7.setModel(new javax.swing.DefaultComboBoxModel(header_cols));
-        n_rows_csv = n_rows;
+        // preselect the columns called x, y, z and rocktype when they exist
+        for (int j = 0; j < n_cols; j++) {
+            String h = header_cols[j].toLowerCase();
+            if (h.equals("x")) {
+                jComboBox4.setSelectedIndex(j);
+            } else if (h.equals("y")) {
+                jComboBox5.setSelectedIndex(j);
+            } else if (h.equals("z")) {
+                jComboBox6.setSelectedIndex(j);
+            } else if (h.equals("rocktype") || h.equals("rock_type") || h.equals("rock")) {
+                jComboBox7.setSelectedIndex(j);
+            }
+        }
+        n_rows_csv = n_data + 1;
     }//GEN-LAST:event_jButton13ActionPerformed
+
+    /** Splits one line of the CSV file: quotes are removed, empty trailing fields dropped, and a decimal comma is turned into a point. */
+    private String[] split_csv_line(String line, String delimiter, boolean decimal_comma) {
+        String[] f = line.trim().split(delimiter, -1);
+        int n = f.length;
+        while (n > 0 && f[n - 1].trim().isEmpty()) {
+            n--;
+        }
+        String[] out = new String[n];
+        for (int i = 0; i < n; i++) {
+            String s = f[i].trim();
+            if (s.length() >= 2 && (s.startsWith("\"") && s.endsWith("\"") || s.startsWith("'") && s.endsWith("'"))) {
+                s = s.substring(1, s.length() - 1).trim();
+            }
+            if (decimal_comma && s.matches("[-+]?\\d+,\\d+([eE][-+]?\\d+)?")) {
+                s = s.replace(',', '.');
+            }
+            out[i] = s;
+        }
+        return out;
+    }
 private ArrayList read_csv_file(File file, String delimiter) {
 
         ArrayList file_array = new ArrayList();
@@ -1067,6 +1175,218 @@ private ArrayList read_csv_file(File file, String delimiter) {
         
     }//GEN-LAST:event_jButton10ActionPerformed
 
+    private void jButton11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton11ActionPerformed
+        // Auto rocktype assignation: the surfaces loaded in the 3D model (raster or PLY, not closed) cut the model in layers.
+        // A block gets the rocktype LAYnn, where nn is the number of surfaces that lie above its centre (limited to the
+        // first and the last layer between two surfaces), so the layers are numbered from the top downwards.
+        ArrayList surfaces = Tough2Viewer.dataobj.Surfaces_Data;
+        ArrayList<Integer> used = new ArrayList<Integer>();
+        int n_closed = 0;
+        for (int i = 0; i < surfaces.size(); i++) {
+            SurfaceData sd = (SurfaceData) surfaces.get(i);
+            if (sd.is_a_closed_surface()) {
+                n_closed++;
+            } else {
+                used.add(i);
+            }
+        }
+        if (used.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No surface is loaded in the 3D model (closed surfaces are not used).", "Auto rocktype assignation", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int ns = used.size();
+        SurfaceZLookup[] lookup = new SurfaceZLookup[ns];
+        for (int s = 0; s < ns; s++) {
+            lookup[s] = new SurfaceZLookup((SurfaceData) surfaces.get(used.get(s)), used.get(s));
+        }
+        int nxyz = Tough2Viewer.dataobj.get_nxyz();
+        int number_of_changes = 0;
+        int n_outside = 0;
+        for (int i_b = 0; i_b < nxyz; i_b++) {
+            if (jRadioButton5.isSelected() && !Tough2Viewer.dataobj.Block_is_selected[i_b]) {
+                continue;
+            }
+            if (jRadioButton6.isSelected() && Tough2Viewer.dataobj.get_RockType(i_b) != jComboBox8.getSelectedIndex()) {
+                continue;
+            }
+            double xo = Tough2Viewer.dataobj.get_Xo(i_b);
+            double yo = Tough2Viewer.dataobj.get_Yo(i_b);
+            double zo = Tough2Viewer.dataobj.get_Zo(i_b);
+            int above = 0;
+            boolean valid = true;
+            for (int s = 0; s < ns; s++) {
+                double zs = lookup[s].z(xo, yo);
+                if (zs <= -1.0e19) {
+                    valid = false; // the block is outside the extent of this surface
+                    break;
+                }
+                if (zs > zo) {
+                    above++;
+                }
+            }
+            if (!valid) {
+                n_outside++;
+                continue;
+            }
+            int layer;
+            if (ns == 1) {
+                layer = above + 1;
+            } else {
+                layer = Math.max(1, Math.min(above, ns - 1));
+            }
+            String name = layer < 100 ? String.format("LAY%02d", layer) : String.format("L%04d", layer);
+            Tough2Viewer.dataobj.set_rock_type(name, i_b);
+            number_of_changes++;
+        }
+        String message = "Auto rocktype assignation: " + number_of_changes + " elements changed, using " + ns + " surfaces ("
+                + (ns == 1 ? "2 layers" : (ns - 1) + " layers") + ", named LAY01, LAY02... from the top downwards).";
+        if (n_outside > 0) {
+            message += "\n" + n_outside + " elements are outside the extent of at least one surface and were not changed.";
+        }
+        if (n_closed > 0) {
+            message += "\n" + n_closed + " closed surface(s) were ignored.";
+        }
+        finish_rocktype_change(message);
+    }//GEN-LAST:event_jButton11ActionPerformed
+
+    /** Updates the windows that show the rock types, after the rocktype of some blocks has been changed. */
+    private void finish_rocktype_change(String message) {
+        Tough2Viewer.dataobj.initializeRockType();
+        ArrayList rocksnames = Tough2Viewer.dataobj.get_rocknames();
+        int tipirocce = rocksnames.size();
+        String[] rocknames_str = new String[tipirocce];
+        for (int i = 0; i < tipirocce; i++) {
+            rocknames_str[i] = (String) rocksnames.get(i);
+        }
+        jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(rocknames_str));
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D.AdvancedBlockSelection3D_window.updaterocktype();
+        }
+        if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
+            Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.AdvancedBlockSelection3D_window.updaterocktype();
+        }
+        if (Tough2Viewer.tough2viewerGUI.OptionBoxWindow != null) {
+            Tough2Viewer.tough2viewerGUI.OptionBoxWindow.AggiornaTabella2();
+            Tough2Viewer.tough2viewerGUI.OptionBoxWindow.preparaTabella1();
+        }
+        String t4 = T4GridSync.modelChanged(this);//keeps ELEME of the TOUGH4 input in agreement, only if it holds this grid
+        if (t4 != null) {
+            message += "\n\n" + t4;
+        }
+        JOptionPane.showMessageDialog(null, message);
+    }
+
+    /** Elevation of a surface at (x,y). PLY surfaces use a grid of cells over the triangles, so that a lookup is fast also for big meshes. */
+    private static class SurfaceZLookup {
+
+        private final int index;
+        private final boolean ply;
+        private double[] vx, vy, vz;
+        private int[] tri;//3 vertex indices for each triangle
+        private double x0, y0, cell;
+        private int nx, ny;
+        private int[][] bins;
+
+        SurfaceZLookup(SurfaceData sd, int index) {
+            this.index = index;
+            this.ply = sd.get_type() == 1;
+            if (ply) {
+                java.util.List verts = sd.get_PLYParser().getVertices();
+                int nv = verts.size();
+                vx = new double[nv];
+                vy = new double[nv];
+                vz = new double[nv];
+                double xmin = 1e300, ymin = 1e300, xmax = -1e300, ymax = -1e300;
+                for (int i = 0; i < nv; i++) {
+                    org.apache.commons.math3.geometry.euclidean.threed.Vector3D v = (org.apache.commons.math3.geometry.euclidean.threed.Vector3D) verts.get(i);
+                    vx[i] = v.getX();
+                    vy[i] = v.getY();
+                    vz[i] = v.getZ();
+                    xmin = Math.min(xmin, vx[i]);
+                    xmax = Math.max(xmax, vx[i]);
+                    ymin = Math.min(ymin, vy[i]);
+                    ymax = Math.max(ymax, vy[i]);
+                }
+                java.util.List faces = sd.get_PLYParser().getFaces();
+                ArrayList<int[]> t = new ArrayList<int[]>();
+                for (int i = 0; i < faces.size(); i++) {
+                    int[] f = (int[]) faces.get(i);
+                    for (int k = 1; k + 1 < f.length; k++) {//polygons are cut in a fan of triangles
+                        t.add(new int[]{f[0], f[k], f[k + 1]});
+                    }
+                }
+                int nt = t.size();
+                tri = new int[3 * nt];
+                for (int i = 0; i < nt; i++) {
+                    System.arraycopy(t.get(i), 0, tri, 3 * i, 3);
+                }
+                x0 = xmin;
+                y0 = ymin;
+                double w = Math.max(xmax - xmin, 1e-9), h = Math.max(ymax - ymin, 1e-9);
+                cell = Math.max(2.0 * Math.sqrt(w * h / Math.max(nt, 1)), Math.max(w, h) / 1000.0);
+                nx = (int) (w / cell) + 1;
+                ny = (int) (h / cell) + 1;
+                int[] count = new int[nx * ny];
+                for (int pass = 0; pass < 2; pass++) {
+                    if (pass == 1) {
+                        bins = new int[nx * ny][];
+                        for (int b = 0; b < bins.length; b++) {
+                            bins[b] = new int[count[b]];
+                            count[b] = 0;
+                        }
+                    }
+                    for (int i = 0; i < nt; i++) {
+                        int a = tri[3 * i], b = tri[3 * i + 1], c = tri[3 * i + 2];
+                        int ix0 = (int) ((Math.min(vx[a], Math.min(vx[b], vx[c])) - x0) / cell);
+                        int ix1 = (int) ((Math.max(vx[a], Math.max(vx[b], vx[c])) - x0) / cell);
+                        int iy0 = (int) ((Math.min(vy[a], Math.min(vy[b], vy[c])) - y0) / cell);
+                        int iy1 = (int) ((Math.max(vy[a], Math.max(vy[b], vy[c])) - y0) / cell);
+                        for (int iy = Math.max(iy0, 0); iy <= Math.min(iy1, ny - 1); iy++) {
+                            for (int ix = Math.max(ix0, 0); ix <= Math.min(ix1, nx - 1); ix++) {
+                                int bn = iy * nx + ix;
+                                if (pass == 1) {
+                                    bins[bn][count[bn]] = i;
+                                }
+                                count[bn]++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        double z(double x, double y) {
+            if (!ply) {
+                try {
+                    return Tough2Viewer.dataobj.ComputeZ_surface(index, x, y, 0.0);
+                } catch (RuntimeException ex) {
+                    return -1.0e20;//on the border of the raster
+                }
+            }
+            int ix = (int) Math.floor((x - x0) / cell);
+            int iy = (int) Math.floor((y - y0) / cell);
+            if (ix < 0 || iy < 0 || ix >= nx || iy >= ny) {
+                return -1.0e20;
+            }
+            int[] list = bins[iy * nx + ix];
+            final double tol = -1.0e-9;
+            for (int k = 0; k < list.length; k++) {
+                int a = tri[3 * list[k]], b = tri[3 * list[k] + 1], c = tri[3 * list[k] + 2];
+                double den = (vy[b] - vy[c]) * (vx[a] - vx[c]) + (vx[c] - vx[b]) * (vy[a] - vy[c]);
+                if (den == 0.0) {
+                    continue;
+                }
+                double l0 = ((vy[b] - vy[c]) * (x - vx[c]) + (vx[c] - vx[b]) * (y - vy[c])) / den;
+                double l1 = ((vy[c] - vy[a]) * (x - vx[c]) + (vx[a] - vx[c]) * (y - vy[c])) / den;
+                double l2 = 1.0 - l0 - l1;
+                if (l0 >= tol && l1 >= tol && l2 >= tol) {
+                    return vz[a] * l0 + vz[b] * l1 + vz[c] * l2;
+                }
+            }
+            return -1.0e20;
+        }
+    }
+
     /**
      * @param args the command line arguments
      */
@@ -1107,6 +1427,7 @@ private ArrayList read_csv_file(File file, String delimiter) {
     private javax.swing.ButtonGroup buttonGroup2;
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton10;
+    private javax.swing.JButton jButton11;
     private javax.swing.JButton jButton13;
     private javax.swing.JButton jButton15;
     private javax.swing.JButton jButton2;
@@ -1146,6 +1467,7 @@ private ArrayList read_csv_file(File file, String delimiter) {
     private javax.swing.JPanel jPanel6;
     private javax.swing.JPanel jPanel7;
     private javax.swing.JPanel jPanel8;
+    private javax.swing.JPanel jPanel9;
     private javax.swing.JRadioButton jRadioButton1;
     private javax.swing.JRadioButton jRadioButton2;
     private javax.swing.JRadioButton jRadioButton4;

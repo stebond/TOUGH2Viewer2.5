@@ -48,6 +48,9 @@ import com.sun.j3d.utils.behaviors.vp.OrbitBehavior;
 import com.sun.j3d.utils.geometry.ColorCube;
 import com.sun.j3d.utils.universe.*;
 import Tough2ViewerPRJ.BoundingBox3D;
+import Tough2ViewerPRJ.EyeTree;
+import Tough2ViewerPRJ.PLYParser;
+import Tough2ViewerPRJ.Surface_PLY_Shape3D;
 import Tough2ViewerPRJ.JoeStringUtils1;
 import Tough2ViewerPRJ.PickHighlightBehaviorVoroPlusPlus;
 import Tough2ViewerPRJ.SetVoi;
@@ -111,6 +114,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
         this.setTitle("Mesh generator 3D");
+        setup_scene_tree();
 //        jTree1.addCheckChangeEventListener(new JCheckBoxTree.CheckChangeEventListener() {
 //            public void checkStateChanged(JCheckBoxTree.CheckChangeEvent event) {
 //                System.out.println("event");
@@ -137,6 +141,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         ymin_v=-0.5f;
         zmin_v=-0.5f;
         scalefactor=1.0f/xmax;
+        voi.setExtent(xmin, ymin, zmin, xmax, ymax, zmax);
         //myLocalData=AllData;
         ObjectArraySeeds=new ArrayList();
         ObjectArrayWells=new ArrayList();
@@ -307,6 +312,13 @@ public class MeshGenerator3D extends javax.swing.JFrame {
 
 	// Ensure at least 5 msec per frame (i.e., < 200Hz)
 	univ.getViewer().getView().setMinimumFrameCycleTime(5);
+        // The whole model fits in a cube of side 1, so the default front clip distance (0.1) cuts away
+        // everything as soon as the user zooms in on the points: use a very small one, in scene units.
+        View modelView = univ.getViewer().getView();
+        modelView.setFrontClipPolicy(View.VIRTUAL_EYE);
+        modelView.setBackClipPolicy(View.VIRTUAL_EYE);
+        modelView.setFrontClipDistance(0.0005);
+        modelView.setBackClipDistance(100.0);
         ModelViewingPlatform = univ.getViewingPlatform();
 	return c;
     }
@@ -331,6 +343,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         private float angle = 0.0f;
 
         private final int ROTATE = 1;
+        private int axis = 1;//0: X, 1: Y, 2: Z
 
         // create a new RotateBehavior
         RotateBehavior(TransformGroup tg) {
@@ -345,14 +358,35 @@ public class MeshGenerator3D extends javax.swing.JFrame {
 
         // processStimulus to rotate the cube
         public void processStimulus(Enumeration criteria) {
-            angle += Math.toRadians(10.0);
-            trans.rotY(angle);
+            //10 degrees around a fixed axis of the scene, added to the rotation done so far
+            Transform3D step = new Transform3D();
+            double a = Math.toRadians(10.0);
+            if (axis == 0) {
+                step.rotX(a);
+            } else if (axis == 1) {
+                step.rotY(a);
+            } else {
+                step.rotZ(a);
+            }
+            transformGroup.getTransform(trans);
+            trans.mul(step, trans);
             transformGroup.setTransform(trans);
             wakeupOn(criterion);
         }
 
         // when the mouse is clicked, postId for the behavior
+        void rotateX() {
+            axis = 0;
+            postId(ROTATE);
+        }
+
         void rotateY() {
+            axis = 1;
+            postId(ROTATE);
+        }
+
+        void rotateZ() {
+            axis = 2;
             postId(ROTATE);
         }
     }
@@ -372,7 +406,6 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         jButton1 = new javax.swing.JButton();
         rotateButton = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
-        jComboAction = new javax.swing.JComboBox();
         drawingPanel = new javax.swing.JPanel();
         jPanelButton = new javax.swing.JPanel();
         jButtonSetBound = new javax.swing.JButton();
@@ -383,13 +416,11 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         jButton6 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
         jButtonOptions = new javax.swing.JButton();
-        jButtonTestAddSphere = new javax.swing.JButton();
-        jButtonTestRemove = new javax.swing.JButton();
-        jButton5 = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTree1 = new javax.swing.JTree();
         jPanel1 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
+        jButton5 = new javax.swing.JButton();
         jMenuBar1 = new javax.swing.JMenuBar();
         fileMenu = new javax.swing.JMenu();
         exitMenuItem = new javax.swing.JMenuItem();
@@ -419,15 +450,12 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         guiPanel.add(rotateButton);
 
         jButton2.setText("RotateZ");
-        guiPanel.add(jButton2);
-
-        jComboAction.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Item 1", "SetROI", "Item 3", "Item 4" }));
-        jComboAction.addActionListener(new java.awt.event.ActionListener() {
+        jButton2.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jComboActionActionPerformed(evt);
+                jButton2ActionPerformed(evt);
             }
         });
-        guiPanel.add(jComboAction);
+        guiPanel.add(jButton2);
 
         drawingPanel.setPreferredSize(new java.awt.Dimension(500, 500));
         drawingPanel.setLayout(new java.awt.BorderLayout());
@@ -498,30 +526,6 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         });
         jPanelButton.add(jButtonOptions);
 
-        jButtonTestAddSphere.setText("Test(add something)");
-        jButtonTestAddSphere.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonTestAddSphereActionPerformed(evt);
-            }
-        });
-        jPanelButton.add(jButtonTestAddSphere);
-
-        jButtonTestRemove.setText("RemoveSelected");
-        jButtonTestRemove.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonTestRemoveActionPerformed(evt);
-            }
-        });
-        jPanelButton.add(jButtonTestRemove);
-
-        jButton5.setText("Add to Jtree");
-        jButton5.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton5ActionPerformed(evt);
-            }
-        });
-        jPanelButton.add(jButton5);
-
         javax.swing.tree.DefaultMutableTreeNode treeNode1 = new javax.swing.tree.DefaultMutableTreeNode("3DRoot");
         javax.swing.tree.DefaultMutableTreeNode treeNode2 = new javax.swing.tree.DefaultMutableTreeNode("Bounds");
         treeNode1.add(treeNode2);
@@ -536,6 +540,13 @@ public class MeshGenerator3D extends javax.swing.JFrame {
 
         jLabel1.setText("Block:");
         jPanel1.add(jLabel1);
+
+        jButton5.setText("SetVOI");
+        jButton5.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton5ActionPerformed(evt);
+            }
+        });
 
         fileMenu.setText("File");
 
@@ -564,17 +575,21 @@ public class MeshGenerator3D extends javax.swing.JFrame {
                         .addComponent(drawingPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 389, Short.MAX_VALUE))
                     .addComponent(guiPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 479, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton5))
                 .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(1, 1, 1)
-                .addComponent(guiPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(guiPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton5))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 362, Short.MAX_VALUE)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 357, Short.MAX_VALUE)
                     .addComponent(drawingPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 0, Short.MAX_VALUE)
                     .addComponent(jPanelButton, javax.swing.GroupLayout.PREFERRED_SIZE, 306, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -592,20 +607,12 @@ public class MeshGenerator3D extends javax.swing.JFrame {
        dispose();
     }//GEN-LAST:event_exitMenuItemActionPerformed
 
-    private void jComboActionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboActionActionPerformed
-        //if(jComboAction)
-        if(SET_VOIWindow==null)
-                    {
-                        SET_VOIWindow = new SetVoi(); 
-                    }
-                
-        SET_VOIWindow.setVisible(true);
-        Repaint();
-    }//GEN-LAST:event_jComboActionActionPerformed
+    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
+        showSetVoi();
+    }//GEN-LAST:event_jButton5ActionPerformed
 
     private void jButtonAddSurfacesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonAddSurfacesActionPerformed
-        // TODO add your handling code here:
-        
+        addSurfaces();
     }//GEN-LAST:event_jButtonAddSurfacesActionPerformed
 public void recompute_bounds()
 {
@@ -622,7 +629,10 @@ public void recompute_bounds()
                 lmax=lz;
             }
             scalefactor=1.0f/lmax;
-            objTrans.removeChild(BoundingBoxBranchGroup);
+            if (BoundingBoxBranchGroup.getParent() != null)
+            {
+                BoundingBoxBranchGroup.detach();//it is not attached while the eye of the bounds is closed
+            }
             BoundingBoxBranchGroup=new BranchGroup();
             BoundingBoxBranchGroup.setCapability(BranchGroup.ALLOW_DETACH);
             BoundingBoxBranchGroup.setCapability(BranchGroup.ALLOW_CHILDREN_EXTEND);
@@ -633,7 +643,12 @@ public void recompute_bounds()
             BoundingBox=new BoundingBox3D(xmin,ymin,zmin,xmax,ymax,zmax,scalefactor);
             BoxTrans.addChild(BoundingBox);
             BoundingBoxBranchGroup.addChild(BoxTrans);
-            objTrans.addChild(BoundingBoxBranchGroup);
+            if (boundsVisible)
+            {
+                objTrans.addChild(BoundingBoxBranchGroup);
+            }
+            voi.setExtent(xmin, ymin, zmin, xmax, ymax, zmax);
+            rebuildSurfaceShapes();//the surfaces depend on the bounds and on the scale factor
         
 }
     private void jButtonSetBoundActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonSetBoundActionPerformed
@@ -706,69 +721,13 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         
     }//GEN-LAST:event_jButtonGenerateMesh3DActionPerformed
 
-    private void jButtonTestAddSphereActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTestAddSphereActionPerformed
-
-    BranchGroup boxBranch = new BranchGroup();  
-    boxBranch.setCapability(BranchGroup.ALLOW_DETACH);  
-  //live scene ...  
-    Transform3D BoxMat = new Transform3D();
-    double x=Math.random();
-    double y=Math.random();
-    double z=Math.random();
-    BoxMat.set(new Vector3d(x,y,z));
-    TransformGroup    BoxTrans = new TransformGroup(BoxMat);
-    BoxTrans.addChild(new ColorCube(0.1f));
-    boxBranch.addChild(BoxTrans);
-    ObjectArraySeeds.add(boxBranch);
-    objTrans.addChild(boxBranch); 
-    }//GEN-LAST:event_jButtonTestAddSphereActionPerformed
-
-    private void jButtonTestRemoveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTestRemoveActionPerformed
-        
-        DefaultMutableTreeNode selectedNode=null;
-        try
-        {
-             selectedNode=(DefaultMutableTreeNode) jTree1.getSelectionPath().getLastPathComponent();    
-        } catch (NullPointerException exc)
-        {
-            return;
-        }
-        
-        DefaultTreeModel model=(DefaultTreeModel)jTree1.getModel();
-        TreeNode root=selectedNode.getParent();
-        
-        
-        if(selectedNode==jTree1.getModel().getRoot()||selectedNode.toString().contains("Seeds")||selectedNode.toString().contains("Bounds")||selectedNode.toString().contains("Surfaces")||selectedNode.toString().contains("Wells"))
-        return;
-        
-        int index_to_remove = -1;
-        int rowIndex = -1;
-        if(root.toString().contains("Seeds"))
-        {
-          index_to_remove=model.getIndexOfChild(root,selectedNode);
-          rowIndex = selectedNode.getParent().getIndex(selectedNode);
-          BranchGroup tmp=(BranchGroup)ObjectArraySeeds.get(index_to_remove); 
-          objTrans.removeChild(tmp);
-          ObjectArraySeeds.remove(index_to_remove);
-          MeshPoints.remove(index_to_remove);
-        }
-        if(root.toString().contains("Wells"))
-        {
-          index_to_remove=model.getIndexOfChild(root,selectedNode);
-          rowIndex = selectedNode.getParent().getIndex(selectedNode);
-          BranchGroup tmp=(BranchGroup)ObjectArrayWells.get(index_to_remove); 
-          objTrans.removeChild(tmp);
-          ObjectArrayWells.remove(index_to_remove);
-        
-        }
-        model.removeNodeFromParent(selectedNode);
-       
-        
-    }//GEN-LAST:event_jButtonTestRemoveActionPerformed
-
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-       
+        awtBehavior.rotateX();
     }//GEN-LAST:event_jButton1ActionPerformed
+
+    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
+        awtBehavior.rotateZ();
+    }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButtonAddPointsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonAddPointsActionPerformed
     ImportWellPath importDialog=new ImportWellPath(this,true);
@@ -847,48 +806,23 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         
 
     }//GEN-LAST:event_jButton4ActionPerformed
-    private void add_tree_name(String Nodename,String name2add)
+    private DefaultMutableTreeNode add_tree_name(String Nodename,Object name2add)
     {
         DefaultTreeModel model = (DefaultTreeModel) jTree1.getModel();
-        DefaultMutableTreeNode root = (DefaultMutableTreeNode) jTree1.getModel().getRoot();
-        String nodeName = root.toString();
-        java.util.Enumeration en = root.preorderEnumeration();
-
-        while (en.hasMoreElements()) 
+        DefaultMutableTreeNode root = (DefaultMutableTreeNode) model.getRoot();
+        for (int i = 0; i < root.getChildCount(); i++)
         {
-            DefaultMutableTreeNode node = (DefaultMutableTreeNode) en.nextElement();
-
-            String nodeName_tmp = node.toString();
-            if(nodeName_tmp.contains(Nodename))
+            DefaultMutableTreeNode node = (DefaultMutableTreeNode) root.getChildAt(i);
+            if (node.toString().equals(Nodename))
             {
-                String pointswells=name2add;
-                DefaultMutableTreeNode child = new DefaultMutableTreeNode(pointswells);
+                DefaultMutableTreeNode child = new DefaultMutableTreeNode(name2add);
                 model.insertNodeInto(child, node, node.getChildCount());
                 jTree1.scrollPathToVisible(new TreePath(child.getPath()));
+                return child;
             }
         }
+        return null;
     }
-    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
-        
-        DefaultTreeModel model = (DefaultTreeModel) jTree1.getModel();
-        DefaultMutableTreeNode root = (DefaultMutableTreeNode) jTree1.getModel().getRoot();
-        String nodeName = root.toString();
-        java.util.Enumeration en = root.preorderEnumeration();
-        while (en.hasMoreElements()) 
-        {
-            DefaultMutableTreeNode node = (DefaultMutableTreeNode) en.nextElement();
-
-            String nodeName_tmp = node.toString();
-            if(nodeName_tmp.contains("Wells"))
-            {
-                String pointswells="wells";
-                DefaultMutableTreeNode child = new DefaultMutableTreeNode(pointswells);
-                model.insertNodeInto(child, node, node.getChildCount());
-                jTree1.scrollPathToVisible(new TreePath(child.getPath()));
-            }
-        }
-    }//GEN-LAST:event_jButton5ActionPerformed
-
     private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
         Wall_List_Generator_frame myWall_List_Generator_dialog=new Wall_List_Generator_frame(this,true);
        
@@ -926,6 +860,455 @@ private void runvoro2mesh()throws IOException, InterruptedException {
     return true;
 }
     
+    // ---------------------------------------------------------------------
+    // PLY surfaces (e.g. geological surfaces): 3D view + scene tree with eyes
+    // ---------------------------------------------------------------------
+    private static final float[][] SURFACE_COLORS = {
+        {0.20f, 0.60f, 0.85f}, {0.90f, 0.55f, 0.15f}, {0.35f, 0.70f, 0.35f}, {0.80f, 0.25f, 0.30f},
+        {0.60f, 0.40f, 0.75f}, {0.85f, 0.80f, 0.20f}, {0.30f, 0.75f, 0.75f}, {0.65f, 0.45f, 0.30f}
+    };
+    private final ArrayList<SurfaceEntry> surfaceEntries = new ArrayList<SurfaceEntry>();
+    private EyeTree eyeTree;
+    private boolean boundsVisible = true;
+    private final SetVoi.Volume voi = new SetVoi.Volume();
+    private final ArrayList<PointGroup> pointGroups = new ArrayList<PointGroup>();
+    private DefaultMutableTreeNode surfacesFolderNode;
+    private File lastSurfaceFolder;
+
+    /** A set of seeds or well points: one 3D object per point, shown when the eye is open and the point is inside the volume of interest. */
+    private final class PointGroup implements EyeTree.Toggle {
+
+        final double[][] xyz;
+        final Switch pointsSwitch;
+        boolean eye = true;
+
+        PointGroup(Double[][] array, int n, Switch pointsSwitch) {
+            this.pointsSwitch = pointsSwitch;
+            xyz = new double[n][3];
+            for (int i = 0; i < n; i++) {
+                for (int k = 0; k < 3; k++) {
+                    xyz[i][k] = array[i][k];
+                }
+            }
+        }
+
+        public boolean isVisible() {
+            return eye;
+        }
+
+        public void setVisible(boolean visible) {
+            eye = visible;
+            update();
+        }
+
+        void update() {
+            BitSet mask = new BitSet(xyz.length);
+            for (int i = 0; i < xyz.length; i++) {
+                mask.set(i, eye && voi.contains(xyz[i][0], xyz[i][1], xyz[i][2]));
+            }
+            pointsSwitch.setChildMask(mask);
+        }
+    }
+
+    /** One PLY surface: the data, its colour, its 3D shape and its eye. */
+    private final class SurfaceEntry implements EyeTree.Toggle {
+
+        final String name;
+        final PLYParser ply;
+        final Color3f color;
+        boolean visible = true;
+        BranchGroup branch;
+        Switch visibilitySwitch;
+        DefaultMutableTreeNode node;
+
+        SurfaceEntry(String name, PLYParser ply, Color3f color) {
+            this.name = name;
+            this.ply = ply;
+            this.color = color;
+        }
+
+        public boolean isVisible() {
+            return visible;
+        }
+
+        public void setVisible(boolean visible) {
+            this.visible = visible;
+            applyVisibility();
+        }
+
+        void applyVisibility() {
+            if (visibilitySwitch != null) {
+                visibilitySwitch.setWhichChild(visible ? Switch.CHILD_ALL : Switch.CHILD_NONE);
+            }
+        }
+
+        /** Extent of the surface: xmin, xmax, ymin, ymax, zmin, zmax. */
+        double[] extent() {
+            double[] e = {Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE};
+            for (org.apache.commons.math3.geometry.euclidean.threed.Vector3D v : ply.getVertices()) {
+                e[0] = Math.min(e[0], v.getX());
+                e[1] = Math.max(e[1], v.getX());
+                e[2] = Math.min(e[2], v.getY());
+                e[3] = Math.max(e[3], v.getY());
+                e[4] = Math.min(e[4], v.getZ());
+                e[5] = Math.max(e[5], v.getZ());
+            }
+            return e;
+        }
+    }
+
+    /** Eyes in the scene tree; the "Surfaces" node becomes the folder that switches all the surfaces. */
+    private void setup_scene_tree()
+    {
+        eyeTree = new EyeTree(jTree1);
+        DefaultTreeModel model = (DefaultTreeModel) jTree1.getModel();
+        DefaultMutableTreeNode root = (DefaultMutableTreeNode) model.getRoot();
+        for (int i = 0; i < root.getChildCount(); i++)
+        {
+            DefaultMutableTreeNode node = (DefaultMutableTreeNode) root.getChildAt(i);
+            if (node.toString().equals("Surfaces"))
+            {
+                node.setUserObject(new EyeTree.Item("Surfaces"));
+                surfacesFolderNode = node;
+            }
+            else if (node.toString().equals("Bounds"))
+            {
+                node.setUserObject(new EyeTree.Item("Bounds", new EyeTree.Toggle() {
+                    public boolean isVisible() {
+                        return boundsVisible;
+                    }
+                    public void setVisible(boolean visible) {
+                        boundsVisible = visible;
+                        if (visible && BoundingBoxBranchGroup.getParent() == null)
+                        {
+                            objTrans.addChild(BoundingBoxBranchGroup);
+                        }
+                        else if (!visible && BoundingBoxBranchGroup.getParent() != null)
+                        {
+                            BoundingBoxBranchGroup.detach();
+                        }
+                    }
+                }));
+            }
+            else if (node.toString().equals("Seeds") || node.toString().equals("Wells"))
+            {
+                node.setUserObject(new EyeTree.Item(node.toString()));
+            }
+        }
+        jTree1.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                showTreePopup(e);
+            }
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                showTreePopup(e);
+            }
+        });
+        jButton5.setToolTipText("Volume of interest: seeds, wells and surfaces outside it (or inside the hidden volume) are not shown");
+        jButtonAddSurfaces.setToolTipText("Add one or more surfaces from PLY files (ASCII, triangulated). Right click a surface in the tree to remove it.");
+    }
+
+    private String uniqueSurfaceName(String name)
+    {
+        String candidate = name;
+        int n = 2;
+        boolean again = true;
+        while (again)
+        {
+            again = false;
+            for (SurfaceEntry e : surfaceEntries)
+            {
+                if (e.name.equals(candidate))
+                {
+                    candidate = name + " (" + n + ")";
+                    n++;
+                    again = true;
+                    break;
+                }
+            }
+        }
+        return candidate;
+    }
+
+    /** Asks for one or more PLY files and shows them in the 3D view and in the tree. */
+    private void addSurfaces()
+    {
+        File start = lastSurfaceFolder;
+        if (start == null && OutputFolder != null && !OutputFolder.isEmpty())
+        {
+            start = new File(OutputFolder);
+        }
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(start);
+        fc.setDialogTitle("Add surfaces (several PLY files can be selected)");
+        fc.setMultiSelectionEnabled(true);
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("PLY surfaces (*.ply)", "ply"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION)
+        {
+            return;
+        }
+        File[] files = fc.getSelectedFiles();
+        if (files == null || files.length == 0)
+        {
+            return;
+        }
+        java.util.Arrays.sort(files);
+        lastSurfaceFolder = files[0].getParentFile();
+
+        ArrayList<SurfaceEntry> added = new ArrayList<SurfaceEntry>();
+        StringBuilder failed = new StringBuilder();
+        for (File f : files)
+        {
+            java.io.InputStream stream = null;
+            try
+            {
+                stream = new java.io.BufferedInputStream(new java.io.FileInputStream(f));
+                PLYParser ply = new PLYParser(stream);
+                if (ply.getVertices().isEmpty() || ply.getFaces().isEmpty())
+                {
+                    throw new IOException("the file has no vertices or no faces");
+                }
+                for (int[] face : ply.getFaces())
+                {
+                    if (face.length != 3)
+                    {
+                        throw new IOException("only triangulated surfaces are supported (found a face with " + face.length + " vertices)");
+                    }
+                }
+                float[] c = SURFACE_COLORS[(surfaceEntries.size() + added.size()) % SURFACE_COLORS.length];
+                added.add(new SurfaceEntry(uniqueSurfaceName(f.getName()), ply, new Color3f(c[0], c[1], c[2])));
+            }
+            catch (Exception e)
+            {
+                Tough2Viewer.toLogFile("PLY import " + f.getName() + ": " + e);
+                failed.append("  ").append(f.getName()).append(": ").append(e.getMessage()).append("\n");
+            }
+            finally
+            {
+                if (stream != null)
+                {
+                    try
+                    {
+                        stream.close();
+                    }
+                    catch (IOException ignored)
+                    {
+                        // nothing to do: the file has been read already
+                    }
+                }
+            }
+        }
+        if (failed.length() > 0)
+        {
+            JOptionPane.showMessageDialog(this, "These files could not be read:\n" + failed, "Add surfaces", JOptionPane.WARNING_MESSAGE);
+        }
+        if (added.isEmpty())
+        {
+            return;
+        }
+
+        // the surfaces are drawn inside the bounds of the model: offer to fit them if they do not fit
+        double[] all = {Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE};
+        ArrayList<SurfaceEntry> everything = new ArrayList<SurfaceEntry>(surfaceEntries);
+        everything.addAll(added);
+        for (SurfaceEntry e : everything)
+        {
+            double[] x = e.extent();
+            for (int k = 0; k < 6; k += 2)
+            {
+                all[k] = Math.min(all[k], x[k]);
+                all[k + 1] = Math.max(all[k + 1], x[k + 1]);
+            }
+        }
+        boolean outside = false;
+        for (SurfaceEntry e : added)
+        {
+            double[] x = e.extent();
+            outside = outside || x[0] < xmin || x[1] > xmax || x[2] < ymin || x[3] > ymax || x[4] < zmin || x[5] > zmax;
+        }
+        boolean boundsChanged = false;
+        if (outside)
+        {
+            String msg = "The surfaces extend outside the current bounds of the model.\n"
+                    + "Surfaces: X " + all[0] + " to " + all[1] + ", Y " + all[2] + " to " + all[3] + ", Z " + all[4] + " to " + all[5] + "\n"
+                    + "Model:    X " + xmin + " to " + xmax + ", Y " + ymin + " to " + ymax + ", Z " + zmin + " to " + zmax + "\n\n"
+                    + "Set the bounds of the model to the extent of the surfaces?\n"
+                    + "(Seeds and wells that are already shown keep their position: add them again if the bounds change.)";
+            if (JOptionPane.showConfirmDialog(this, msg, "Add surfaces", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)
+            {
+                xmin = (float) all[0];
+                xmax = (float) all[1];
+                ymin = (float) all[2];
+                ymax = (float) all[3];
+                zmin = (float) all[4];
+                zmax = (float) all[5];
+                boundsChanged = true;
+            }
+        }
+
+        DefaultTreeModel model = (DefaultTreeModel) jTree1.getModel();
+        for (SurfaceEntry e : added)
+        {
+            surfaceEntries.add(e);
+            if (surfacesFolderNode != null)
+            {
+                DefaultMutableTreeNode child = new DefaultMutableTreeNode(new EyeTree.Item(e.name, e));
+                e.node = child;
+                model.insertNodeInto(child, surfacesFolderNode, surfacesFolderNode.getChildCount());
+                jTree1.scrollPathToVisible(new TreePath(child.getPath()));
+            }
+        }
+        if (boundsChanged)
+        {
+            recompute_bounds();//also rebuilds the shapes of all the surfaces
+        }
+        else
+        {
+            for (SurfaceEntry e : added)
+            {
+                buildSurfaceShape(e);
+            }
+        }
+        eyeTree.refresh();
+    }
+
+    /** Right click on a surface (or on the Surfaces folder): remove it from the scene. */
+    private void showTreePopup(java.awt.event.MouseEvent e)
+    {
+        if (!e.isPopupTrigger())
+        {
+            return;
+        }
+        TreePath path = jTree1.getPathForLocation(e.getX(), e.getY());
+        if (path == null)
+        {
+            return;
+        }
+        final DefaultMutableTreeNode node = (DefaultMutableTreeNode) path.getLastPathComponent();
+        SurfaceEntry found = null;
+        for (SurfaceEntry s : surfaceEntries)
+        {
+            if (s.node == node)
+            {
+                found = s;
+            }
+        }
+        final SurfaceEntry entry = found;
+        if (entry == null && !(node == surfacesFolderNode && !surfaceEntries.isEmpty()))
+        {
+            return;
+        }
+        jTree1.setSelectionPath(path);
+        JPopupMenu menu = new JPopupMenu();
+        javax.swing.JMenuItem item = new javax.swing.JMenuItem(entry != null ? "Remove " + entry.name : "Remove all surfaces");
+        item.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent ev) {
+                if (entry != null)
+                {
+                    removeSurface(entry);
+                }
+                else
+                {
+                    for (SurfaceEntry s : new ArrayList<SurfaceEntry>(surfaceEntries))
+                    {
+                        removeSurface(s);
+                    }
+                }
+                eyeTree.refresh();
+            }
+        });
+        menu.add(item);
+        menu.show(jTree1, e.getX(), e.getY());
+    }
+
+    private void removeSurface(SurfaceEntry e)
+    {
+        if (e.branch != null)
+        {
+            e.branch.detach();
+            e.branch = null;
+            e.visibilitySwitch = null;
+        }
+        if (e.node != null && e.node.getParent() != null)
+        {
+            ((DefaultTreeModel) jTree1.getModel()).removeNodeFromParent(e.node);
+        }
+        surfaceEntries.remove(e);
+    }
+
+    /** Opens the window of the volume of interest: what is outside it (or inside the hidden volume) is not shown. */
+    private void showSetVoi()
+    {
+        if (SET_VOIWindow == null)
+        {
+            SET_VOIWindow = new SetVoi(voi, new Runnable() {
+                public void run() {
+                    applyVoi();
+                }
+            });
+        }
+        else
+        {
+            SET_VOIWindow.refreshFromVolume();
+        }
+        SET_VOIWindow.setVisible(true);
+    }
+
+    /** Seeds, wells and surfaces follow the volume of interest. */
+    private void applyVoi()
+    {
+        for (PointGroup g : pointGroups)
+        {
+            g.update();
+        }
+        rebuildSurfaceShapes();
+    }
+
+    /** (Re)builds the 3D shape of a surface with the current bounds and scale factor. */
+    private void buildSurfaceShape(SurfaceEntry e)
+    {
+        if (e.branch != null)
+        {
+            e.branch.detach();
+            e.branch = null;
+            e.visibilitySwitch = null;
+        }
+        double cx = (xmin + xmax) / 2.0;
+        double cy = (ymin + ymax) / 2.0;
+        double cz = (zmin + zmax) / 2.0;
+        //same placement as the seeds and the wells: (coordinate - centre of the bounds) * scale factor
+        java.util.function.Predicate<double[]> keep = null;
+        if (voi.active)
+        {
+            keep = new java.util.function.Predicate<double[]>() {
+                public boolean test(double[] c) {
+                    return voi.contains(c[0], c[1], c[2]);
+                }
+            };
+        }
+        Surface_PLY_Shape3D shape = new Surface_PLY_Shape3D(e.ply, 0f, 0f, 0f, cx, cy, cz, scalefactor, 1.0, keep);
+        shape.setNewColor(e.color, new Color3f(0f, 0f, 0f), e.color, new Color3f(0.5f, 0.5f, 0.5f), 60.0f, 0.2f, null);
+        Switch sw = new Switch();
+        sw.setCapability(Switch.ALLOW_SWITCH_READ);
+        sw.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        sw.addChild(shape);
+        BranchGroup bg = new BranchGroup();
+        bg.setCapability(BranchGroup.ALLOW_DETACH);
+        bg.addChild(sw);
+        e.visibilitySwitch = sw;
+        e.branch = bg;
+        e.applyVisibility();
+        objTrans.addChild(bg);
+    }
+
+    private void rebuildSurfaceShapes()
+    {
+        for (SurfaceEntry e : surfaceEntries)
+        {
+            buildSurfaceShape(e);
+        }
+    }
+
     public boolean add_points_to_virtual_scene(String name,Double[][] array,int n,int type,float size,int add_to_seeds,Color3f SphereColor,boolean gray)
     {
         
@@ -936,17 +1319,23 @@ private void runvoro2mesh()throws IOException, InterruptedException {
             return false;
         };
         
+        final Switch pointsSwitch = new Switch(Switch.CHILD_MASK);
+        pointsSwitch.setCapability(Switch.ALLOW_SWITCH_READ);
+        pointsSwitch.setCapability(Switch.ALLOW_SWITCH_WRITE);
+        final PointGroup pointsToggle = new PointGroup(array, n, pointsSwitch);
+        pointGroups.add(pointsToggle);
         if(add_to_seeds>0)
         {
             MeshPoints.add(array);
-            add_tree_name("Seeds",name);   
+            add_tree_name("Seeds",new EyeTree.Item(name,pointsToggle));//hiding the seeds does not remove them from the exported mesh points
         }
         else
         {
-            add_tree_name("Wells",name);
+            add_tree_name("Wells",new EyeTree.Item(name,pointsToggle));
         }
         BranchGroup boxBranch = new BranchGroup();  
         boxBranch.setCapability(BranchGroup.ALLOW_DETACH);  
+        boxBranch.addChild(pointsSwitch);
         for(int i=0;i<n;i++)
         {
             
@@ -981,13 +1370,14 @@ private void runvoro2mesh()throws IOException, InterruptedException {
                      BoxTrans.addChild(sphere);
                 }
             }
-            boxBranch.addChild(BoxTrans);
+            pointsSwitch.addChild(BoxTrans);
         }
         if(add_to_seeds>0)
         {ObjectArraySeeds.add(boxBranch);}
         else
         {ObjectArrayWells.add(boxBranch);}
         
+        pointsToggle.update();//eye and volume of interest
         objTrans.addChild(boxBranch);
         return true;
     }
@@ -1045,9 +1435,6 @@ private void runvoro2mesh()throws IOException, InterruptedException {
     private javax.swing.JButton jButtonGenerateMesh3D;
     private javax.swing.JButton jButtonOptions;
     private javax.swing.JButton jButtonSetBound;
-    private javax.swing.JButton jButtonTestAddSphere;
-    private javax.swing.JButton jButtonTestRemove;
-    private javax.swing.JComboBox jComboAction;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JMenuBar jMenuBar1;
     private javax.swing.JPanel jPanel1;

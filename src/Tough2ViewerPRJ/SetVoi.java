@@ -31,38 +31,155 @@ public class SetVoi extends javax.swing.JFrame {
     /**
      * Creates new form SetRoi
      */
+    /**
+     * State of a volume of interest that does not belong to the loaded TOUGH2 model (e.g. the one of the mesh generator).
+     * Arrays are ordered xmin, ymin, zmin, xmax, ymax, zmax.
+     */
+    public static final class Volume {
+
+        public final float[] roi = new float[6];
+        public final float[] init = new float[6];
+        public final float[] hide = new float[6];
+        public boolean useHide = false;
+        /** False until the user applies something in the window: until then the volume does not hide anything. */
+        public boolean active = false;
+
+        /** Sets the whole extent: the volume of interest returns to it with Reset. */
+        public void setExtent(float xmin, float ymin, float zmin, float xmax, float ymax, float zmax) {
+            float[] e = {xmin, ymin, zmin, xmax, ymax, zmax};
+            System.arraycopy(e, 0, init, 0, 6);
+            if (!active) {
+                System.arraycopy(e, 0, roi, 0, 6);
+                setDefaultHide();
+            }
+        }
+
+        public void setDefaultHide() {
+            hide[0] = init[0];
+            hide[1] = init[1];
+            hide[2] = (init[2] + init[5]) / 2;
+            hide[3] = (init[0] + init[3]) / 2;
+            hide[4] = (init[1] + init[4]) / 2;
+            hide[5] = init[5];
+        }
+
+        private static boolean inside(float[] b, double x, double y, double z) {
+            return x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
+        }
+
+        /** True when a point is shown: inside the volume of interest and not inside the hidden volume. */
+        public boolean contains(double x, double y, double z) {
+            if (!active) {
+                return true;
+            }
+            return inside(roi, x, y, z) && !(useHide && inside(hide, x, y, z));
+        }
+    }
+
+    private Volume local;//null: the volume of interest of the loaded TOUGH2 model
+    private Runnable onChange;
+
     public SetVoi() {
+        this(null, null);
+    }
+
+    /**
+     * Window for a volume of interest that is kept in the given object and not in the loaded model.
+     *
+     * @param local the volume of interest to edit
+     * @param onChange called when the user changes it
+     */
+    public SetVoi(Volume local, Runnable onChange) {
+        this.local = local;
+        this.onChange = onChange;
         initComponents();
         initROI();
-        ROI_xmin = Tough2Viewer.dataobj.get_ROI_xmin();
-        ROI_ymin = Tough2Viewer.dataobj.get_ROI_ymin();
-        ROI_zmin = Tough2Viewer.dataobj.get_ROI_zmin();
-        ROI_xmax = Tough2Viewer.dataobj.get_ROI_xmax();
-        ROI_ymax = Tough2Viewer.dataobj.get_ROI_ymax();
-        ROI_zmax = Tough2Viewer.dataobj.get_ROI_zmax();
-
-        jTextField1.setText(Float.toString(ROI_xmin));
-        jTextField2.setText(Float.toString(ROI_xmax));
-        jTextField3.setText(Float.toString(ROI_ymin));
-        jTextField4.setText(Float.toString(ROI_ymax));
-        jTextField5.setText(Float.toString(ROI_zmin));
-        jTextField6.setText(Float.toString(ROI_zmax));
-
-        if (Tough2Viewer.dataobj.get_useHideROI()) {
-            updateWindowHideROI();
-            jCheckBoxHideThisRoi.setSelected(true);
-        }
+        updateWindowHideROI();
+        jCheckBoxHideThisRoi.setSelected(readUseHide());
         buttonGroup1.add(jRadioButton1);
         buttonGroup1.add(jRadioButton2);
+        if (local != null) {
+            //there are no blocks to pick and nothing to export outside a TOUGH2 model
+            jToggleButton1.setEnabled(false);
+            jToggleButton2.setEnabled(false);
+            jRadioButton1.setEnabled(false);
+            jRadioButton2.setEnabled(false);
+            jButton1.setEnabled(false);
+        }
+    }
+
+    /** Shows again the values of the volume (they may have changed since the window was created). */
+    public void refreshFromVolume() {
+        initROI();
+        updateWindowHideROI();
+        jCheckBoxHideThisRoi.setSelected(readUseHide());
+    }
+
+    private float[] readRoi() {
+        if (local != null) {
+            return local.roi.clone();
+        }
+        return new float[]{Tough2Viewer.dataobj.get_ROI_xmin(), Tough2Viewer.dataobj.get_ROI_ymin(), Tough2Viewer.dataobj.get_ROI_zmin(),
+            Tough2Viewer.dataobj.get_ROI_xmax(), Tough2Viewer.dataobj.get_ROI_ymax(), Tough2Viewer.dataobj.get_ROI_zmax()};
+    }
+
+    private void writeRoi(float[] r) {
+        if (local != null) {
+            System.arraycopy(r, 0, local.roi, 0, 6);
+            local.active = true;
+            return;
+        }
+        Tough2Viewer.dataobj.set_ROI_xmin(r[0]);
+        Tough2Viewer.dataobj.set_ROI_ymin(r[1]);
+        Tough2Viewer.dataobj.set_ROI_zmin(r[2]);
+        Tough2Viewer.dataobj.set_ROI_xmax(r[3]);
+        Tough2Viewer.dataobj.set_ROI_ymax(r[4]);
+        Tough2Viewer.dataobj.set_ROI_zmax(r[5]);
+    }
+
+    private float[] readHide() {
+        if (local != null) {
+            return local.hide.clone();
+        }
+        return new float[]{Tough2Viewer.dataobj.get_HideROI_xmin(), Tough2Viewer.dataobj.get_HideROI_ymin(), Tough2Viewer.dataobj.get_HideROI_zmin(),
+            Tough2Viewer.dataobj.get_HideROI_xmax(), Tough2Viewer.dataobj.get_HideROI_ymax(), Tough2Viewer.dataobj.get_HideROI_zmax()};
+    }
+
+    private void writeHide(float[] h) {
+        if (local != null) {
+            System.arraycopy(h, 0, local.hide, 0, 6);
+            local.active = true;
+            return;
+        }
+        Tough2Viewer.dataobj.set_HideROI_xmin(h[0]);
+        Tough2Viewer.dataobj.set_HideROI_ymin(h[1]);
+        Tough2Viewer.dataobj.set_HideROI_zmin(h[2]);
+        Tough2Viewer.dataobj.set_HideROI_xmax(h[3]);
+        Tough2Viewer.dataobj.set_HideROI_ymax(h[4]);
+        Tough2Viewer.dataobj.set_HideROI_zmax(h[5]);
+    }
+
+    private boolean readUseHide() {
+        return local != null ? local.useHide : Tough2Viewer.dataobj.get_useHideROI();
+    }
+
+    private void writeUseHide(boolean value) {
+        if (local != null) {
+            local.useHide = value;
+            local.active = true;
+        } else {
+            Tough2Viewer.dataobj.set_UseHideROI(value);
+        }
     }
 
     private void initROI() {
-        ROI_xmin = Tough2Viewer.dataobj.get_ROI_xmin();
-        ROI_ymin = Tough2Viewer.dataobj.get_ROI_ymin();
-        ROI_zmin = Tough2Viewer.dataobj.get_ROI_zmin();
-        ROI_xmax = Tough2Viewer.dataobj.get_ROI_xmax();
-        ROI_ymax = Tough2Viewer.dataobj.get_ROI_ymax();
-        ROI_zmax = Tough2Viewer.dataobj.get_ROI_zmax();
+        float[] r = readRoi();
+        ROI_xmin = r[0];
+        ROI_ymin = r[1];
+        ROI_zmin = r[2];
+        ROI_xmax = r[3];
+        ROI_ymax = r[4];
+        ROI_zmax = r[5];
 
         jTextField1.setText(Float.toString(ROI_xmin));
         jTextField2.setText(Float.toString(ROI_xmax));
@@ -73,19 +190,13 @@ public class SetVoi extends javax.swing.JFrame {
     }
 
     private void updateWindowHideROI() {
-        float HideROI_xmin = Tough2Viewer.dataobj.get_HideROI_xmin();
-        float HideROI_ymin = Tough2Viewer.dataobj.get_HideROI_ymin();
-        float HideROI_zmin = Tough2Viewer.dataobj.get_HideROI_zmin();
-        float HideROI_xmax = Tough2Viewer.dataobj.get_HideROI_xmax();
-        float HideROI_ymax = Tough2Viewer.dataobj.get_HideROI_ymax();
-        float HideROI_zmax = Tough2Viewer.dataobj.get_HideROI_zmax();
-
-        jTextField7.setText(Float.toString(HideROI_xmin));
-        jTextField8.setText(Float.toString(HideROI_xmax));
-        jTextField9.setText(Float.toString(HideROI_ymin));
-        jTextField10.setText(Float.toString(HideROI_ymax));
-        jTextField11.setText(Float.toString(HideROI_zmin));
-        jTextField12.setText(Float.toString(HideROI_zmax));
+        float[] h = readHide();
+        jTextField7.setText(Float.toString(h[0]));
+        jTextField8.setText(Float.toString(h[3]));
+        jTextField9.setText(Float.toString(h[1]));
+        jTextField10.setText(Float.toString(h[4]));
+        jTextField11.setText(Float.toString(h[2]));
+        jTextField12.setText(Float.toString(h[5]));
     }
 
     /**
@@ -709,53 +820,54 @@ public class SetVoi extends javax.swing.JFrame {
     }//GEN-LAST:event_jButton1ActionPerformed
 
     public void ResetROI() {
-        Tough2Viewer.dataobj.set_INIT_ROI();
+        if (local != null) {
+            writeRoi(local.init);
+        } else {
+            Tough2Viewer.dataobj.set_INIT_ROI();
+        }
         initROI();
         repaintMyModels();
     }
 
     public void UpdateROI() {
-        ROI_xmin = Float.parseFloat((String) jTextField1.getText());
-        ROI_ymin = Float.parseFloat((String) jTextField3.getText());
-        ROI_zmin = Float.parseFloat((String) jTextField5.getText());
-        ROI_xmax = Float.parseFloat((String) jTextField2.getText());
-        ROI_ymax = Float.parseFloat((String) jTextField4.getText());
-        ROI_zmax = Float.parseFloat((String) jTextField6.getText());
-
-        Tough2Viewer.dataobj.set_ROI_xmin(ROI_xmin);
-        Tough2Viewer.dataobj.set_ROI_ymin(ROI_ymin);
-        Tough2Viewer.dataobj.set_ROI_zmin(ROI_zmin);
-        Tough2Viewer.dataobj.set_ROI_xmax(ROI_xmax);
-        Tough2Viewer.dataobj.set_ROI_ymax(ROI_ymax);
-        Tough2Viewer.dataobj.set_ROI_zmax(ROI_zmax);
+        float xmin = Float.parseFloat((String) jTextField1.getText());
+        float ymin = Float.parseFloat((String) jTextField3.getText());
+        float zmin = Float.parseFloat((String) jTextField5.getText());
+        float xmax = Float.parseFloat((String) jTextField2.getText());
+        float ymax = Float.parseFloat((String) jTextField4.getText());
+        float zmax = Float.parseFloat((String) jTextField6.getText());
+        ROI_xmin = xmin;
+        ROI_ymin = ymin;
+        ROI_zmin = zmin;
+        ROI_xmax = xmax;
+        ROI_ymax = ymax;
+        ROI_zmax = zmax;
+        writeRoi(new float[]{xmin, ymin, zmin, xmax, ymax, zmax});
         repaintMyModels();
-
     }
 
     public void setHideROI() {
         try {
             float HideROI_xmin = Float.parseFloat((String) jTextField7.getText());
-
             float HideROI_ymin = Float.parseFloat((String) jTextField9.getText());
             float HideROI_zmin = Float.parseFloat((String) jTextField11.getText());
             float HideROI_xmax = Float.parseFloat((String) jTextField8.getText());
             float HideROI_ymax = Float.parseFloat((String) jTextField10.getText());
             float HideROI_zmax = Float.parseFloat((String) jTextField12.getText());
-
-            Tough2Viewer.dataobj.set_HideROI_xmin(HideROI_xmin);
-            Tough2Viewer.dataobj.set_HideROI_ymin(HideROI_ymin);
-            Tough2Viewer.dataobj.set_HideROI_zmin(HideROI_zmin);
-            Tough2Viewer.dataobj.set_HideROI_xmax(HideROI_xmax);
-            Tough2Viewer.dataobj.set_HideROI_ymax(HideROI_ymax);
-            Tough2Viewer.dataobj.set_HideROI_zmax(HideROI_zmax);
+            writeHide(new float[]{HideROI_xmin, HideROI_ymin, HideROI_zmin, HideROI_xmax, HideROI_ymax, HideROI_zmax});
             repaintMyModels();
-
         } catch (Exception e) {
             Tough2ViewerPRJ.ErrorReporter.report(e);
         }
     }
 
     public void repaintMyModels() {
+        if (local != null) {
+            if (onChange != null) {
+                onChange.run();
+            }
+            return;
+        }
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D.repaint_model();
         }
@@ -779,13 +891,18 @@ public class SetVoi extends javax.swing.JFrame {
     }
 
     public void setDefaultHideRoi() {
-        Tough2Viewer.dataobj.set_default_HideROI();
+        if (local != null) {
+            local.setDefaultHide();
+            local.active = true;
+        } else {
+            Tough2Viewer.dataobj.set_default_HideROI();
+        }
         updateWindowHideROI();
         repaintMyModels();
     }
 
     public void setUseHide() {
-        Tough2Viewer.dataobj.set_UseHideROI(jCheckBoxHideThisRoi.isSelected());
+        writeUseHide(jCheckBoxHideThisRoi.isSelected());
         repaintMyModels();
     }
 

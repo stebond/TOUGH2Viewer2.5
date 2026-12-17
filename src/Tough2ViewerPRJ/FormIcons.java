@@ -110,7 +110,6 @@ public final class FormIcons {
         t("well", "27408B", "InputWellsFrm");
         t("well", "7A8B1F", "MeshGen.ImportWellPath");
         t("mesh", "138D90", "MeshGen.MeshGenerator3D");
-        t("mesh", "27408B", "MeshGen.MeshGenerator3D_1");
         t("mesh", "7A8B1F", "MeshGen.NewClass");
         t("mesh", "E07B00", "MeshGen.NewJFrame");
         t("sliders", "8D6E3F", "MeshGen.SetBounds");

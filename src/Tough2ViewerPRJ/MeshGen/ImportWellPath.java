@@ -2110,7 +2110,9 @@ public class ImportWellPath extends javax.swing.JDialog {
                 //
                    
                     linea=(String) dis.readLine();
-                    if(linea.contains("#"))continue;
+                    if(linea==null || linea.contains("#"))continue;
+                    linea=normalize_line(linea);
+                    if(linea.isEmpty())continue;
                     TotalLinePoints.add(linea);
                    
                 
@@ -2124,7 +2126,49 @@ public class ImportWellPath extends javax.swing.JDialog {
         {
             return false;
         }
+        if(!TotalLinePoints.isEmpty() && is_numeric_point((String)TotalLinePoints.get(0)))
+        {
+            TotalLinePoints.add(0,"X Y Z");//the file has no header line: the first line is already a point
+        }
         return true;
+    }
+
+    /**
+     * Brings a line of the points file to values separated by single spaces, whatever the file uses:
+     * spaces, tabs, commas or semicolons (with a decimal point or, with semicolons or tabs, a decimal comma).
+     */
+    private static String normalize_line(String line)
+    {
+        String t=line.replace("\uFEFF","").replace("\"","").trim();
+        if(t.indexOf(';')>=0)
+        {
+            t=t.replace(',','.').replace(';',' ');//semicolon separated: commas are decimal commas
+        }
+        else if(t.indexOf('\t')>=0)
+        {
+            t=t.replace(',','.').replace('\t',' ');//tab separated: commas are decimal commas
+        }
+        else
+        {
+            t=t.replace(',',' ');//comma separated (or spaces)
+        }
+        return t.replaceAll("\\s+"," ").trim();
+    }
+
+    /** True when the first three values of the line are numbers. */
+    private static boolean is_numeric_point(String line)
+    {
+        String[] v=line.trim().split(" ");
+        if(v.length<3)return false;
+        try
+        {
+            for(int i=0;i<3;i++)Double.parseDouble(v[i]);
+            return true;
+        }
+        catch(NumberFormatException e)
+        {
+            return false;
+        }
     }
  public void toINIPathFile() {
         String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");

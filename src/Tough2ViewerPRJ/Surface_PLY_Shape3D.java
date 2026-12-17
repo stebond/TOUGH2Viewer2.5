@@ -25,6 +25,15 @@ public class Surface_PLY_Shape3D extends Shape3D {
     NormalGenerator mioNG;
 
     public Surface_PLY_Shape3D(PLYParser ply_data, float xmin, float ymin, float zmin, double xminR, double yminR, double zminR, float scala, double Zfactor) {
+        this(ply_data, xmin, ymin, zmin, xminR, yminR, zminR, scala, Zfactor, null);
+    }
+
+    /**
+     * @param keep when not null, only the triangles whose centroid (in the coordinates of the PLY file) is accepted
+     * by this filter are drawn (e.g. the triangles inside a volume of interest)
+     */
+    public Surface_PLY_Shape3D(PLYParser ply_data, float xmin, float ymin, float zmin, double xminR, double yminR, double zminR, float scala, double Zfactor,
+            java.util.function.Predicate<double[]> keep) {
 
         //Graph attributes
         app = new Appearance();
@@ -70,6 +79,17 @@ public class Surface_PLY_Shape3D extends Shape3D {
 
         for (int i = 0; i < n_of_faces; i++) {
             int[] tmp = (int[]) ply_face_indices.get(i);
+            if (keep != null && tmp.length == 3) {
+                double[] centroid = new double[3];
+                for (int j = 0; j < 3; j++) {
+                    centroid[0] += vertex3d[tmp[j]].x / 3.0;
+                    centroid[1] += vertex3d[tmp[j]].y / 3.0;
+                    centroid[2] += vertex3d[tmp[j]].z / 3.0;
+                }
+                if (!keep.test(centroid)) {
+                    continue;
+                }
+            }
             if (tmp.length != 3) {
                 //warning, we handle just triangulate faces
             }

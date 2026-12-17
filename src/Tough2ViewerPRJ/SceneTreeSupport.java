@@ -119,7 +119,7 @@ class SceneTreeSupport {
 
     private final JTree tree;
     private final Host host;
-    private static final int EYE_WIDTH = 16;
+    static final int EYE_WIDTH = 16;
     private static final int EYE_GAP = 4;
 
     SceneTreeSupport(JTree tree, Host host) {
@@ -403,7 +403,7 @@ class SceneTreeSupport {
     }
 
     /** Eye drawn with Java2D, so no image files are needed. */
-    private static final class EyeIcon implements Icon {
+    static final class EyeIcon implements Icon {
 
         private final boolean open;
 
