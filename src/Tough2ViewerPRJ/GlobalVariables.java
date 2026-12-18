@@ -933,8 +933,31 @@ public class GlobalVariables {
         GlobalScale[index1][index2] = value;
     }
 
+    /**
+     * The working path is always the FOLDER of the model, with a final separator. Some windows pass the path of a file
+     * (the mesh file has no extension, so the folder cannot be found from the name): in that case the folder that contains the file is used.
+     */
     void set_WorkingPath(String value) {
-        WorkingPath = value;
+        WorkingPath = folderOf(value);
+    }
+
+    static String folderOf(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return value;
+        }
+        try {
+            File f = new File(value);
+            if (f.isFile()) {
+                File parent = f.getAbsoluteFile().getParentFile();
+                if (parent != null) {
+                    String s = parent.getPath();
+                    return s.endsWith(File.separator) ? s : s + File.separator;
+                }
+            }
+        } catch (SecurityException e) {
+            //the value is kept as it is
+        }
+        return value;
     }
 
     void addGener(String blockName) {
@@ -5065,9 +5088,9 @@ public boolean read_TOUGHREACT_file(File file) {
                 continue;
             }
             if (get_dataLoaded()) {
-                fileVTU = onlypath + "/out_" + Integer.toString(i_t) + ".vtu";
+                fileVTU = new java.io.File(onlypath, "out_" + Integer.toString(i_t) + ".vtu").getPath();
             } else {
-                fileVTU = onlypath + "/out" + ".vtu";
+                fileVTU = new java.io.File(onlypath, "out" + ".vtu").getPath();
             }
             int n_of_cells = VoroPPData.size();
             int total_vertex = 0;
@@ -5440,9 +5463,9 @@ public boolean read_TOUGHREACT_file(File file) {
                 continue;
             }
             if (get_dataLoaded()) {
-                fileVTU = onlypath + "/out_" + Integer.toString(i_t) + ".vtu";
+                fileVTU = new java.io.File(onlypath, "out_" + Integer.toString(i_t) + ".vtu").getPath();
             } else {
-                fileVTU = onlypath + "/out" + ".vtu";
+                fileVTU = new java.io.File(onlypath, "out" + ".vtu").getPath();
             }
             int n_of_cells = VoroPPData.size();
             int total_vertex = 0;

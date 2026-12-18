@@ -1710,7 +1710,7 @@ public class InputBoxVoroPlusPlus extends javax.swing.JFrame {
 
         try {
             // Open an output stream
-            String f_out = FilePathString + "/" + "MESH";
+            String f_out = new java.io.File(FilePathString, "MESH").getPath();
             FileOutputStream fos = new FileOutputStream(f_out, false);
             PrintStream ps;
             // Print a line of text

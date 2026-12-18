@@ -2276,7 +2276,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 String stringa = formatter.format(data);
                 String fileName = "SnapShot" + stringa + ".png";
                 String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-                String SuggestedFileName = FilePathString + "/" + fileName;
+                String SuggestedFileName = new java.io.File(FilePathString, fileName).getPath();
                 try {
                     File file = new File(SuggestedFileName);
                     ImageIO.write(bImage, "png", file);
@@ -2366,7 +2366,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 String fileName = "SnapShot" + stringadata + "_" + suffix + "_" + var_name + ".png";
                 fileName=fileName.replace("*", "");
                 String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-                String SuggestedFileName = FilePathString + "/" + fileName;
+                String SuggestedFileName = new java.io.File(FilePathString, fileName).getPath();
                 try {
                     File file = new File(SuggestedFileName);
                     ImageIO.write(bImage, "png", file);
@@ -2387,7 +2387,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
         final JFileChooser fc = new JFileChooser(FilePathString);
         String filename = "PickVoi.dat";
-        String SuggestedFileName = FilePathString + "/" + filename;
+        String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
         File suggestedFile = new File(SuggestedFileName);
         fc.setSelectedFile(suggestedFile);
         int returnVal = fc.showSaveDialog(this);
@@ -3055,8 +3055,8 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
             int the_clicked_block = (int) selected_blocks.get(0);
             String FileNameMesh = "MESH_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat";
             String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-            String File_out_mesh = FilePathString + "/" + FileNameMesh;
-            String File_out_tough2viewerdat = FilePathString + "/" + "Tough2Viewer_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat";
+            String File_out_mesh = new java.io.File(FilePathString, FileNameMesh).getPath();
+            String File_out_tough2viewerdat = new java.io.File(FilePathString, "Tough2Viewer_" + Tough2Viewer.dataobj.get_BlockName(the_clicked_block) + "_Conne_level_" + Integer.toString(multi_select_level) + ".dat").getPath();
             try {
                 FileOutputStream fos = new FileOutputStream(File_out_mesh, false);
                 FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);

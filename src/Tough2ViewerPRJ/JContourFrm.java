@@ -509,7 +509,7 @@ public class JContourFrm extends javax.swing.JFrame {
         String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
         final JFileChooser fc = new JFileChooser(FilePathString);
         String filename = "Contour_" + (String) jComboBox1.getSelectedItem() + "_T=" + Integer.toString(jSlider1.getValue()) + ".grd";
-        String SuggestedFileName = FilePathString + "/" + filename;
+        String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
         File suggestedFile = new File(SuggestedFileName);
         fc.setSelectedFile(suggestedFile);
         int returnVal = fc.showSaveDialog(this);

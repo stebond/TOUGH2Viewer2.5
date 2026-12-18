@@ -792,7 +792,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     final JFileChooser fc = new JFileChooser(FilePathString);
 
     String filename = "XY_all_values" + Tough2Viewer.dataobj.get_BlockName(startposition) + "_to_" + Tough2Viewer.dataobj.get_BlockName(endposition) + ".dat";
-    String SuggestedFileName = FilePathString + "/" + filename;
+    String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
     File suggestedFile = new File(SuggestedFileName);
     fc.setSelectedFile(suggestedFile);
     int returnVal = fc.showSaveDialog(this);
@@ -874,7 +874,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     final JFileChooser fc = new JFileChooser(FilePathString);
 
     String filename = "XY_values" + Tough2Viewer.dataobj.get_BlockName(startposition) + "_to_" + Tough2Viewer.dataobj.get_BlockName(endposition) + ".dat";
-    String SuggestedFileName = FilePathString + "/" + filename;
+    String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
     File suggestedFile = new File(SuggestedFileName);
     fc.setSelectedFile(suggestedFile);
     int returnVal = fc.showSaveDialog(this);

@@ -745,7 +745,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             string_data.add(line_tmp);
         }
         String FilePathString1 = Tough2Viewer.dataobj.get_WorkingPath();
-        String File_out_tough2viewerdat = FilePathString1 + "/" + "tough2viewer.dat";
+        String File_out_tough2viewerdat = new java.io.File(FilePathString1, "tough2viewer.dat").getPath();
         try {
 
             FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);
@@ -1094,7 +1094,7 @@ public class InputBoxBOAST extends javax.swing.JDialog {
             string_data.add(line_tmp);
         }
         String FilePathString1 = Tough2Viewer.dataobj.get_WorkingPath();
-        String File_out_tough2viewerdat = FilePathString1 + "/" + "tough2viewer.dat";
+        String File_out_tough2viewerdat = new java.io.File(FilePathString1, "tough2viewer.dat").getPath();
         try {
 
             FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);

@@ -528,7 +528,7 @@ private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     final JFileChooser fc = new JFileChooser(FilePathString);
 
     String filename = "XYFlow_All_values.dat";
-    String SuggestedFileName = FilePathString + "/" + filename;
+    String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
     File suggestedFile = new File(SuggestedFileName);
     fc.setSelectedFile(suggestedFile);
     int returnVal = fc.showSaveDialog(this);
@@ -663,7 +663,7 @@ private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
     final JFileChooser fc = new JFileChooser(FilePathString);
     String filename = "XYFlow_Single_value.dat";
-    String SuggestedFileName = FilePathString + "/" + filename;
+    String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
     File suggestedFile = new File(SuggestedFileName);
     fc.setSelectedFile(suggestedFile);
     int returnVal = fc.showSaveDialog(this);

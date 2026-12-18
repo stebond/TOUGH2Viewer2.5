@@ -1273,6 +1273,7 @@ public class ImportWellPath extends javax.swing.JDialog {
            
             if(read_in(FilePath))
             {
+                tmp.registerInputFile(file);//a copy of the points is kept in the project folder
                 String singolLine="";
                for( int i=0;i<TotalLinePoints.size();i++){
                    singolLine+=(String)TotalLinePoints.get(i)+"\n";

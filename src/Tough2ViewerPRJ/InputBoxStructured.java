@@ -369,7 +369,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
         //
         ArrayList string_data = RadialWedge.build(true, jCheckBox1.isSelected(), jCheckBox3.isSelected(), jTextField3.getText());
         String FilePathString1 = Tough2Viewer.dataobj.get_WorkingPath();
-        String File_out_tough2viewerdat = FilePathString1 + "/" + "tough2viewer.dat";
+        String File_out_tough2viewerdat = new File(FilePathString1, "tough2viewer.dat").getPath();
         try {
 
             FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);
@@ -577,7 +577,7 @@ public class InputBoxStructured extends javax.swing.JDialog {
             string_data.add(line_tmp);
         }
         String FilePathString1 = Tough2Viewer.dataobj.get_WorkingPath();
-        String File_out_tough2viewerdat = FilePathString1 + "//" + "tough2viewer.dat";
+        String File_out_tough2viewerdat = new File(FilePathString1, "tough2viewer.dat").getPath();
         try {
 
             FileOutputStream fos2 = new FileOutputStream(File_out_tough2viewerdat, false);

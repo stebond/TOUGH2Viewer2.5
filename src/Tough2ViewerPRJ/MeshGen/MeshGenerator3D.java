@@ -685,11 +685,10 @@ private void runvoro2mesh()throws IOException, InterruptedException {
     }//GEN-LAST:event_jButtonOptionsActionPerformed
 
     private void jButtonGenerateMesh3DActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonGenerateMesh3DActionPerformed
-        if (OutputFolder=="")
-        {
-             SelectOutputFolder();
+        if (!ensureOutputFolder()) {
+            return;
         }
-        String filename=OutputFolder+"/in.dat";
+        String filename=new File(OutputFolder,"in.dat").getPath();
         try {
             FileOutputStream fos = new FileOutputStream(filename, false);
             PrintStream ps;
@@ -741,12 +740,11 @@ private void runvoro2mesh()throws IOException, InterruptedException {
     }//GEN-LAST:event_jButtonAddPointsActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-         if (OutputFolder=="")
-        {
-             SelectOutputFolder();
+         if (!ensureOutputFolder()) {
+            return;
         }
         
-        String filename=OutputFolder+"/voro.par";
+        String filename=new File(OutputFolder,"voro.par").getPath();
         ArrayList voropar=new ArrayList();
         voropar.add("!VORO:PAR Created by TOUGH2Viewer");
         voropar.add("x_max="+Double.toString(xmax));
@@ -796,9 +794,82 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         SelectProjectFolder SelProjFolderDialog=new SelectProjectFolder(this,true);
         
         SelProjFolderDialog.setVisible(true);
-        if(SelProjFolderDialog.returnStatus==RET_OK)
+        if(SelProjFolderDialog.returnStatus==RET_OK && SelProjFolderDialog.WorkingFolder != null)
         {
             OutputFolder=SelProjFolderDialog.WorkingFolder;
+            copyInputFilesToProject();
+        }
+    }
+
+    /** Asks for the project folder if it has not been chosen yet. Returns false if the user did not choose one. */
+    private boolean ensureOutputFolder()
+    {
+        if (OutputFolder == null || OutputFolder.isEmpty())
+        {
+            SelectOutputFolder();
+        }
+        return OutputFolder != null && !OutputFolder.isEmpty();
+    }
+
+    /** Input files (e.g. the points of a well) read from other folders: a copy is kept in the project folder, so that the example can be reproduced. */
+    private final ArrayList<File> inputFilesOfProject = new ArrayList<File>();
+
+    void registerInputFile(File f)
+    {
+        if (f == null || !f.isFile())
+        {
+            return;
+        }
+        for (File g : inputFilesOfProject)
+        {
+            if (g.getAbsoluteFile().equals(f.getAbsoluteFile()))
+            {
+                return;
+            }
+        }
+        inputFilesOfProject.add(f);
+        if (OutputFolder != null && !OutputFolder.isEmpty())
+        {
+            copyInputFilesToProject();
+        }
+    }
+
+    private void copyInputFilesToProject()
+    {
+        File dir = new File(OutputFolder);
+        if (!dir.isDirectory())
+        {
+            return;
+        }
+        for (File f : inputFilesOfProject)
+        {
+            try
+            {
+                File target = new File(dir, f.getName());
+                if (target.getCanonicalFile().equals(f.getCanonicalFile()))
+                {
+                    continue; // the file is already in the project folder
+                }
+                if (target.exists() && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(target.toPath()), java.nio.file.Files.readAllBytes(f.toPath())))
+                {
+                    continue; // same file already copied
+                }
+                int n = 1;
+                String name = f.getName();
+                int dot = name.lastIndexOf('.');
+                String base = dot > 0 ? name.substring(0, dot) : name;
+                String ext = dot > 0 ? name.substring(dot) : "";
+                while (target.exists())
+                {
+                    target = new File(dir, base + "_" + n + ext);
+                    n++;
+                }
+                java.nio.file.Files.copy(f.toPath(), target.toPath());
+            }
+            catch (IOException | RuntimeException e)
+            {
+                Tough2Viewer.toLogFile("Unable to copy " + f + " into the project folder: " + e.getMessage());
+            }
         }
     }
     private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed

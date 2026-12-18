@@ -113,7 +113,7 @@ class ImageDisplayer extends JFrame implements ActionListener {
         String Variable_Name = Tough2Viewer.dataobj.get_variables_name(actualVariableToPlot);
         String fileName = "SnapShot" + stringa + "_" + Variable_Name + ".png";
         String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-        String SuggestedFileName = FilePathString + "/" + fileName;
+        String SuggestedFileName = new java.io.File(FilePathString, fileName).getPath();
         File suggestedFile = new File(SuggestedFileName);
         final JFileChooser fc = new JFileChooser(FilePathString);
         fc.setSelectedFile(suggestedFile);

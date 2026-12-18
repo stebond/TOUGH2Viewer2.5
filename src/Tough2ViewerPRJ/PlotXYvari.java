@@ -992,7 +992,7 @@ public class PlotXYvari extends javax.swing.JFrame {
         String stringa = formatter.format(data);
         String filename = stringa+"_ChartC" + Tough2Viewer.dataobj.get_DataFileName() + ".png";
             String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-            String SuggestedFileName = FilePathString + "/" + filename;
+            String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
         try
         {
 		int width=Integer.parseInt(jTextField6.getText());

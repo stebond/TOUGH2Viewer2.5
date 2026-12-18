@@ -24,19 +24,57 @@ public class SelectProjectFolder extends javax.swing.JDialog {
     public int returnStatus = RET_CANCEL;
     String currentPath;
     String WorkingFolder;
+    private static final String PREF_BASE = "meshgen_project_base_folder";
+    private File baseFolder;
+
     public SelectProjectFolder(java.awt.Frame parent, boolean modal) {
          super(parent, modal);
         initComponents();
         setTitle("Select project folder");
-        String current_dir= System.getProperty("user.dir");
-        jLabel2.setText(current_dir);
+        // the project folders are created in the last folder used (not in the folder of the program)
+        String saved = java.util.prefs.Preferences.userNodeForPackage(SelectProjectFolder.class).get(PREF_BASE, "");
+        baseFolder = new File(saved);
+        if (saved.isEmpty() || !baseFolder.isDirectory()) {
+            baseFolder = new File(System.getProperty("user.home"));
+        }
         SimpleDateFormat formatter = new SimpleDateFormat("yyyy_MM_dd_HH_mm_ss_SSS");
         Date data = new Date();
         String stringa = formatter.format(data);
-       
         jTextField2.setText(stringa);
-        jLabel4.setText(current_dir+"/"+stringa);
+        javax.swing.event.DocumentListener nameListener = new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                updatePath();
+            }
+
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                updatePath();
+            }
+
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                updatePath();
+            }
+        };
+        jTextField1.getDocument().addDocumentListener(nameListener);
+        jTextField2.getDocument().addDocumentListener(nameListener);
+        updatePath();
     }
+
+    /** Shows the folder where the project folder is created and the full path of the project folder. */
+    private void updatePath() {
+        jLabel2.setText(baseFolder.getAbsolutePath());
+        jLabel4.setText(projectFolder().getAbsolutePath());
+    }
+
+    private File projectFolder() {
+        // characters that are not allowed in a folder name on Windows, Linux or macOS are replaced, so the name is valid everywhere
+        String name = (jTextField1.getText().trim() + jTextField2.getText().trim()).replaceAll("[<>:\"/\\\\|?*\\x00-\\x1f]", "_");
+        name = name.replaceAll("[. ]+$", "");
+        if (name.isEmpty()) {
+            name = "MESH_Project";
+        }
+        return new File(baseFolder, name);
+    }
+
     private void doClose(int retStatus) {
         returnStatus = retStatus;
         setVisible(false);
@@ -154,27 +192,48 @@ public class SelectProjectFolder extends javax.swing.JDialog {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-       String new_folder_path=jLabel2.getText()+"/"+jTextField1.getText()+jTextField2.getText();
-       File theDir = new File(new_folder_path);
+       File theDir = projectFolder();
        if (!theDir.exists()){
-            theDir.mkdirs();
-            WorkingFolder=new_folder_path;
-            String error = "Folder: "+theDir.getAbsolutePath()+" created!";
-            JOptionPane.showMessageDialog(null, error);
+            if (theDir.mkdirs()) {
+                WorkingFolder = theDir.getAbsolutePath();
+                JOptionPane.showMessageDialog(this, "Folder: " + theDir.getAbsolutePath() + " created!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Folder: " + theDir.getAbsolutePath() + " cannot be created.", "Project folder", JOptionPane.ERROR_MESSAGE);
+            }
         }else
        {
-            String error = "Folder: "+theDir.getAbsolutePath()+" already exist. Please change name.";
-            JOptionPane.showMessageDialog(null, error);
+            JOptionPane.showMessageDialog(this, "Folder: " + theDir.getAbsolutePath() + " already exist. Please change name.");
        }
        
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-        doClose(RET_OK);        // TODO add your handling code here:
+        // OK also creates the folder when the button "Create Folder" was not used
+        File theDir = projectFolder();
+        if (WorkingFolder == null || !new File(WorkingFolder).equals(theDir.getAbsoluteFile())) {
+            if (!theDir.exists() && !theDir.mkdirs()) {
+                JOptionPane.showMessageDialog(this, "Folder: " + theDir.getAbsolutePath() + " cannot be created.", "Project folder", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            WorkingFolder = theDir.getAbsolutePath();
+        }
+        doClose(RET_OK);
     }//GEN-LAST:event_jButton3ActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(baseFolder);
+        fc.setDialogTitle("Select the folder in which the project folder is created");
+        fc.setFileSelectionMode(javax.swing.JFileChooser.DIRECTORIES_ONLY);
+        if (fc.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            baseFolder = fc.getSelectedFile();
+            try {
+                java.util.prefs.Preferences.userNodeForPackage(SelectProjectFolder.class).put(PREF_BASE, baseFolder.getAbsolutePath());
+            } catch (RuntimeException ex) {
+                // the folder is just not remembered
+            }
+            WorkingFolder = null;
+            updatePath();
+        }
     }//GEN-LAST:event_jButton1ActionPerformed
 
     /**

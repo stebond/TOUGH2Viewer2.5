@@ -211,7 +211,7 @@ public class ScaleFrame extends javax.swing.JFrame {
             String filename = "colormap_" + Tough2Viewer.dataobj.get_DataFileName() + "_" + (String) jComboBox1.getSelectedItem() + ".png";
             filename=filename.replace("*","");
             String FilePathString = Tough2Viewer.dataobj.get_WorkingPath();
-            String SuggestedFileName = FilePathString + "/" + filename;
+            String SuggestedFileName = new java.io.File(FilePathString, filename).getPath();
             try {
                 File file = new File(SuggestedFileName);
                 ImageIO.write(img2save, "png", file);

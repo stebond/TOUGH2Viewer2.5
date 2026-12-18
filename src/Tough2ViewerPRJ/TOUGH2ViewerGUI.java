@@ -151,7 +151,6 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem13 = new javax.swing.JMenuItem();
         jMenuItemImportSurphaceFile = new javax.swing.JMenuItem();
         jMenuItemImportWells = new javax.swing.JMenuItem();
-        jMenuMeshGenerator = new javax.swing.JMenuItem();
         jMenuItem11 = new javax.swing.JMenuItem();
         jMenuItem9 = new javax.swing.JMenuItem();
         jMenuItemExit = new javax.swing.JMenuItem();
@@ -159,6 +158,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem14 = new javax.swing.JMenuItem();
         jMenuItemEditT4 = new javax.swing.JMenuItem();
         jMenuItem15 = new javax.swing.JMenuItem();
+        jMenuMeshGenerator = new javax.swing.JMenuItem();
         jMenuView = new javax.swing.JMenu();
         jMenuItem3DBlocModel = new javax.swing.JMenuItem();
         jMenuItem3DFlowVector = new javax.swing.JMenuItem();
@@ -448,14 +448,6 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuFile.add(jMenuItemImportWells);
 
-        jMenuMeshGenerator.setText("Well Mesh Generator...");
-        jMenuMeshGenerator.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuMeshGeneratorActionPerformed(evt);
-            }
-        });
-        jMenuFile.add(jMenuMeshGenerator);
-
         jMenuItem11.setText("MonitoringLINEQ_folder");
         jMenuItem11.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -508,6 +500,14 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
             }
         });
         jMenu3.add(jMenuItem15);
+
+        jMenuMeshGenerator.setText("Well Mesh Generator...");
+        jMenuMeshGenerator.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jMenuMeshGeneratorActionPerformed(evt);
+            }
+        });
+        jMenu3.add(jMenuMeshGenerator);
 
         jMenuBar1.add(jMenu3);
 
