@@ -895,6 +895,7 @@ public void showInputBoxBOAST() {
                 myIsoFrame = new IsoSurfaceControlFrame();
 
             }
+            myIsoFrame.refreshState();
             myIsoFrame.setVisible(true);
         }
     }

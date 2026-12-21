@@ -26,6 +26,71 @@ public class IsoSurfaceControlFrame extends javax.swing.JFrame {
         initComponents();
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         setTitle("3D isosurface");
+        smoothCombo = new javax.swing.JComboBox<String>(new String[]{"None", "x2", "x4", "x8"});
+        smoothCombo.setToolTipText("Smooth surfaces: each cell of the grid is divided in 2, 4 or 8 parts per side (cubic interpolation)");
+        buildLayout();
+        refreshState();
+    }
+
+    private javax.swing.JComboBox<String> smoothCombo;
+    private javax.swing.JLabel infoLabel;
+
+    /** Controls in an ordered layout: variable, grid of the estimation, smoothing, buttons. */
+    private void buildLayout() {
+        java.awt.Container c = getContentPane();
+        c.removeAll();
+        c.setLayout(new java.awt.GridBagLayout());
+        infoLabel = new javax.swing.JLabel(" ");
+        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
+        g.insets = new java.awt.Insets(3, 8, 3, 8);
+        g.anchor = java.awt.GridBagConstraints.WEST;
+        String[] names = {"Variable", "nx", "ny", "nz", "neigh.", "Smoothing"};
+        java.awt.Component[] controls = {jComboBox1, jTextField1, jTextField2, jTextField3, jTextField4, smoothCombo};
+        for (int i = 0; i < names.length; i++) {
+            g.gridy = i;
+            g.gridx = 0;
+            g.weightx = 0;
+            g.fill = java.awt.GridBagConstraints.NONE;
+            c.add(new javax.swing.JLabel(names[i]), g);
+            g.gridx = 1;
+            g.weightx = 1;
+            g.fill = java.awt.GridBagConstraints.HORIZONTAL;
+            c.add(controls[i], g);
+        }
+        g.gridy = names.length;
+        g.gridx = 0;
+        g.gridwidth = 2;
+        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        c.add(infoLabel, g);
+        javax.swing.JPanel buttons = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 8, 0));
+        buttons.add(jButton1);
+        buttons.add(jButtonClose);
+        g.gridy = names.length + 1;
+        g.insets = new java.awt.Insets(8, 8, 8, 8);
+        c.add(buttons, g);
+        pack();
+        setMinimumSize(getSize());
+    }
+
+    /**
+     * Regular grid (no refinements): the points of the estimation are the centers of the blocks, nothing to choose.
+     * Other grids: the user chooses the points and the neighbours of the interpolation.
+     */
+    public void refreshState() {
+        jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
+        int[] size = Tough2Viewer.dataobj.regularGridSize();
+        boolean regular = size != null;
+        if (regular) {
+            jTextField1.setText(Integer.toString(size[0]));
+            jTextField2.setText(Integer.toString(size[1]));
+            jTextField3.setText(Integer.toString(size[2]));
+            jTextField4.setText("1");
+        }
+        jTextField1.setEnabled(!regular);
+        jTextField2.setEnabled(!regular);
+        jTextField3.setEnabled(!regular);
+        jTextField4.setEnabled(!regular);
+        infoLabel.setText(regular ? "Regular grid: the points are the centers of the blocks" : "Grid with refinements: values interpolated at the points");
     }
 
     /**
@@ -190,7 +255,8 @@ public class IsoSurfaceControlFrame extends javax.swing.JFrame {
         int ny = (int) Float.parseFloat(jTextField2.getText());
         int nz = (int) Float.parseFloat(jTextField3.getText());
         int neigh = (int) Float.parseFloat(jTextField4.getText());
-        new IsoSurface3D(nx, ny, nz, neigh);
+        int[] factor = {1, 2, 4, 8};
+        new IsoSurface3D(nx, ny, nz, neigh, factor[Math.max(0, smoothCombo.getSelectedIndex())]);
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

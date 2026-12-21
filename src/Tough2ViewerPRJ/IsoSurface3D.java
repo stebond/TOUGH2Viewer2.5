@@ -63,7 +63,37 @@ public class IsoSurface3D {
     String timeis;
     IsoSurfaceProperties prop = null;
 
+    // data of the display: structured grid (x fastest, then y, then z), possibly refined (smoothing)
+    private boolean regular = false;
+    private int smooth = 1;
+    private int bnx, bny, bnz;//size of the grid before the refinement
+    private float[][] rawVals = null;//[time][n] of the interpolated grid (not regular models)
+
+    /** Values of the time step t on the grid of the display (refined when the smoothing is selected). */
+    private double[][] samplesAt(int t) {
+        float[] v;
+        if (regular) {
+            v = Tough2Viewer.dataobj.regularGridValues(t);
+        } else {
+            v = rawVals[t];
+        }
+        v = GridRefine.values(v, bnx, bny, bnz, smooth);
+        double[][] d = new double[1][v.length];
+        for (int i = 0; i < v.length; i++) {
+            d[0][i] = v[i];
+        }
+        return d;
+    }
+
     public IsoSurface3D(int nx, int ny, int nz, int neigh) throws RemoteException, VisADException {
+        this(nx, ny, nz, neigh, 1);
+    }
+
+    /**
+     * @param smooth 1 = none; 2, 4, 8 = each cell of the grid is divided in smooth x smooth x smooth (cubic interpolation of the
+     * values). In a regular grid (no refinements) the points are the centers of the blocks.
+     */
+    public IsoSurface3D(int nx, int ny, int nz, int neigh, int smooth) throws RemoteException, VisADException {
 
         // Create the quantities
         // Use RealType(String name, Unit unit, Set set);
@@ -81,7 +111,9 @@ public class IsoSurface3D {
 
         newVariableName = variablename.replace('.', '_');
         newVariableName = newVariableName.replace(' ', '_');
-        timeis = Float.toString(Tough2Viewer.dataobj.get_Times(0));
+        // the first time shown is the last one: the first one is often the uniform initial state, with no surface to show
+        final int firstStep = Math.max(0, Tough2Viewer.dataobj.get_TimeSteps() - 1);
+        timeis = Float.toString(Tough2Viewer.dataobj.get_Times(firstStep));
         rgbVal = RealType.getRealType(newVariableName, null, null);
         // Create a FunctionType (domain_tuple -> range_tuple )
         // Use FunctionType(MathType domain, MathType range)
@@ -111,37 +143,56 @@ public class IsoSurface3D {
             String error = "L max=0. Check IN file or MESH file";
             JOptionPane.showMessageDialog(null, error);
         }
-        // Our 'flat' array
-        double[][] flat_samples = new double[1][NCOLS * NROWS * NLEVS];
-        // Fill our 'flat' array with the rgbVal values
-        // by looping over NCOLS and NROWS
-        // but first get the Set samples to help with the calculations
         double stat[] = new double[4];
-        Date x = new Date();
-        long start = x.getTime();
-        temp = Tough2Viewer.dataobj.makeTough2Data4D(neigh, NROWS, NCOLS, NLEVS, stat);
-        Date x2 = new Date();
-
-        long stop = x2.getTime();
-        long duration = stop - start;
-        System.out.println(duration);
-        // Note the use of an index variable, indicating the order of the samples
-        domain_set = new Linear3DSet(domain_tuple, xmin, xmax, NROWS,
-                ymin, ymax, NCOLS,
-                zmin, zmax, NLEVS);
-        float[][] set_samples = domain_set.getSamples(true);//THIS WAS USED IN THE ?
-        int index = 0;
-        for (int l = 0; l < NLEVS; l++) {
-            for (int c = 0; c < NCOLS; c++) {
-                for (int r = 0; r < NROWS; r++) {
-                    // set value for RealType rgbVal
-                    flat_samples[0][index] = (float) temp[c][r][l][0];
-                    // increment index
-                    index++;
+        int[] rsize = Tough2Viewer.dataobj.regularGridSize();
+        regular = rsize != null;
+        float[][] coords;
+        int timesteps = Tough2Viewer.dataobj.get_TimeSteps();
+        if (regular) {
+            // regular grid: the points of the estimation are the centers of the blocks
+            bnx = rsize[0];
+            bny = rsize[1];
+            bnz = rsize[2];
+            coords = Tough2Viewer.dataobj.regularGridSamples();
+            stat[0] = 1e45;
+            stat[1] = -1e45;
+            for (int t = 0; t < timesteps; t++) {
+                for (float v : Tough2Viewer.dataobj.regularGridValues(t)) {
+                    stat[0] = Math.min(stat[0], v);
+                    stat[1] = Math.max(stat[1], v);
+                }
+            }
+        } else {
+            temp = Tough2Viewer.dataobj.makeTough2Data4D(neigh, NROWS, NCOLS, NLEVS, stat);
+            bnx = NROWS;
+            bny = NCOLS;
+            bnz = NLEVS;
+            domain_set = new Linear3DSet(domain_tuple, xmin, xmax, NROWS, ymin, ymax, NCOLS, zmin, zmax, NLEVS);
+            coords = domain_set.getSamples(true);
+            rawVals = new float[timesteps][NROWS * NCOLS * NLEVS];
+            for (int t = 0; t < timesteps; t++) {
+                int index = 0;
+                for (int l = 0; l < NLEVS; l++) {
+                    for (int c = 0; c < NCOLS; c++) {
+                        for (int r = 0; r < NROWS; r++) {
+                            rawVals[t][index++] = (float) temp[c][r][l][t];
+                        }
+                    }
                 }
             }
         }
-
+        // smoothing: limited so that the refined grid has no more than 4 million points
+        this.smooth = Math.max(1, smooth);
+        while (this.smooth > 1 && (double) GridRefine.refinedLength(bnx, this.smooth) * GridRefine.refinedLength(bny, this.smooth)
+                * GridRefine.refinedLength(bnz, this.smooth) > 4.0e6) {
+            this.smooth /= 2;
+        }
+        if (regular || this.smooth > 1) {
+            float[][] rc = GridRefine.coords(coords, bnx, bny, bnz, this.smooth);
+            domain_set = new Gridded3DSet(domain_tuple, rc, GridRefine.refinedLength(bnx, this.smooth),
+                    GridRefine.refinedLength(bny, this.smooth), GridRefine.refinedLength(bnz, this.smooth));
+        }
+        double[][] flat_samples = samplesAt(firstStep);
         //    20/03/2012
         //    float[] values = ... // values for 'value' RealType
         //  // repeat same values for 'value' and 'value2'
@@ -165,7 +216,9 @@ public class IsoSurface3D {
         }
         //Put aspect ratio
         ProjectionControl projCont = display.getProjectionControl();
-        double[] aspect = new double[]{lx / lmax, ly / lmax, lz / lmax};
+        // thin models (reservoirs much wider than thick) would be a flat sheet: the vertical scale is exaggerated (at least 15% of the
+        // largest side), the axes show the real values
+        double[] aspect = new double[]{lx / lmax, ly / lmax, Math.max(lz / lmax, 0.15)};
         projCont.setAspect(aspect);
         // Create the ScalarMaps: latitude to XAxis, longitude to YAxis and
         // rgbVal to ZAxis and to RGB
@@ -200,6 +253,12 @@ public class IsoSurface3D {
         rgbIsoMap.setRange(min, max);
         //here I force either the min or the max..who knows if it works
 
+        // first surface in the middle of the range of the values (the default is the minimum, where there is no surface)
+        try {
+            ((ContourControl) rgbIsoMap.getControl()).setSurfaceValue((float) (0.5 * (min + max)));
+        } catch (Exception e) {
+            Tough2ViewerPRJ.ErrorReporter.report(e);
+        }
         contWid = new ContourWidget(rgbIsoMap);
 
         // Create application window and add display to window
@@ -222,7 +281,7 @@ public class IsoSurface3D {
         slider.setMaximum(Tough2Viewer.dataobj.get_TimeSteps() - 1);
         slider.setMajorTickSpacing(1);
         slider.setMinorTickSpacing(1);
-        slider.setValue(0);
+        slider.setValue(firstStep);
         Font font = new Font("Serif", Font.ITALIC, 15);
         slider.setFont(font);
         slider.setSnapToTicks(true);
@@ -283,25 +342,14 @@ public class IsoSurface3D {
                 int timestep = (int) source.getValue();
                 String Tooltip = Float.toString(Tough2Viewer.dataobj.get_Times(source.getValue())) + Tough2Viewer.dataobj.time_UM;
                 source.setToolTipText(Tooltip);
-                int index = 0;
-                double[][] flat_samples = new double[1][NCOLS * NROWS * NLEVS];
-                for (int l = 0; l < NLEVS; l++) {
-                    for (int c = 0; c < NCOLS; c++) {
-                        for (int r = 0; r < NROWS; r++) {
-                            // set value for RealType rgbVal
-                            flat_samples[0][index] = (float) temp[c][r][l][timestep];
-                            // increment index
-                            index++;
-                        }
-                    }
-                }
+                double[][] flat_samples = samplesAt(timestep);
                 try {
                     vals_ff.setSamples(flat_samples, false);
                     timeis = Float.toString(Tough2Viewer.dataobj.get_Times(timestep));
                     jframe.setTitle("IsoSurface for " + variablename + " at " + timeis + Tough2Viewer.dataobj.time_UM);
 //                contWid = new ContourWidget(rgbIsoMap);
                 } catch (Exception ee) {
-
+                    Tough2ViewerPRJ.ErrorReporter.report(ee);
                 }
 
             }

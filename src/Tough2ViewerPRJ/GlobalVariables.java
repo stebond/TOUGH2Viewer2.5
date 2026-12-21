@@ -1914,7 +1914,7 @@ double max(double x, double y) {
     void XoYoZoArrayCreate(int n_blocks) {
 
         cubecontainerdone = false;//the search structure must be rebuilt for the new geometry
-        structureChecked = false;//same for the check of the regular structure of the grid
+        structureChecked = false; regOrder = null;//same for the check of the regular structure of the grid
         Xo = new double[n_blocks];
         Yo = new double[n_blocks];
         Zo = new double[n_blocks];
@@ -12626,6 +12626,76 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
     private int strNzTensor = -1;//number of different z of the centers, when all the columns have the same ones (else -1)
     private double[] strGz = new double[0];//different z of the centers, sorted (only when strNzTensor > 0)
     private double[][] sectionAxes = null;//axes (coordinates of the points) of the last section of a regular grid
+
+    private int[] regOrder = null;//block of each sample of the regular grid (x fastest, then y, then z from the bottom up)
+
+    /** Sizes {nx, ny, nz} of the regular grid of the blocks, or null if the grid is not regular (see regularStructure). */
+    public int[] regularGridSize() {
+        if (!regularStructure() || strCols == null || strGx.length == 0 || strGy.length == 0) {
+            return null;
+        }
+        return new int[]{strGx.length, strGy.length, strCols[0][0].length};
+    }
+
+    private void buildRegularOrder() {
+        int nbx = strGx.length;
+        int nby = strGy.length;
+        int nbz = strCols[0][0].length;
+        regOrder = new int[nbx * nby * nbz];
+        for (int iy = 0; iy < nby; iy++) {
+            for (int ix = 0; ix < nbx; ix++) {
+                Integer[] col = new Integer[nbz];
+                for (int k = 0; k < nbz; k++) {
+                    col[k] = strCols[ix][iy][k];
+                }
+                final double[] z = Zo;
+                java.util.Arrays.sort(col, new java.util.Comparator<Integer>() {
+                    public int compare(Integer a, Integer b) {
+                        return Double.compare(z[a], z[b]);
+                    }
+                });
+                for (int k = 0; k < nbz; k++) {
+                    regOrder[ix + nbx * (iy + nby * k)] = col[k];
+                }
+            }
+        }
+    }
+
+    /** Coordinates [3][n] of the centers of the blocks of the regular grid (null if the grid is not regular). */
+    public float[][] regularGridSamples() {
+        int[] d = regularGridSize();
+        if (d == null) {
+            return null;
+        }
+        if (regOrder == null || regOrder.length != d[0] * d[1] * d[2]) {
+            buildRegularOrder();
+        }
+        float[][] c = new float[3][regOrder.length];
+        for (int i = 0; i < regOrder.length; i++) {
+            int ix = i % d[0];
+            int iy = (i / d[0]) % d[1];
+            c[0][i] = (float) strGx[ix];
+            c[1][i] = (float) strGy[iy];
+            c[2][i] = (float) Zo[regOrder[i]];
+        }
+        return c;
+    }
+
+    /** Values of the actual variable at the time t in the order of regularGridSamples. */
+    public float[] regularGridValues(int t) {
+        int[] d = regularGridSize();
+        if (d == null) {
+            return null;
+        }
+        if (regOrder == null || regOrder.length != d[0] * d[1] * d[2]) {
+            buildRegularOrder();
+        }
+        float[] v = new float[regOrder.length];
+        for (int i = 0; i < v.length; i++) {
+            v[i] = (float) dataArray[regOrder[i]][t][actualVariableToPlot];
+        }
+        return v;
+    }
 
     /** Different values of a coordinate, sorted; values closer than a small tolerance are the same one. */
     private double[] uniqueSorted(double[] a, int n) {
