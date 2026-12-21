@@ -84,11 +84,13 @@ public class JContourFrm extends javax.swing.JFrame {
         jSlider1.setPaintLabels(true);
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel(Tough2Viewer.dataobj.getVariableName()));
         UM = Tough2Viewer.dataobj.getVariablesUM();
-        String[] value = {"XY", "XZ", "YZ"};
+        String[] value = Tough2Viewer.dataobj.getGridType().length() == 3
+                ? new String[]{"XY", "XZ", "YZ", "User defined"} : new String[]{"XY", "XZ", "YZ"};
         jComboBox2.setModel(new javax.swing.DefaultComboBoxModel(value));
         initcompleted = true;
         String mygridtype = Tough2Viewer.dataobj.getGridType();
-        float xyz = 0.0f;
+        // 3D models: the first section is in the middle of the model (z=0 is outside of the models with depths, as BOAST)
+        float xyz = (float) (0.5 * (Tough2Viewer.dataobj.get_zmin() + Tough2Viewer.dataobj.get_zmax()));
         if (mygridtype.contentEquals("xy")) {
             jComboBox2.setSelectedIndex(0);
             jComboBox2.setEnabled(false);
@@ -116,9 +118,47 @@ public class JContourFrm extends javax.swing.JFrame {
             jTextField2.setText(Integer.toString(1));
             jTextField2.setEnabled(false);
         }
+        // Neighbors: 1 (the value of the block) in all the cases, so no averages of different blocks.
+        jTextField5.setText("1");
+        boolean regular = !Tough2Viewer.dataobj.contourBlockMode() && Tough2Viewer.dataobj.regularStructure();
+        if (regular || Tough2Viewer.dataobj.contourBlockMode()) {
+            // regular grid (no refinements): the section shows the values of the blocks; nothing to choose
+            jTextField5.setEnabled(false);
+        }
+        if (Tough2Viewer.dataobj.contourBlockMode()) {
+            // BOAST: one point of the section per block
+            if (jTextField2.isEnabled()) {
+                jTextField2.setText(Integer.toString(Tough2Viewer.dataobj.get_nx()));
+            }
+            if (jTextField3.isEnabled()) {
+                jTextField3.setText(Integer.toString(Tough2Viewer.dataobj.get_ny()));
+            }
+            if (jTextField4.isEnabled()) {
+                jTextField4.setText(Integer.toString(Tough2Viewer.dataobj.get_nz()));
+            }
+        }
+        if (regular) {
+            // the points of the section are the blocks of the model, and the first section is the top layer
+            int nbx = Tough2Viewer.dataobj.structNx();
+            int nby = Tough2Viewer.dataobj.structNy();
+            int nbz = Tough2Viewer.dataobj.structNzTensor();
+            // the fields are the numbers of points of the section: one per block
+            if (jTextField2.isEnabled() && nbx > 1) {
+                jTextField2.setText(Integer.toString(nbx));
+            }
+            if (jTextField3.isEnabled() && nby > 1) {
+                jTextField3.setText(Integer.toString(nby));
+            }
+            if (jTextField4.isEnabled() && nbz > 1) {
+                jTextField4.setText(Integer.toString(nbz));
+            }
+            if (mygridtype.length() == 3) {
+                xyz = (float) Tough2Viewer.dataobj.get_zmax();
+            }
+        }
         int a = jComboBox2.getSelectedIndex();
         if (a == 0) {
-            jLabel1.setText("z=");
+            jLabel1.setText(Tough2Viewer.dataobj.contourBlockMode() ? "layer K=" : "z=");
         }
         if (a == 1) {
             jLabel1.setText("y=");
@@ -127,7 +167,299 @@ public class JContourFrm extends javax.swing.JFrame {
             jLabel1.setText("x=");
         }
         jTextField1.setText(Float.toString(xyz));
+        if (a == 0 && Tough2Viewer.dataobj.contourBlockMode()) {
+            jTextField1.setText("1");//BOAST: the XY section is a layer of blocks
+        }
+        createLayerSlider();
+        updatePositionControl();
+        createPlaneControls();
+        createSmoothBar();
+        buildControlPanel();
+        updateUserPlaneState();
         this.setExtendedState(this.getExtendedState() | JFrame.MAXIMIZED_BOTH);
+    }
+
+    private javax.swing.JPanel smoothBar;
+    private javax.swing.JComboBox<String> smoothCombo;
+    private javax.swing.JCheckBox autoUpdateCheck;
+    private javax.swing.Timer autoUpdateTimer;
+
+    /** With "Auto update" selected, redraws the plot (after a short pause, so that a sequence of changes gives one redraw). */
+    private void autoUpdate() {
+        if (initcompleted && autoUpdateCheck != null && autoUpdateCheck.isSelected()) {
+            autoUpdateTimer.restart();
+        }
+    }
+
+    /** Bar above the plot to choose how smooth the contour lines are (finer grid with a bicubic interpolation). */
+    private void createSmoothBar() {
+        smoothCombo = new javax.swing.JComboBox<String>(new String[]{"None", "x2", "x4", "x8"});
+        smoothCombo.setSelectedIndex(0);
+        smoothCombo.setToolTipText("Smooth contour lines: the grid of the section is refined with a bicubic interpolation");
+        smoothBar = new javax.swing.JPanel();
+        autoUpdateCheck = new javax.swing.JCheckBox("Auto update");
+        autoUpdateCheck.setSelected(false);
+        autoUpdateCheck.setToolTipText("When selected, the plot is redrawn at every change of the controls");
+        autoUpdateTimer = new javax.swing.Timer(200, new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                try {
+                    redrawPlot();
+                } catch (RuntimeException e) {
+                    // values that are not complete yet (text being edited): the plot waits for the next change
+                }
+            }
+        });
+        autoUpdateTimer.setRepeats(false);
+        autoUpdateCheck.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                autoUpdate();
+            }
+        });
+        java.awt.event.ActionListener redraw = new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                autoUpdate();
+            }
+        };
+        java.awt.event.FocusAdapter redrawOnFocus = new java.awt.event.FocusAdapter() {
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                autoUpdate();
+            }
+        };
+        javax.swing.JTextField[] fields = {jTextField1, jTextField2, jTextField3, jTextField4, jTextField5,
+            planeX0, planeY0, planeZ0, planeStrike, planeDip};
+        for (javax.swing.JTextField f : fields) {
+            f.addActionListener(redraw);//Enter
+            f.addFocusListener(redrawOnFocus);
+        }
+        jComboBox1.addActionListener(redraw);
+        jComboBox2.addActionListener(redraw);
+        jSlider1.addChangeListener(new javax.swing.event.ChangeListener() {
+            public void stateChanged(javax.swing.event.ChangeEvent evt) {
+                autoUpdate();
+            }
+        });
+        jSliderK.addChangeListener(new javax.swing.event.ChangeListener() {
+            public void stateChanged(javax.swing.event.ChangeEvent evt) {
+                autoUpdate();
+            }
+        });
+        smoothCombo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                if (rpl_ != null) {
+                    redrawPlot();
+                }
+            }
+        });
+    }
+
+    /** Same steps as the Plot button (the new plot needs the resize to be laid out in the panel), but the window size stays the same. */
+    private void redrawPlot() {
+        // the variable and the time of the controls are the ones to plot
+        Tough2Viewer.dataobj.set_actualVariableToPlot(jComboBox1.getSelectedIndex());
+        Tough2Viewer.dataobj.set_actualTimeToPlot(jSlider1.getValue());
+        plotGraph();
+        if (rpl_ != null) {
+            rpl_.setSize(jPanel1.getSize());
+            rpl_.repaint();
+        }
+        Dimension d = this.getSize();
+        this.setSize(d.width + 1, d.height + 1);
+        this.setSize(d.width, d.height);
+        this.repaint();
+    }
+
+    private int smoothFactorSelected() {
+        int[] f = {1, 2, 4, 8};
+        return smoothCombo == null ? 1 : f[Math.max(0, smoothCombo.getSelectedIndex())];
+    }
+
+    private javax.swing.JTextField planeX0, planeY0, planeZ0, planeStrike, planeDip;
+    private javax.swing.JPanel groupPlane;
+
+    /** Fields of the user defined plane: a point of the plane, the strike (azimuth from the Y axis, clockwise) and the dip. */
+    private void createPlaneControls() {
+        double cx = 0.5 * (Tough2Viewer.dataobj.get_xmin() + Tough2Viewer.dataobj.get_xmax());
+        double cy = 0.5 * (Tough2Viewer.dataobj.get_ymin() + Tough2Viewer.dataobj.get_ymax());
+        double cz = 0.5 * (Tough2Viewer.dataobj.get_zmin() + Tough2Viewer.dataobj.get_zmax());
+        planeX0 = new javax.swing.JTextField(Float.toString((float) cx));
+        planeY0 = new javax.swing.JTextField(Float.toString((float) cy));
+        planeZ0 = new javax.swing.JTextField(Float.toString((float) cz));
+        planeStrike = new javax.swing.JTextField("0");
+        planeDip = new javax.swing.JTextField("90");
+        planeStrike.setToolTipText("Azimuth of the horizontal direction of the plane, in degrees from the Y axis, clockwise (0-360)");
+        planeDip.setToolTipText("Angle of the plane with the horizontal: 0 = horizontal plane, 90 = vertical plane");
+        planeX0.setToolTipText("X of a point of the plane");
+        planeY0.setToolTipText("Y of a point of the plane");
+        planeZ0.setToolTipText("Z of a point of the plane");
+    }
+
+    /** Shows the fields of the plane only for "User defined", and sets the fields that depend on the type of section. */
+    private void updateUserPlaneState() {
+        if (Tough2Viewer.dataobj.getGridType().length() != 3) {
+            return;//2D models: the controls of the section are fixed
+        }
+        boolean user = jComboBox2.getSelectedIndex() == 3;
+        if (groupPlane != null) {
+            groupPlane.setVisible(user);
+        }
+        jLabel1.setVisible(!user);
+        if (jPanelPosition != null) {
+            jPanelPosition.setVisible(!user);
+        }
+        boolean blocks = Tough2Viewer.dataobj.contourBlockMode() || Tough2Viewer.dataobj.regularStructure();
+        if (user) {
+            jTextField4.setEnabled(false);//nz is not used: the section has nx x ny points over the plane
+            jTextField5.setEnabled(true);//the points of an oblique plane are interpolated: the user decides the neighbours
+        } else if (blocks) {
+            jTextField5.setText("1");
+            jTextField5.setEnabled(false);
+            jTextField4.setEnabled(true);
+        } else {
+            jTextField4.setEnabled(true);
+        }
+    }
+
+    private javax.swing.JPanel titledGroup(String title) {
+        javax.swing.JPanel g = new javax.swing.JPanel(new java.awt.GridBagLayout());
+        g.setBorder(javax.swing.BorderFactory.createTitledBorder(title));
+        return g;
+    }
+
+    private void addRow(javax.swing.JPanel g, int row, String label, java.awt.Component c) {
+        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
+        gc.gridy = row;
+        gc.insets = new java.awt.Insets(2, 6, 2, 6);
+        gc.anchor = java.awt.GridBagConstraints.WEST;
+        if (label == null) {
+            gc.gridx = 0;
+            gc.gridwidth = 2;
+            gc.weightx = 1.0;
+            gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+            g.add(c, gc);
+            return;
+        }
+        gc.gridx = 0;
+        g.add(new javax.swing.JLabel(label), gc);
+        gc.gridx = 1;
+        gc.weightx = 1.0;
+        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        g.add(c, gc);
+    }
+
+    /** Rebuilds the control panel: groups (grid, section, variable and time, display) with aligned labels, then the buttons. */
+    private void buildControlPanel() {
+        jPanel2.removeAll();
+        jPanel2.setLayout(new java.awt.GridBagLayout());
+        // grid of the section
+        javax.swing.JPanel gGrid = titledGroup("Grid of the section");
+        addRow(gGrid, 0, "nx =", jTextField2);
+        addRow(gGrid, 1, "ny =", jTextField3);
+        addRow(gGrid, 2, "nz =", jTextField4);
+        addRow(gGrid, 3, "neigh. =", jTextField5);
+        // section
+        javax.swing.JPanel gSec = titledGroup("Section");
+        addRow(gSec, 0, "Plane", jComboBox2);
+        jLabel1.setPreferredSize(null);
+        addRow(gSec, 1, null, jLabel1);
+        addRow(gSec, 2, null, jPanelPosition);
+        // plane defined by the user
+        groupPlane = titledGroup("User defined plane");
+        addRow(groupPlane, 0, "Point X", planeX0);
+        addRow(groupPlane, 1, "Point Y", planeY0);
+        addRow(groupPlane, 2, "Point Z", planeZ0);
+        addRow(groupPlane, 3, "Strike (deg)", planeStrike);
+        addRow(groupPlane, 4, "Dip (deg)", planeDip);
+        groupPlane.setVisible(false);
+        // variable and time
+        javax.swing.JPanel gVar = titledGroup("Variable and time");
+        addRow(gVar, 0, "Variable", jComboBox1);
+        addRow(gVar, 1, "Time step", jSlider1);
+        // display
+        javax.swing.JPanel gDisp = titledGroup("Display");
+        addRow(gDisp, 0, "Smoothing", smoothCombo);
+        addRow(gDisp, 1, null, autoUpdateCheck);
+        // buttons
+        javax.swing.JPanel gBtn = new javax.swing.JPanel(new java.awt.GridLayout(0, 2, 6, 6));
+        gBtn.add(jButton1);
+        gBtn.add(jButtonEdit);
+        gBtn.add(jTree);
+        gBtn.add(jButtonPrint);
+        gBtn.add(jButtonLayout);
+        gBtn.add(jButtonExport);
+        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
+        gc.gridx = 0;
+        gc.weightx = 1.0;
+        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gc.insets = new java.awt.Insets(3, 4, 3, 4);
+        gc.gridy = 0;
+        jPanel2.add(gGrid, gc);
+        gc.gridy = 1;
+        jPanel2.add(gSec, gc);
+        gc.gridy = 2;
+        jPanel2.add(gVar, gc);
+        gc.gridy = 3;
+        jPanel2.add(groupPlane, gc);
+        gc.gridy = 4;
+        jPanel2.add(gDisp, gc);
+        gc.gridy = 5;
+        gc.insets = new java.awt.Insets(10, 4, 3, 4);
+        jPanel2.add(gBtn, gc);
+        gc.gridy = 6;
+        gc.weighty = 1.0;//the space left is under the buttons
+        gc.fill = java.awt.GridBagConstraints.BOTH;
+        jPanel2.add(javax.swing.Box.createVerticalGlue(), gc);
+        gc.gridy = 7;
+        gc.weighty = 0.0;
+        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gc.insets = new java.awt.Insets(3, 4, 6, 4);
+        jPanel2.add(jButton2, gc);
+        jSlider1.setPreferredSize(new Dimension(190, jSlider1.getPreferredSize().height));
+        jPanel2.revalidate();
+    }
+
+    private javax.swing.JSlider jSliderK;
+    private javax.swing.JPanel jPanelPosition;
+    private java.awt.CardLayout cardPosition;
+
+    /** Replaces the text field of the position of the section with a panel that holds it and a slider (layer K of BOAST). */
+    private void createLayerSlider() {
+        int nlayers = Math.max(1, Tough2Viewer.dataobj.get_nz());
+        jSliderK = new javax.swing.JSlider(1, nlayers, 1);
+        jSliderK.setMajorTickSpacing(1);
+        jSliderK.setMinorTickSpacing(1);
+        jSliderK.setPaintTicks(true);
+        jSliderK.setPaintLabels(nlayers <= 12);
+        jSliderK.setSnapToTicks(true);
+        jSliderK.setToolTipText("Layer K");
+        jSliderK.addChangeListener(new javax.swing.event.ChangeListener() {
+            public void stateChanged(javax.swing.event.ChangeEvent evt) {
+                jTextField1.setText(Integer.toString(jSliderK.getValue()));
+            }
+        });
+        cardPosition = new java.awt.CardLayout();
+        jPanelPosition = new javax.swing.JPanel(cardPosition);
+        jPanelPosition.add(jTextField1, "text");
+        jPanelPosition.add(jSliderK, "slider");
+    }
+
+    /** BOAST XY section: the layer K is chosen with a slider; in all the other cases the position is typed. */
+    private void updatePositionControl() {
+        if (jPanelPosition == null) {
+            return;
+        }
+        boolean layer = Tough2Viewer.dataobj.contourBlockMode() && jComboBox2.getSelectedIndex() == 0;
+        if (layer) {
+            int k = 1;
+            try {
+                k = (int) Math.round(Double.parseDouble(jTextField1.getText()));
+            } catch (NumberFormatException e) {
+                k = 1;
+            }
+            jSliderK.setValue(Math.max(jSliderK.getMinimum(), Math.min(jSliderK.getMaximum(), k)));
+            jTextField1.setText(Integer.toString(jSliderK.getValue()));
+        }
+        cardPosition.show(jPanelPosition, layer ? "slider" : "text");
+        jPanelPosition.revalidate();
     }
 
     /**
@@ -485,15 +817,32 @@ public class JContourFrm extends javax.swing.JFrame {
 
     private void jComboBox2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox2ActionPerformed
         int a = jComboBox2.getSelectedIndex();
+        double mid = 0.0;
+        boolean layerMode = Tough2Viewer.dataobj.contourBlockMode();
         if (a == 0) {
-            jLabel1.setText("z=");
+            jLabel1.setText(layerMode ? "layer K=" : "z=");
+            mid = layerMode ? 1.0 : 0.5 * (Tough2Viewer.dataobj.get_zmin() + Tough2Viewer.dataobj.get_zmax());
+            if (!layerMode && Tough2Viewer.dataobj.regularStructure()) {
+                mid = Tough2Viewer.dataobj.get_zmax();//regular grid: the first section is the top layer
+            }
         }
         if (a == 1) {
             jLabel1.setText("y=");
+            mid = 0.5 * (Tough2Viewer.dataobj.get_ymin() + Tough2Viewer.dataobj.get_ymax());
         }
         if (a == 2) {
             jLabel1.setText("x=");
+            mid = 0.5 * (Tough2Viewer.dataobj.get_xmin() + Tough2Viewer.dataobj.get_xmax());
         }
+        if (a == 3) {
+            jLabel1.setText("");
+        }
+        // the position of the section must be inside the model: the middle of the model for the new direction
+        if (initcompleted && jTextField1.isEnabled() && a != 3) {
+            jTextField1.setText(layerMode && a == 0 ? "1" : Float.toString((float) mid));
+        }
+        updatePositionControl();
+        updateUserPlaneState();
     }//GEN-LAST:event_jComboBox2ActionPerformed
 
     private void jTextField3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField3ActionPerformed
@@ -574,6 +923,16 @@ public class JContourFrm extends javax.swing.JFrame {
         ny = (int) nyy;
         nz = (int) nzz;
         neighbors = (int) floatneighbors;
+        Tough2DataSGT.smoothFactor = smoothFactorSelected();
+        // block values (BOAST or regular grid): the fields are the numbers of points of the section; below, the numbers of intervals
+        boolean blockPoints = Tough2Viewer.dataobj.contourBlockMode() || Tough2Viewer.dataobj.regularStructure();
+        if (blockPoints) {
+            nx = Math.max(nx - 1, 1);
+            ny = Math.max(ny - 1, 1);
+            if (Tough2Viewer.dataobj.contourBlockMode() || Tough2Viewer.dataobj.structNzTensor() > 0) {
+                nz = Math.max(nz - 1, 1);
+            }
+        }
 
         double xmin = Tough2Viewer.dataobj.get_xmin();
         double xmax = Tough2Viewer.dataobj.get_xmax();
@@ -593,12 +952,34 @@ public class JContourFrm extends javax.swing.JFrame {
         int type = jComboBox2.getSelectedIndex();
         int type1 = 0;
         float xyz = Float.valueOf(jTextField1.getText());
+        if (type == 3) {
+            double px = Double.parseDouble(planeX0.getText().trim());
+            double py = Double.parseDouble(planeY0.getText().trim());
+            double pz = Double.parseDouble(planeZ0.getText().trim());
+            double strike = Double.parseDouble(planeStrike.getText().trim());
+            double dip = Double.parseDouble(planeDip.getText().trim());
+            nx = Math.max((int) nxx - 1, 1);//the fields are the numbers of points along the two axes of the plane
+            ny = Math.max((int) nyy - 1, 1);
+            double[] pr = Tough2Viewer.dataobj.userPlaneRange(px, py, pz, strike, dip);
+            Range2D ur = new Range2D(pr[0], pr[1], (pr[1] - pr[0]) / nx);
+            Range2D vr = new Range2D(pr[2], pr[3], (pr[3] - pr[2]) / ny);
+            Tough2DataSGT.userPlane = new double[]{px, py, pz, strike, dip};
+            td = new Tough2DataSGT(Tough2DataSGT.USER_GRID, ur, vr,
+                    Tough2DataSGT.TOUGH2DATA, 12.0f, 30.f, 5.0f, nx, ny, nz, xyz, neighbors);
+            testo = String.format(java.util.Locale.US, "Plane through (%.5g, %.5g, %.5g), strike %.1f deg, dip %.1f deg", px, py, pz, strike, dip);
+            Xmin_grd = pr[0];
+            Xmax_grd = pr[1];
+            Ymin_grd = pr[2];
+            Ymax_grd = pr[3];
+            nx_grd = nx + 1;
+            ny_grd = ny + 1;
+        }
         if (type == 0) {
             type1 = Tough2DataSGT.XY_GRID;
             td = new Tough2DataSGT(type1, xr, yr,
                     Tough2DataSGT.TOUGH2DATA, 12.0f, 30.f, 5.0f, nx, ny, nz, xyz, neighbors);
             y_su_x = (float) (1.0f / ((ymax - ymin) / (xmax - xmin)));
-            testo = "XY section at z=" + jTextField1.getText() + " m";
+            testo = Tough2Viewer.dataobj.contourBlockMode() ? "XY section: layer K=" + (int) Math.round(xyz) + " (block values)" : "XY section at z=" + jTextField1.getText() + " m" + (Tough2Viewer.dataobj.regularStructure() ? " (block values)" : "");
             Xmin_grd = xmin;
             Xmax_grd = xmax;
             Ymin_grd = ymin;
@@ -611,7 +992,7 @@ public class JContourFrm extends javax.swing.JFrame {
             td = new Tough2DataSGT(type1, xr, zr,
                     Tough2DataSGT.TOUGH2DATA, 12.0f, 30.f, 5.0f, nx, ny, nz, xyz, neighbors);
             y_su_x = (float) (1.0f / ((zmax - zmin) / (xmax - xmin)));
-            testo = "XZ section at y= " + jTextField1.getText() + " m";
+            testo = "XZ section at y= " + jTextField1.getText() + (Tough2Viewer.dataobj.boastInput != null ? " ft (block values)" : (Tough2Viewer.dataobj.regularStructure() ? " m (block values)" : " m"));
             Xmin_grd = xmin;
             Xmax_grd = xmax;
             Ymin_grd = zmin;
@@ -624,7 +1005,7 @@ public class JContourFrm extends javax.swing.JFrame {
             td = new Tough2DataSGT(type1, yr, zr,
                     Tough2DataSGT.TOUGH2DATA, 12.0f, 30.f, 5.0f, nx, ny, nz, xyz, neighbors);
             y_su_x = (float) (1.0f / ((zmax - zmin) / (ymax - ymin)));
-            testo = "YZ section at x= " + jTextField1.getText() + " m";
+            testo = "YZ section at x= " + jTextField1.getText() + (Tough2Viewer.dataobj.boastInput != null ? " ft (block values)" : (Tough2Viewer.dataobj.regularStructure() ? " m (block values)" : " m"));
             Xmin_grd = ymin;
             Xmax_grd = ymax;
             Ymin_grd = zmin;
@@ -647,7 +1028,8 @@ public class JContourFrm extends javax.swing.JFrame {
         double[] stat = td.get_stat();
         int nlevels = 10;
         double deltalevel = (stat[1] - stat[0]) / nlevels;
-        if (stat[1] == stat[0]) {
+        // constant values (also when the interpolation leaves a rounding noise of 1e-16): contour levels at that scale never end
+        if (!(Math.abs(stat[1] - stat[0]) > 1e-9 * Math.max(1.0e-30, Math.max(Math.abs(stat[0]), Math.abs(stat[1]))))) {
 
             String error = "Min==Max. Choose another timestep o parameter";
             JOptionPane.showMessageDialog(null, error);
@@ -658,18 +1040,56 @@ public class JContourFrm extends javax.swing.JFrame {
         Zmax_grd = stat[1];
         Range2D datar = new Range2D(stat[0], stat[1], deltalevel);
         clevels = ContourLevels.getDefault(datar);
+        // what the user chose with Edit (style, color map, attributes of the lines) stays when the plot is redrawn
+        GridAttribute previous = gridAttr_;
+        if (previous != null) {
+            try {
+                if (previous.getContourLevels() != null && previous.getContourLevels().getDefaultContourLineAttribute() != null) {
+                    clevels.setDefaultContourLineAttribute(previous.getContourLevels().getDefaultContourLineAttribute());
+                }
+            } catch (RuntimeException e) {
+                // the levels are the default ones
+            }
+        }
         gridAttr_ = new GridAttribute(clevels);
         /*
     * Create a ColorMap and change the style to RASTER_CONTOUR.
          */
-        ColorMap cmap = createColorMap(datar);
+        ColorMap cmap = null;
+        if (previous != null && previous.getColorMap() instanceof gov.noaa.pmel.sgt.TransformAccess) {
+            try {
+                cmap = previous.getColorMap();
+                ((gov.noaa.pmel.sgt.TransformAccess) cmap).setRange(datar);//same colors, on the range of the new data
+            } catch (RuntimeException e) {
+                cmap = null;
+            }
+        }
+        if (cmap == null) {
+            cmap = createColorMap(datar);
+        }
+        if (cmap instanceof SpreadColorMap) {
+            // area fill styles: the classes (indices) are spread over the whole palette, as the raster does with the values
+            ((SpreadColorMap) cmap).setClasses(clevels.size());
+        }
         gridAttr_.setColorMap(cmap);
-        gridAttr_.setStyle(GridAttribute.RASTER_CONTOUR);
+        gridAttr_.setStyle(previous != null ? previous.getStyle() : GridAttribute.RASTER_CONTOUR);
         /*
     * Add the grid to the layout and give a label for
     * the ColorKey.
          */
         rpl.addData(newData, gridAttr_, "First Data");
+        /*
+    * Same scale on both axes: the plot area has the proportions of the section (the axes of the layer take 1.2 x 1.375
+    * physical units of margins, the rest is the plot area).
+         */
+        double secW = Xmax_grd - Xmin_grd;
+        double secH = Ymax_grd - Ymin_grd;
+        if (secW > 0.0 && secH > 0.0) {
+            double ratio = Math.max(0.1, Math.min(10.0, secW / secH));
+            double plotW = ratio >= 1.0 ? 6.0 : 4.0 * ratio;
+            double plotH = ratio >= 1.0 ? 6.0 / ratio : 4.0;
+            rpl.setLayerSizeP(new Dimension2D(plotW + 1.2, plotH + 1.375));
+        }
         /*
     * Change the layout's three title lines.
          */
@@ -742,7 +1162,7 @@ public class JContourFrm extends javax.swing.JFrame {
                     0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0};
 
-        IndexedColorMap cmap = new IndexedColorMap(red, green, blue);
+        SpreadColorMap cmap = new SpreadColorMap(red, green, blue);
         cmap.setTransform(new LinearTransform(0.0, (double) red.length,
                 datar.start, datar.end));
         return cmap;

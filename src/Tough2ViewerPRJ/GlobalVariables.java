@@ -1913,6 +1913,8 @@ double max(double x, double y) {
 
     void XoYoZoArrayCreate(int n_blocks) {
 
+        cubecontainerdone = false;//the search structure must be rebuilt for the new geometry
+        structureChecked = false;//same for the check of the regular structure of the grid
         Xo = new double[n_blocks];
         Yo = new double[n_blocks];
         Zo = new double[n_blocks];
@@ -12615,6 +12617,398 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         return hist3D;
     }
 
+    // ---- regular (structured) grids: columns of blocks on a rectangular net of (x, y), with no local refinement ----
+    private boolean structureChecked = false;
+    private boolean structureRegular = false;
+    private double[] strGx = new double[0];//different x of the centers of the blocks, sorted
+    private double[] strGy = new double[0];
+    private int[][][] strCols = null;//[ix][iy] = blocks of the column, from the top downwards
+    private int strNzTensor = -1;//number of different z of the centers, when all the columns have the same ones (else -1)
+    private double[] strGz = new double[0];//different z of the centers, sorted (only when strNzTensor > 0)
+    private double[][] sectionAxes = null;//axes (coordinates of the points) of the last section of a regular grid
+
+    /** Different values of a coordinate, sorted; values closer than a small tolerance are the same one. */
+    private double[] uniqueSorted(double[] a, int n) {
+        double[] c = java.util.Arrays.copyOf(a, n);
+        java.util.Arrays.sort(c);
+        if (n == 0) {
+            return c;
+        }
+        double tol = 1.0e-6 * (c[n - 1] - c[0]) + 1.0e-12;
+        double[] u = new double[n];
+        int m = 0;
+        u[m++] = c[0];
+        for (int i = 1; i < n; i++) {
+            if (c[i] - u[m - 1] > tol) {
+                u[m++] = c[i];
+            }
+        }
+        return java.util.Arrays.copyOf(u, m);
+    }
+
+    /** Index of the value of the sorted array that is the nearest to v. */
+    private int nearestIndex(double[] sorted, double v) {
+        int lo = 0;
+        int hi = sorted.length - 1;
+        while (hi - lo > 1) {
+            int mid = (lo + hi) >>> 1;
+            if (sorted[mid] <= v) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return Math.abs(sorted[lo] - v) <= Math.abs(sorted[hi] - v) ? lo : hi;
+    }
+
+    /**
+     * True when the grid is structured and regular: the centers of the blocks make columns on a complete rectangular net
+     * of (x, y), and all the columns have the same number of blocks. A grid with local refinements (or Voronoi) is not.
+     */
+    public boolean regularStructure() {
+        if (!structureChecked) {
+            computeRegularStructure();
+        }
+        return structureRegular;
+    }
+
+    public int structNx() {
+        regularStructure();
+        return strGx.length;
+    }
+
+    public int structNy() {
+        regularStructure();
+        return strGy.length;
+    }
+
+    /** Number of layers when all the columns have the same z of the centers, else -1. */
+    public int structNzTensor() {
+        regularStructure();
+        return structureRegular ? strNzTensor : -1;
+    }
+
+    private void computeRegularStructure() {
+        structureChecked = true;
+        structureRegular = false;
+        strCols = null;
+        strNzTensor = -1;
+        if (nxyz <= 0 || Xo == null || Yo == null || Zo == null || Xo.length < nxyz || Yo.length < nxyz || Zo.length < nxyz) {
+            return;
+        }
+        double[] gx = uniqueSorted(Xo, nxyz);
+        double[] gy = uniqueSorted(Yo, nxyz);
+        long cols = (long) gx.length * (long) gy.length;
+        if (cols > nxyz) {
+            return;//every column needs a block: Voronoi or refined grid
+        }
+        int nCols = (int) cols;
+        int[] count = new int[nCols];
+        int[] colOf = new int[nxyz];
+        for (int ib = 0; ib < nxyz; ib++) {
+            int c = nearestIndex(gx, Xo[ib]) * gy.length + nearestIndex(gy, Yo[ib]);
+            colOf[ib] = c;
+            count[c]++;
+        }
+        int nzc = count[0];
+        if (nzc == 0) {
+            return;
+        }
+        for (int c = 1; c < nCols; c++) {
+            if (count[c] != nzc) {
+                return;//a column with more or fewer blocks: refinement
+            }
+        }
+        int[][] lists = new int[nCols][nzc];
+        int[] fill = new int[nCols];
+        for (int ib = 0; ib < nxyz; ib++) {
+            lists[colOf[ib]][fill[colOf[ib]]++] = ib;
+        }
+        int[][][] cc = new int[gx.length][gy.length][];
+        for (int c = 0; c < nCols; c++) {
+            Integer[] tmp = new Integer[nzc];
+            for (int q = 0; q < nzc; q++) {
+                tmp[q] = lists[c][q];
+            }
+            java.util.Arrays.sort(tmp, new java.util.Comparator<Integer>() {
+                public int compare(Integer a, Integer b) {
+                    return Double.compare(Zo[b], Zo[a]);//the highest z first
+                }
+            });
+            int[] sorted = new int[nzc];
+            for (int q = 0; q < nzc; q++) {
+                sorted[q] = tmp[q];
+            }
+            cc[c / gy.length][c % gy.length] = sorted;
+        }
+        strGx = gx;
+        strGy = gy;
+        strCols = cc;
+        double[] gz = uniqueSorted(Zo, nxyz);
+        strNzTensor = gz.length == nzc ? gz.length : -1;
+        strGz = strNzTensor > 0 ? gz : new double[0];
+        structureRegular = true;
+    }
+
+    /** Coordinates of the n points of an axis of a section: the centers of the blocks when n is their number, else equally spaced. */
+    private double[] sectionPositions(double[] centers, int n, double lo, double hi) {
+        if (centers.length > 1 && n == centers.length) {
+            return centers.clone();
+        }
+        double[] p = new double[n];
+        double d = n > 1 ? (hi - lo) / (n - 1) : 0.0;
+        for (int i = 0; i < n; i++) {
+            p[i] = lo + i * d;
+        }
+        return p;
+    }
+
+    /** Axes of the last section made by makeStructuredSection (null if they are equally spaced like the ranges); read once. */
+    double[][] takeSectionAxes() {
+        double[][] a = sectionAxes;
+        sectionAxes = null;
+        return a;
+    }
+
+    /** Block of the column that has the center nearest to z. */
+    private int blockInColumn(int[] column, double z) {
+        int best = column[0];
+        double bestD = Math.abs(Zo[best] - z);
+        for (int q = 1; q < column.length; q++) {
+            double d = Math.abs(Zo[column[q]] - z);
+            if (d < bestD) {
+                bestD = d;
+                best = column[q];
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Section of a regular grid with the values of the blocks, without interpolation (same layout as makeBlockSection).
+     * type 0 = XY at z=pos, type 1 = XZ at y=pos, type 2 = YZ at x=pos. n1 and n2 are the numbers of points of the section.
+     */
+    public double[][] makeStructuredSection(int type, double pos, int n1, int n2, double stat[]) {
+        int var = actualVariableToPlot;
+        int t = actualTimeToPlot;
+        double[][] h = new double[n2][n1];
+        double[] p1;
+        double[] p2;
+        if (type == 0) {
+            p1 = sectionPositions(strGx, n1, xmin, xmax);
+            p2 = sectionPositions(strGy, n2, ymin, ymax);
+            int[] cx = new int[n1];
+            for (int i = 0; i < n1; i++) {
+                cx[i] = nearestIndex(strGx, p1[i]);
+            }
+            for (int iy = 0; iy < n2; iy++) {
+                int cy = nearestIndex(strGy, p2[iy]);
+                for (int ix = 0; ix < n1; ix++) {
+                    h[iy][ix] = dataArray[blockInColumn(strCols[cx[ix]][cy], pos)][t][var];
+                }
+            }
+        } else {
+            boolean xz = type == 1;
+            p1 = xz ? sectionPositions(strGx, n1, xmin, xmax) : sectionPositions(strGy, n1, ymin, ymax);
+            p2 = sectionPositions(strGz, n2, zmin, zmax);
+            int fixedIdx = xz ? nearestIndex(strGy, pos) : nearestIndex(strGx, pos);
+            for (int i1 = 0; i1 < n1; i1++) {
+                int alongIdx = xz ? nearestIndex(strGx, p1[i1]) : nearestIndex(strGy, p1[i1]);
+                int[] column = xz ? strCols[alongIdx][fixedIdx] : strCols[fixedIdx][alongIdx];
+                for (int i2 = 0; i2 < n2; i2++) {
+                    h[n2 - 1 - i2][i1] = dataArray[blockInColumn(column, p2[i2])][t][var];
+                }
+            }
+        }
+        sectionAxes = new double[][]{p1, p2};
+        sectionStat(h, stat);
+        return h;
+    }
+
+    /** Section with the values of the blocks (BOAST layers or regular grid), or null when the grid needs an interpolation. */
+    public double[][] makeContourSection(int type, double pos, int n1, int n2, double stat[]) {
+        sectionAxes = null;
+        if (contourBlockMode()) {
+            return makeBlockSection(type, pos, n1, n2, stat);
+        }
+        if (regularStructure()) {
+            return makeStructuredSection(type, pos, n1, n2, stat);
+        }
+        return null;
+    }
+
+    /**
+     * Axes of a user defined plane: u = direction of the strike (horizontal, azimuth from the Y axis, clockwise), v = direction up the
+     * dip (dip 0 = horizontal plane, 90 = vertical plane). Returns {ux,uy,uz,vx,vy,vz}.
+     */
+    private double[] userPlaneAxes(double strikeDeg, double dipDeg) {
+        double az = Math.toRadians(strikeDeg);
+        double dip = Math.toRadians(dipDeg);
+        double ux = Math.sin(az);
+        double uy = Math.cos(az);
+        double dx = Math.cos(az);//horizontal direction of the dip
+        double dy = -Math.sin(az);
+        return new double[]{ux, uy, 0.0, -dx * Math.cos(dip), -dy * Math.cos(dip), Math.sin(dip)};
+    }
+
+    /** {smin, smax, tmin, tmax}: rectangle of the coordinates (u, v) of the plane that contains the model. */
+    public double[] userPlaneRange(double x0, double y0, double z0, double strikeDeg, double dipDeg) {
+        double[] a = userPlaneAxes(strikeDeg, dipDeg);
+        double smin = Double.MAX_VALUE, smax = -Double.MAX_VALUE, tmin = Double.MAX_VALUE, tmax = -Double.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            double px = ((i & 1) == 0 ? xmin : xmax) - x0;
+            double py = ((i & 2) == 0 ? ymin : ymax) - y0;
+            double pz = ((i & 4) == 0 ? zmin : zmax) - z0;
+            double s = px * a[0] + py * a[1] + pz * a[2];
+            double t = px * a[3] + py * a[4] + pz * a[5];
+            smin = Math.min(smin, s);
+            smax = Math.max(smax, s);
+            tmin = Math.min(tmin, t);
+            tmax = Math.max(tmax, t);
+        }
+        return new double[]{smin, smax, tmin, tmax};
+    }
+
+    /**
+     * Section of the model along a plane given by a point (x0, y0, z0), the strike and the dip. The result has n2 rows (v) and n1
+     * columns (u) over userPlaneRange; the points of the plane that are outside of the model are NaN (not drawn).
+     */
+    public double[][] makeUserPlaneSection(int numvicini, int n1, int n2, double stat[], double x0, double y0, double z0,
+            double strikeDeg, double dipDeg) {
+        double[] a = userPlaneAxes(strikeDeg, dipDeg);
+        double[] r = userPlaneRange(x0, y0, z0, strikeDeg, dipDeg);
+        double ds = n1 > 1 ? (r[1] - r[0]) / (n1 - 1) : 0.0;
+        double dt = n2 > 1 ? (r[3] - r[2]) / (n2 - 1) : 0.0;
+        double tx = 1e-6 * (xmax - xmin) + 1e-9;
+        double ty = 1e-6 * (ymax - ymin) + 1e-9;
+        double tz = 1e-6 * (zmax - zmin) + 1e-9;
+        double[][] h = new double[n2][n1];
+        double lo = Double.MAX_VALUE;
+        double hi = -Double.MAX_VALUE;
+        for (int j = 0; j < n2; j++) {
+            for (int i = 0; i < n1; i++) {
+                double s = r[0] + i * ds;
+                double t = r[2] + j * dt;
+                double x = x0 + s * a[0] + t * a[3];
+                double y = y0 + s * a[1] + t * a[4];
+                double z = z0 + s * a[2] + t * a[5];
+                if (x < xmin - tx || x > xmax + tx || y < ymin - ty || y > ymax + ty || z < zmin - tz || z > zmax + tz) {
+                    h[j][i] = Double.NaN;
+                    continue;
+                }
+                double v = makeinterpolation3D((float) x, (float) y, (float) z, numvicini);
+                h[j][i] = v;
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+        }
+        stat[0] = lo <= hi ? lo : 0.0;
+        stat[1] = lo <= hi ? hi : 0.0;
+        return h;
+    }
+
+    /** True when the 2D contour plot uses the values of the blocks (BOAST: regular grid of layers) and not an interpolation. */
+    boolean contourBlockMode() {
+        return boastInput != null && nx > 0 && ny > 0 && nz > 0 && nxyz == nx * ny * nz;
+    }
+
+    /** Fills stat[0] (minimum) and stat[1] (maximum) of a section. */
+    private void sectionStat(double[][] h, double[] stat) {
+        stat[0] = h[0][0];
+        stat[1] = h[0][0];
+        for (double[] row : h) {
+            for (double v : row) {
+                stat[0] = Math.min(stat[0], v);
+                stat[1] = Math.max(stat[1], v);
+            }
+        }
+    }
+
+    /**
+     * Section of a regular grid (BOAST) with the values of the blocks, without interpolation. Same layout as
+     * makeTough2Data3DXY / XZ / YZ.
+     * type 0 = XY of the layer k (1..nz, "pos"), the value of the nearest block of the layer in each point;
+     * type 1 = XZ of the row of blocks nearest to y=pos; type 2 = YZ of the column of blocks nearest to x=pos.
+     * n1 and n2 are the numbers of points along the two axes of the section.
+     */
+    public double[][] makeBlockSection(int type, double pos, int n1, int n2, double stat[]) {
+        int var = actualVariableToPlot;
+        int t = actualTimeToPlot;
+        double[][] h;
+        if (type == 0) {
+            int k = (int) Math.round(pos) - 1;
+            k = Math.max(0, Math.min(nz - 1, k));
+            h = new double[n2][n1];
+            double dx = n1 > 1 ? (xmax - xmin) / (n1 - 1) : 0.0;
+            double dy = n2 > 1 ? (ymax - ymin) / (n2 - 1) : 0.0;
+            for (int ix = 0; ix < n1; ix++) {
+                for (int iy = 0; iy < n2; iy++) {
+                    double x = xmin + ix * dx;
+                    double y = ymin + iy * dy;
+                    double best = Double.MAX_VALUE;
+                    int ibBest = k;
+                    for (int i = 0; i < nx; i++) {
+                        for (int j = 0; j < ny; j++) {
+                            int ib = (i * ny + j) * nz + k;
+                            double d = (Xo[ib] - x) * (Xo[ib] - x) + (Yo[ib] - y) * (Yo[ib] - y);
+                            if (d < best) {
+                                best = d;
+                                ibBest = ib;
+                            }
+                        }
+                    }
+                    h[iy][ix] = dataArray[ibBest][t][var];
+                }
+            }
+        } else {
+            // row (XZ) or column (YZ) of blocks that is nearest to the position of the section
+            boolean xz = type == 1;
+            int nFixed = xz ? ny : nx;//number of rows / columns
+            int nAlong = xz ? nx : ny;
+            int bestLine = 0;
+            double bestD = Double.MAX_VALUE;
+            for (int line = 0; line < nFixed; line++) {
+                double sum = 0.0;
+                for (int a = 0; a < nAlong; a++) {
+                    int ib = xz ? (a * ny + line) * nz : (line * ny + a) * nz;
+                    sum += xz ? Yo[ib] : Xo[ib];
+                }
+                double d = Math.abs(sum / nAlong - pos);
+                if (d < bestD) {
+                    bestD = d;
+                    bestLine = line;
+                }
+            }
+            double h0min = xz ? xmin : ymin;
+            double h0max = xz ? xmax : ymax;
+            double d1 = n1 > 1 ? (h0max - h0min) / (n1 - 1) : 0.0;
+            double d2 = n2 > 1 ? (zmax - zmin) / (n2 - 1) : 0.0;
+            h = new double[n2][n1];
+            for (int i1 = 0; i1 < n1; i1++) {
+                for (int i2 = 0; i2 < n2; i2++) {
+                    double u = h0min + i1 * d1;
+                    double z = zmin + i2 * d2;
+                    double best = Double.MAX_VALUE;
+                    int ibBest = 0;
+                    for (int a = 0; a < nAlong; a++) {
+                        for (int k = 0; k < nz; k++) {
+                            int ib = xz ? (a * ny + bestLine) * nz + k : (bestLine * ny + a) * nz + k;
+                            double uo = xz ? Xo[ib] : Yo[ib];
+                            double d = (uo - u) * (uo - u) + (Zo[ib] - z) * (Zo[ib] - z);
+                            if (d < best) {
+                                best = d;
+                                ibBest = ib;
+                            }
+                        }
+                    }
+                    h[n2 - 1 - i2][i1] = dataArray[ibBest][t][var];//same orientation as makeTough2Data3DXZ / YZ
+                }
+            }
+        }
+        sectionStat(h, stat);
+        return h;
+    }
+
     public double[][] makeTough2Data3DXY(int numvicini, int n_x, int n_y, double stat[], float z) {
         double[][] hist3D;
         hist3D = new double[n_y][n_x];
@@ -12982,53 +13376,64 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         return vicinaggio;
     }
 
+    /**
+     * Index of the cube of the search structure along one axis. The value is clamped, so that a point outside the model
+     * (or an axis with no extent, as in 2D models) always gives a valid cube.
+     */
+    private int cubeIndex(double v, double vmin, double vmax, int n) {
+        double ext = vmax - vmin;
+        if (!(ext > 0.0) || n <= 1) {
+            return 0;
+        }
+        int idx = (int) Math.floor((v - vmin) / ext * n);
+        if (idx < 0) {
+            return 0;
+        }
+        return idx > n - 1 ? n - 1 : idx;
+    }
+
+    /**
+     * Number of cubes along an axis, so that the cubes are about as large in all the directions that have an extent.
+     * Thin models (as the reservoirs of BOAST, some tens of feet thick and thousands of feet wide) get few cubes in the
+     * thin direction and many in the others, instead of a huge number of cubes.
+     */
+    private int cubesAlongAxis(double ext, double cubeSize) {
+        if (!(ext > 0.0) || !(cubeSize > 0.0)) {
+            return 1;
+        }
+        long n = Math.round(ext / cubeSize);
+        if (n < 1) {
+            return 1;
+        }
+        return (int) Math.min(n, 100L);
+    }
+
     private void create_cubes() {
         if (cubecontainerdone == false) {
-            //let's choose how many parallelepipeds to make. let's try 10,10,10
-            //anyway then I have to do the spiral search...
-            float lmin = (float)min(xmax - xmin, ymax - ymin);
-            lmin = (float)min(lmin, zmax - zmin);
-            //nx*ny*nz=2000/1000;a=2
-            //nx/a*ny/a*nz/a=2000/a^3
-            //
-            //
-            if (lmin <= 0.f) {
-                ni = 10;
-                nj = 10;
-                nk = 10;
-            } else {
-                float dim_min = lmin / 10;
-                ni = (int) ((xmax - xmin) / dim_min);
-                nj = (int) ((ymax - ymin) / dim_min);
-                nk = (int) ((zmax - zmin) / dim_min);
+            double ex = xmax - xmin;
+            double ey = ymax - ymin;
+            double ez = zmax - zmin;
+            //about 4 blocks for each cube (at most 1000 cubes)
+            double target = Math.max(1.0, Math.min(1000.0, nxyz / 4.0));
+            double prod = 1.0;
+            int k = 0;
+            if (ex > 0.0) {
+                prod *= ex;
+                k++;
             }
-            int limit = 1000;
-            int tot_n = ni * nj * nk;
-            if (tot_n > limit) {   //this to be improved
+            if (ey > 0.0) {
+                prod *= ey;
+                k++;
+            }
+            if (ez > 0.0) {
+                prod *= ez;
+                k++;
+            }
+            double cubeSize = k == 0 ? 1.0 : Math.pow(prod / target, 1.0 / k);
+            ni = cubesAlongAxis(ex, cubeSize);
+            nj = cubesAlongAxis(ey, cubeSize);
+            nk = cubesAlongAxis(ez, cubeSize);
 
-                ni = (int) ((float) ni / ((int) Math.pow((float) tot_n / (float) limit, .33f)));
-                nj = (int) ((float) nj / ((int) Math.pow((float) tot_n / (float) limit, .33f)));
-                nk = (int) ((float) nk / ((int) Math.pow((float) tot_n / (float) limit, .33f)));
-            }
-            if (ni < 3) {
-                ni = 3;
-            }
-            if (nj < 3) {
-                nj = 3;
-            }
-            if (nk < 3) {
-                nk = 3;
-            }
-            int tot_nuovo = ni * nj * nk;
-
-            float dim_x =(float) (xmax - xmin) / ni;
-            float dim_y =(float) (ymax - ymin) / nj;
-            float dim_z =(float) (zmax - zmin) / nk;
-
-            //let's create the [nx][ny][nz] container
-            //it is better to make this global because it must be done only once
-            //actually, it should be done in the background when I have the data....
-            //for now I dump it here
             cubecontainer = new ArrayList[ni][nj][nk];
             for (int i_1 = 0; i_1 < ni; i_1++) {
                 for (int j_1 = 0; j_1 < nj; j_1++) {
@@ -13038,10 +13443,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
                 }
             }
             for (int ib = 0; ib < nxyz; ib++) {
-                int i = (int) (((Xo[ib] - xmin) / (xmax - xmin)) * (ni - 1));
-                int j = (int) (((Yo[ib] - ymin) / (ymax - ymin)) * (nj - 1));
-                int k = (int) (((Zo[ib] - zmin) / (zmax - zmin)) * (nk - 1));
-                cubecontainer[i][j][k].add(ib);
+                int i = cubeIndex(Xo[ib], xmin, xmax, ni);
+                int j = cubeIndex(Yo[ib], ymin, ymax, nj);
+                int k_b = cubeIndex(Zo[ib], zmin, zmax, nk);
+                cubecontainer[i][j][k_b].add(ib);
             }
         }
         cubecontainerdone = true;
@@ -13049,73 +13454,83 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     private float[][] neighbord_Hipercube(float xo, float yo, float zo, int n_neighbord) {
         float[][] vicinaggio = new float[n_neighbord + 1][2];
-        //determine which cube it is...
-        int i = (int) (((xo - xmin) / (xmax - xmin)) * (ni - 1));
-        int j = (int) (((yo - ymin) / (ymax - ymin)) * (nj - 1));
-        int k = (int) (((zo - zmin) / (zmax - zmin)) * (nk - 1));
+        //determine which cube it is (a point outside the model falls in the nearest cube on the border)
+        int i = cubeIndex(xo, xmin, xmax, ni);
+        int j = cubeIndex(yo, ymin, ymax, nj);
+        int k = cubeIndex(zo, zmin, zmax, nk);
+        double sx = (xmax - xmin) / ni;
+        double sy = (ymax - ymin) / nj;
+        double sz = (zmax - zmin) / nk;
 
-        int start_i = 0;
-        int stop_i = 0;
-        int start_j = 0;
-        int stop_j = 0;
-        int start_k = 0;
-        int stop_k = 0;
-        getRing();
-        boolean done = false;
-        int distance_ring = 3;
-        while (!done) {
-            int n_point = 0;
-            start_i = max(0, i - distance_ring);
-            stop_i = min(i + distance_ring, ni - 1);
-            start_j = max(0, j - distance_ring);
-            stop_j = min(j + distance_ring, nj - 1);
-            start_k = max(0, k - distance_ring);
-            stop_k = min(k + distance_ring, nk - 1);
+        int distance_ring = 1;
+        int n_iniz = 0;
+        while (true) {
+            int start_i = max(0, i - distance_ring);
+            int stop_i = min(i + distance_ring, ni - 1);
+            int start_j = max(0, j - distance_ring);
+            int stop_j = min(j + distance_ring, nj - 1);
+            int start_k = max(0, k - distance_ring);
+            int stop_k = min(k + distance_ring, nk - 1);
+            //the nearest blocks in the box of cubes
+            n_iniz = 0;
             for (int i_1 = start_i; i_1 <= stop_i; i_1++) {
                 for (int j_1 = start_j; j_1 <= stop_j; j_1++) {
                     for (int k_1 = start_k; k_1 <= stop_k; k_1++) {
-                        n_point = n_point + cubecontainer[i_1][j_1][k_1].size();
-                    }
-                }
-            }
-            if (n_point < n_neighbord) {
-                distance_ring++;
-            } else {
-                done = true;
-            }
-        }
-        //start of the real search
-
-        int n_iniz = 0;
-        for (int i_1 = start_i; i_1 <= stop_i; i_1++) {
-            for (int j_1 = start_j; j_1 <= stop_j; j_1++) {
-                for (int k_1 = start_k; k_1 <= stop_k; k_1++) {
-                    int super_temp = cubecontainer[i_1][j_1][k_1].size();
-                    for (int i_cube = 0; i_cube < cubecontainer[i_1][j_1][k_1].size(); i_cube++) {
-                        int ib = (Integer) cubecontainer[i_1][j_1][k_1].get(i_cube);
-                        double x1 = Xo[ib];
-                        double y1 = Yo[ib];
-                        double z1 = Zo[ib];
-                        double distancetemp = dist(xo, yo, zo, x1, y1, z1);
-                        if (n_iniz < n_neighbord) {
-                            vicinaggio[n_iniz][0] = (float)distancetemp;
-                            vicinaggio[n_iniz][1] = ib;
-                            n_iniz++;
-                            if (n_iniz >= n_neighbord) {
-                                sort(vicinaggio, n_neighbord);
+                        for (int i_cube = 0; i_cube < cubecontainer[i_1][j_1][k_1].size(); i_cube++) {
+                            int ib = (Integer) cubecontainer[i_1][j_1][k_1].get(i_cube);
+                            double distancetemp = dist((double) xo, (double) yo, (double) zo, Xo[ib], Yo[ib], Zo[ib]);
+                            if (n_iniz < n_neighbord) {
+                                vicinaggio[n_iniz][0] = (float) distancetemp;
+                                vicinaggio[n_iniz][1] = ib;
+                                n_iniz++;
+                                if (n_iniz >= n_neighbord) {
+                                    sort(vicinaggio, n_neighbord);
+                                }
+                            } else if (distancetemp < vicinaggio[n_neighbord - 1][0]) {
+                                vicinaggio[n_neighbord][0] = (float) distancetemp;
+                                vicinaggio[n_neighbord][1] = ib;
+                                sort(vicinaggio, n_neighbord + 1);
                             }
-                        } else if (distancetemp < vicinaggio[n_neighbord - 1][0]) {
-                            vicinaggio[n_neighbord][0] =(float) distancetemp;
-                            vicinaggio[n_neighbord][1] = ib;
-                            sort(vicinaggio, n_neighbord + 1);
                         }
                     }
                 }
             }
+            boolean everything = start_i == 0 && start_j == 0 && start_k == 0
+                    && stop_i == ni - 1 && stop_j == nj - 1 && stop_k == nk - 1;
+            if (everything) {
+                break;
+            }
+            if (n_iniz >= n_neighbord) {
+                //the result is exact when the farthest of the neighbors is closer than any face of the box that is not
+                //the border of the model (a block outside the box cannot be nearer)
+                double covered = Double.MAX_VALUE;
+                if (start_i > 0) {
+                    covered = Math.min(covered, xo - (xmin + start_i * sx));
+                }
+                if (stop_i < ni - 1) {
+                    covered = Math.min(covered, (xmin + (stop_i + 1) * sx) - xo);
+                }
+                if (start_j > 0) {
+                    covered = Math.min(covered, yo - (ymin + start_j * sy));
+                }
+                if (stop_j < nj - 1) {
+                    covered = Math.min(covered, (ymin + (stop_j + 1) * sy) - yo);
+                }
+                if (start_k > 0) {
+                    covered = Math.min(covered, zo - (zmin + start_k * sz));
+                }
+                if (stop_k < nk - 1) {
+                    covered = Math.min(covered, (zmin + (stop_k + 1) * sz) - zo);
+                }
+                if (vicinaggio[n_neighbord - 1][0] <= covered) {
+                    break;
+                }
+            }
+            distance_ring++;
         }
         if (n_iniz < n_neighbord) {
-            //houston, we get a problem!
-
+            //fewer blocks than neighbors: the callers never ask for more than the number of blocks (see makeinterpolation3D)
+            sort(vicinaggio, n_iniz);
         }
         return vicinaggio;
     }
@@ -13127,6 +13542,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
     private double makeinterpolation3D(float xo, float yo, float zo, int n_neighbord) {
         double z = 0;
         float[][] distance;
+        n_neighbord = Math.min(n_neighbord, nxyz);//never more neighbors than blocks
+        if (n_neighbord < 1) {
+            return 0.0;
+        }
         if (searchmethod == 0) {
             create_cubes();
             distance = neighbord_Hipercube(xo, yo, zo, n_neighbord);
@@ -13166,6 +13585,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
     private double[] makeinterpolation4D(float xo, float yo, float zo, int n_neighbord) {
         double[] z = new double[TimeSteps];
         float[][] distance;
+        n_neighbord = Math.min(n_neighbord, nxyz);//never more neighbors than blocks
+        if (n_neighbord < 1) {
+            return z;
+        }
         if (searchmethod == 0) {
             create_cubes();
             distance = neighbord_Hipercube(xo, yo, zo, n_neighbord);

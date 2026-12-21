@@ -899,10 +899,24 @@ public void showInputBoxBOAST() {
         }
     }
 
+    /** Data that the contour window was built for (a new file, even of the same model, needs a new window). */
+    private String contourDataKey = "";
+
     public void showCountourPlot() {
+        // the window reads the variables, the times and the extent of the model when it is created: a new one is
+        // needed when other data have been loaded since (for instance a BOAST output file after the input file)
+        String key = System.identityHashCode(Tough2Viewer.dataobj) + "|" + Tough2Viewer.dataobj.get_nxyz() + "|"
+                + Tough2Viewer.dataobj.get_TimeSteps() + "|" + Tough2Viewer.dataobj.get_DataFileName() + "|"
+                + Tough2Viewer.dataobj.get_xmin() + "|" + Tough2Viewer.dataobj.get_xmax() + "|"
+                + Tough2Viewer.dataobj.get_zmin() + "|" + Tough2Viewer.dataobj.get_zmax();
+        if (CountourPlot != null && !key.equals(contourDataKey)) {
+            CountourPlot.dispose();
+            CountourPlot = null;
+        }
         if (CountourPlot == null) {
 
             CountourPlot = new JContourFrm();
+            contourDataKey = key;
 
         }
         CountourPlot.setVisible(true);

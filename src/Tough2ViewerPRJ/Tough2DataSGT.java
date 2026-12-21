@@ -70,6 +70,9 @@ public class Tough2DataSGT {
      * create X-Y grid
      */
     public final static int YZ_GRID = 7;
+    /** Section along a plane defined by the user (static userPlane: x0, y0, z0, strike, dip). */
+    public final static int USER_GRID = 8;
+    static double[] userPlane = {0.0, 0.0, 0.0, 0.0, 90.0};
     /**
      * create Z-T grid
      */
@@ -104,6 +107,59 @@ public class Tough2DataSGT {
     int ny;
     int nz;
     int neighbors = 5;
+    /** Smoothing of the section for the contour lines: each cell of the grid is divided in smoothFactor x smoothFactor (1 = none). */
+    static int smoothFactor = 1;
+
+    private static double catmullRom(double p0, double p1, double p2, double p3, double t) {
+        return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)));
+    }
+
+    private static double[] refineAxis(double[] axis, int f) {
+        int n = axis.length;
+        double[] r = new double[(n - 1) * f + 1];
+        for (int i = 0; i < n - 1; i++) {
+            for (int k = 0; k < f; k++) {
+                r[i * f + k] = axis[i] + (axis[i + 1] - axis[i]) * k / f;
+            }
+        }
+        r[r.length - 1] = axis[n - 1];
+        return r;
+    }
+
+    /** Bicubic (Catmull-Rom) refinement of values[ix * n2 + iy]; the result stays inside the range of the original values. */
+    private static double[] refineValues(double[] v, int n1, int n2, int f) {
+        int m1 = (n1 - 1) * f + 1;
+        int m2 = (n2 - 1) * f + 1;
+        double lo = Double.MAX_VALUE;
+        double hi = -Double.MAX_VALUE;
+        for (double x : v) {
+            if (!Double.isNaN(x)) {//NaN = outside of the model
+                lo = Math.min(lo, x);
+                hi = Math.max(hi, x);
+            }
+        }
+        double[] r = new double[m1 * m2];
+        double[] col = new double[4];
+        for (int I = 0; I < m1; I++) {
+            int i = Math.min(I / f, n1 - 2);
+            double tx = (I - i * f) / (double) f;
+            for (int J = 0; J < m2; J++) {
+                int j = Math.min(J / f, n2 - 2);
+                double ty = (J - j * f) / (double) f;
+                for (int a = 0; a < 4; a++) {
+                    int ix = Math.max(0, Math.min(n1 - 1, i - 1 + a));
+                    double q0 = v[ix * n2 + Math.max(0, j - 1)];
+                    double q1 = v[ix * n2 + j];
+                    double q2 = v[ix * n2 + j + 1];
+                    double q3 = v[ix * n2 + Math.min(n2 - 1, j + 2)];
+                    col[a] = catmullRom(q0, q1, q2, q3, ty);
+                }
+                double val = catmullRom(col[0], col[1], col[2], col[3], tx);
+                r[I * m2 + J] = Math.max(lo, Math.min(hi, val));
+            }
+        }
+        return r;
+    }
 
     /**
      * Create default test data. Will create profile (z) data with sine shape.
@@ -119,13 +175,29 @@ public class Tough2DataSGT {
 
     public void createDataXY(int num1, int num2, float z) {
         stat = new double[2];
-        hist2D = Tough2Viewer.dataobj.makeTough2Data3DXY(neighbors, num1, num2, stat, z);
+        double[][] section = Tough2Viewer.dataobj.makeContourSection(0, z, num1, num2, stat);
+        if (section != null) {
+            hist2D = section;
+        } else {
+            hist2D = Tough2Viewer.dataobj.makeTough2Data3DXY(neighbors, num1, num2, stat, z);
+        }
 
+    }
+
+    public void createDataUser(int num1, int num2) {
+        stat = new double[2];
+        hist2D = Tough2Viewer.dataobj.makeUserPlaneSection(neighbors, num1, num2, stat, userPlane[0], userPlane[1], userPlane[2],
+                userPlane[3], userPlane[4]);
     }
 
     public void createDataXZ(int num1, int num2, float y) {
         stat = new double[2];
-        temp2D = Tough2Viewer.dataobj.makeTough2Data3DXZ(neighbors, num1, num2, stat, y);
+        double[][] section = Tough2Viewer.dataobj.makeContourSection(1, y, num1, num2, stat);
+        if (section != null) {
+            temp2D = section;
+        } else {
+            temp2D = Tough2Viewer.dataobj.makeTough2Data3DXZ(neighbors, num1, num2, stat, y);
+        }
         hist2D = new double[num2][num1];
         for (int i = 0; i < num2; i++) {
             for (int j = 0; j < num1; j++) {
@@ -138,7 +210,12 @@ public class Tough2DataSGT {
 
     public void createDataYZ(int num1, int num2, float x) {
         stat = new double[2];
-        temp2D = Tough2Viewer.dataobj.makeTough2Data3DYZ(neighbors, num1, num2, stat, x);
+        double[][] section = Tough2Viewer.dataobj.makeContourSection(2, x, num1, num2, stat);
+        if (section != null) {
+            temp2D = section;
+        } else {
+            temp2D = Tough2Viewer.dataobj.makeTough2Data3DYZ(neighbors, num1, num2, stat, x);
+        }
         hist2D = new double[num2][num1];
         for (int i = 0; i < num2; i++) {
             for (int j = 0; j < num1; j++) {
@@ -297,9 +374,9 @@ public class Tough2DataSGT {
         tzero[0] = new GeoDate();
         zero[0] = 0;
         tzero[0].now();
-        int num1 = (int) ((range1.end - range1.start) / range1.delta) + 1;
+        int num1 = (int) Math.round((range1.end - range1.start) / range1.delta) + 1;
         axis1 = new double[num1];
-        int num2 = (int) ((range2.end - range2.start) / range2.delta) + 1;
+        int num2 = (int) Math.round((range2.end - range2.start) / range2.delta) + 1;
         axis2 = new double[num2];
 
         for (count = 0; count < num1; count++) {
@@ -310,6 +387,20 @@ public class Tough2DataSGT {
         }
 
         values = getValues(axis1, num1, axis2, num2, type, dir, amp, off, per, xyz);
+        // regular grid: the points of the section are the centers of the blocks (also when the blocks have different sizes)
+        double[][] blockAxes = Tough2Viewer.dataobj.takeSectionAxes();
+        if (blockAxes != null && blockAxes[0].length == num1 && blockAxes[1].length == num2) {
+            axis1 = blockAxes[0];
+            axis2 = blockAxes[1];
+        }
+        if (type == TOUGH2DATA && smoothFactor > 1 && num1 >= 2 && num2 >= 2) {
+            // smoother contour lines (and colors): finer grid with a bicubic interpolation of the values
+            values = refineValues(values, num1, num2, smoothFactor);
+            axis1 = refineAxis(axis1, smoothFactor);
+            axis2 = refineAxis(axis2, smoothFactor);
+            num1 = axis1.length;
+            num2 = axis2.length;
+        }
 
         SGLabel keyLabel = new SGLabel("Key Label", "", new Point2D.Double(0.0, 0.0));
         keyLabel.setHeightP(0.16);
@@ -320,21 +411,27 @@ public class Tough2DataSGT {
         switch (dir) {
             case XY_GRID:
                 keyLabel.setText("XY grid");
-                xMeta = new SGTMetaData("X", "m");
-                yMeta = new SGTMetaData("Y", "m");
+                xMeta = new SGTMetaData("X", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
+                yMeta = new SGTMetaData("Y", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
                 sg = new SimpleGrid(values, axis1, axis2, "Test Series");
                 break;
             case XZ_GRID:
                 keyLabel.setText("XZ grid");
-                xMeta = new SGTMetaData("X", "m");
-                yMeta = new SGTMetaData("Z", "m");
+                xMeta = new SGTMetaData("X", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
+                yMeta = new SGTMetaData("Z", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
+                sg = new SimpleGrid(values, axis1, axis2, "Test Series");
+                break;
+            case USER_GRID:
+                keyLabel.setText("User defined plane");
+                xMeta = new SGTMetaData("Strike direction", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
+                yMeta = new SGTMetaData("Up dip", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
                 sg = new SimpleGrid(values, axis1, axis2, "Test Series");
                 break;
             default:
             case YZ_GRID:
                 keyLabel.setText("YZ grid");
-                xMeta = new SGTMetaData("Y", "m");
-                yMeta = new SGTMetaData("Z", "m");
+                xMeta = new SGTMetaData("Y", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
+                yMeta = new SGTMetaData("Z", Tough2Viewer.dataobj.boastInput != null ? "ft" : "m");
                 sg = new SimpleGrid(values, axis1, axis2, "Test Series");
         }
         sg.setXMetaData(xMeta);
@@ -552,6 +649,9 @@ public class Tough2DataSGT {
         }
         if (dir == YZ_GRID) {
             createDataYZ(num1, num2, xyz);
+        }
+        if (dir == USER_GRID) {
+            createDataUser(num1, num2);
         }
 
         double[] values;
