@@ -92,6 +92,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
     private int shownGroup = 0;
     JComboBox chooseVariable;
     JComboBox ShiftMode;
+    private IsoSurfaceLayer isoLayer;//isosurfaces of the variable shown (Action > Add isosurface)
     JSlider slider;
     JButton b1;
     JLabel jLabel1;
@@ -754,6 +755,11 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 Tough2Viewer.toLogFile("Pathlines not created: " + ex);
             }
         }
+        if (isoLayer == null) {
+            isoLayer = new IsoSurfaceLayer();
+        }
+        group.addChild(isoLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
+                new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
 
         //ending adding surface new method
         //Adding polylines ... old method
@@ -1305,7 +1311,15 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         Surfaces_Generic_Shape3D[index].setCreaseAngle(creaseangle);
     }
 
+    /** Isosurfaces of this window (null before the scene is built). */
+    IsoSurfaceLayer getIsoLayer() {
+        return isoLayer;
+    }
+
     public void repaint_model() {
+        if (isoLayer != null) {
+            isoLayer.refresh();//variable or time step changed
+        }
         if (Tough2Viewer.dataobj.use_multiProcessors) {
             //use multple processor
             int nxyz = Tough2Viewer.dataobj.get_nxyz();
@@ -1759,7 +1773,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         panel.add(slider);
 
-        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX","Pathlines"};
+        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX","Pathlines","Add isosurface"};
 //                                  00          01	02              03              04           05        06           07          08           09             10               11           12               13         14            15           16          17           18                  19                   20                 21                22                  23                 24                 25                 26                  
         ShiftMode = new JComboBox(ShiftLabels);
         ShiftMode.addActionListener(this);
@@ -2170,7 +2184,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 }
             }
             //Expand X
-            else if (ShiftMode.getSelectedIndex() == 27) {//Pathlines settings (window shared with the Beta 3D model)
+            else if (ShiftMode.getSelectedIndex() == 28) {//Isosurfaces settings (window shared with the Beta 3D model)
+                IsoSurfaceDialog.open(this, isoLayer);
+            } else if (ShiftMode.getSelectedIndex() == 27) {//Pathlines settings (window shared with the Beta 3D model)
                 PathLinesDialog.open(this);
             } else if (ShiftMode.getSelectedIndex() == 26) {
                 int nx = myIndexArrayX.length;

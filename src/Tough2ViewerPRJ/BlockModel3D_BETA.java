@@ -159,6 +159,8 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
     private BitSet posMaskBlocks;
     private boolean blocksVisible = true;
     private PathLines3D pathNode;//pathlines of the scene (null if none)
+    private IsoSurfaceLayer isoLayer;//isosurfaces of the variable shown (settings: toolbar button)
+    private javax.swing.JButton jBtnIsoSurface;
     private final javax.swing.JLabel blockInfoLabel = new javax.swing.JLabel();//information of the selected block
     //ArrayList myLocalData;
     KeyboardInput keyboard;
@@ -691,6 +693,16 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
                 Tough2Viewer.toLogFile("Pathlines not created: " + ex);
             }
         }
+        if (isoLayer == null) {
+            isoLayer = new IsoSurfaceLayer();
+            isoLayer.addListener(new Runnable() {//the levels depend on the variable: the tree of the scene follows them
+                public void run() {
+                    rebuildSceneTree();
+                }
+            });
+        }
+        group.addChild(isoLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
+                new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
 
         //ending adding surface new method
         //Adding polylines ... old method
@@ -2590,6 +2602,38 @@ public void pickUpBlock(int x, int y) {
                 }
             }
 
+            public int getIsoCount() {
+                return isoLayer == null ? 0 : isoLayer.levelCount();
+            }
+
+            public String getIsoName(int index) {
+                return isoLayer.levelLabel(index);
+            }
+
+            public boolean isIsoVisible(int index) {
+                return Tough2Viewer.dataobj.isoVisible3D && isoLayer.isLevelVisible(index);
+            }
+
+            public void setIsoVisible(int index, boolean visible) {
+                isoLayer.setLevelVisible(index, visible);
+            }
+
+            public void editIso(int index) {
+                if (index < 0) {
+                    IsoSurfaceListDialog.open(BlockModel3D_BETA.this, isoLayer);
+                } else {
+                    IsoSurfaceEditDialog.open(BlockModel3D_BETA.this, isoLayer, index);
+                }
+            }
+
+            public boolean isIsoFolderVisible() {
+                return Tough2Viewer.dataobj.isoVisible3D;
+            }
+
+            public void setIsoFolderVisible(boolean visible) {
+                IsoSurfaceLayer.applyVisibilityAll(visible);
+            }
+
             public boolean isPolylineVisible(int index) {
                 return ((SurfaceData) Tough2Viewer.dataobj.Surfaces_Data.get(index)).isPolyVisible();
             }
@@ -2615,6 +2659,19 @@ public void pickUpBlock(int x, int y) {
         jToolBar3.setFloatable(false);
         jButtonOptions.setText("");
         jButtonOptions.setIcon(new javax.swing.ImageIcon(FormIcons.render("gear", new java.awt.Color(0x5C6670), 24)));
+        jBtnIsoSurface = new javax.swing.JButton();
+        jBtnIsoSurface.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_isosurface.png")));
+        jBtnIsoSurface.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_isosurface_pressed.png")));
+        jBtnIsoSurface.setToolTipText("Isosurfaces of the variable shown: settings");
+        jBtnIsoSurface.setFocusable(false);
+        jBtnIsoSurface.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        jBtnIsoSurface.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        jBtnIsoSurface.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                IsoSurfaceDialog.open(BlockModel3D_BETA.this, isoLayer);
+            }
+        });
+        jToolBar3.add(jBtnIsoSurface);
         jToolBar3.add(jButtonOptions);
         javax.swing.JScrollPane toolScroll = new javax.swing.JScrollPane(jToolBar3,
                 javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
@@ -2678,7 +2735,15 @@ public void pickUpBlock(int x, int y) {
         jTree1.setToolTipText("Objects of the 3D scene. Click the eye to show or hide an object.");
     }
 
+    /** Isosurfaces of this window (null before the scene is built). */
+    IsoSurfaceLayer getIsoLayer() {
+        return isoLayer;
+    }
+
     public void repaint_model() {
+        if (isoLayer != null) {
+            isoLayer.refresh();//variable or time step changed
+        }
         if (Tough2Viewer.dataobj.use_multiProcessors) {
             //use multple processor
             int nxyz = Tough2Viewer.dataobj.get_nxyz();

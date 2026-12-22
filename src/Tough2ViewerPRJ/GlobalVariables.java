@@ -230,6 +230,7 @@ public class GlobalVariables {
     boolean use_multiProcessors = true;
     boolean axis3dvisible = true;
     boolean boundVisible3D = true; // bound (box around the blocks) in the 3D windows, saved in the .ini file
+    boolean isoVisible3D = true; // isosurfaces in the 3D windows (check box of the Option window), not saved
     boolean axisCoordVisible = true; // axes with coordinates (ParaView-like), saved in the .ini file
     int MultiSelectionLevel = 2;
     Font ScaleFont = new Font("SansSerif", Font.PLAIN, 16);
@@ -6474,8 +6475,55 @@ public boolean read_TOUGHREACT_file(File file) {
         return true;
     }
 
+    /**
+     * Integers of a line of the list of the connection indices of a MESH file: fixed fields (width 5, 6, 8 or 10) when the line is made
+     * of whole fields (also if the numbers touch each other), otherwise numbers separated by blanks. null if the line is not made of
+     * integers.
+     */
+    private static int[] parseIndexLine(String t) {
+        try {
+            int[] widths = {5, 6, 8, 10};
+            String[] tok = t.trim().split("\\s+");
+            int maxLen = 0;
+            for (String x : tok) {
+                maxLen = Math.max(maxLen, x.length());
+                for (int i = 0; i < x.length(); i++) {
+                    if (!Character.isDigit(x.charAt(i))) {
+                        return null;
+                    }
+                }
+            }
+            for (int width : widths) {
+                if (t.length() % width == 0 && maxLen <= width) {
+                    int n = t.length() / width;
+                    int[] r = new int[n];
+                    boolean good = n % 2 == 0;
+                    for (int k = 0; k < n && good; k++) {
+                        String f = t.substring(k * width, (k + 1) * width).trim();
+                        if (f.length() == 0) {
+                            good = false;
+                        } else {
+                            r[k] = Integer.parseInt(f);
+                        }
+                    }
+                    if (good) {
+                        return r;
+                    }
+                }
+            }
+            int[] r = new int[tok.length];
+            for (int k = 0; k < tok.length; k++) {
+                r[k] = Integer.parseInt(tok[k]);
+            }
+            return r;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
     public boolean read_MESH_file(File file, int gridtype, int formatype)//structured:gridtype=0;unstructured:gridtype=1;voro++=2
     {
+        loadedMeshFile = file;
         boolean read_index = false;
         String FilePath = file.getAbsolutePath();
         String FilePathString = file.getPath();
@@ -6496,6 +6544,38 @@ public boolean read_TOUGHREACT_file(File file) {
             fis = new FileInputStream(file);
             bis = new BufferedInputStream(fis);
             dis = new DataInputStream(bis);
+            //A complete TOUGH2 input file (title, ROCKS, ... ELEME, CONNE) can be given instead of a MESH file:
+            //in this case the lines before the ELEME block (with the ruler lines like "----*----1") are skipped.
+            int linesBeforeEleme = 0;
+            int firstBlockLineLength = 0;
+            try (java.io.BufferedReader scan = new java.io.BufferedReader(new java.io.FileReader(file))) {
+                String first = scan.readLine();
+                if (first != null && !first.startsWith("ELEME")) {
+                    int k = 1;
+                    String l2;
+                    while ((l2 = scan.readLine()) != null) {
+                        if (l2.startsWith("ELEME")) {
+                            linesBeforeEleme = k;
+                            break;
+                        }
+                        k++;
+                    }
+                    if (l2 == null) {
+                        linesBeforeEleme = 0;
+                    }
+                }
+                if (first != null) {
+                    String firstBlock = scan.readLine();//first block of ELEME
+                    if (firstBlock != null) {
+                        firstBlockLineLength = firstBlock.length();
+                    }
+                }
+            } catch (IOException ex) {
+                linesBeforeEleme = 0;
+            }
+            for (int skipLine = 0; skipLine < linesBeforeEleme; skipLine++) {
+                dis.readLine();
+            }
             linea = (String) dis.readLine();
             boolean end_elem = true;
             int nxyz_temp = 0;
@@ -6537,6 +6617,11 @@ public boolean read_TOUGHREACT_file(File file) {
             eleme_field[1][15] = 40;
             eleme_field[1][16] = 50;
             int selected_index = formatype;//get the option selected in the GUI
+            //the wide format (option of the GUI) cannot be used for a file with short lines (standard format, 80 characters): the file wins.
+            //The opposite is not checked: standard blocks can have long lines (extra data of Voro++ files after the column 80).
+            if (selected_index == 1 && firstBlockLineLength > 0 && firstBlockLineLength < 100) {
+                selected_index = 0;
+            }
             while (dis.available() != 0 || end_conne) {
                 while (end_elem) {
                     linea = (String) dis.readLine();
@@ -6725,55 +6810,59 @@ public boolean read_TOUGHREACT_file(File file) {
                 int i1 = 0;
                 if (read_index)//I found +++. Reading the indices
                 {
-                    boolean read_test = true;
-                    int number_of_ints = 0;
-                    int len_int = 0;
-                    while (dis.available() != 0) {
+                    //After "+++" there are the indices (1 based) of the two blocks of every connection, one pair per connection, in
+                    //lines of 16 integers (format 16I5); the lines can have a different layout (other widths, free format), so every
+                    //line is split into integers in the most suitable way. If anything is wrong, the indices are found by the
+                    //names of the blocks of the connections (see below).
+                    int[] idx = new int[2 * n_con];
+                    int nIdx = 0;
+                    boolean idxOk = true;
+                    while (nIdx < idx.length) {
                         linea = dis.readLine();
-                        if (linea.contains("Connection information after")) {
-                            read_test = false;
-                            read_index = false;
-                            ///if this is present there also seem to be the connection indices
+                        if (linea == null) {
+                            break;
                         }
-                        if (read_test) {
-                            String[] test = JoeStringUtils1.parseSpace(linea);
-                            number_of_ints = test.length;
-                            read_test = false;
-                            if (number_of_ints == 0) {
-                                read_index = false;
-                                break;
-                            }
-                            len_int = (int) linea.length() / number_of_ints;
+                        String t = linea;
+                        int end = t.length();
+                        while (end > 0 && (t.charAt(end - 1) == ' ' || t.charAt(end - 1) == '\t' || t.charAt(end - 1) == '\r')) {
+                            end--;
                         }
-                        for (int i = 0; i < linea.length(); i = i + len_int * 2) {
-                            int i_first;
-                            int i_second;
-                            try {
-                                i_first = (int) Float.parseFloat(linea.substring(i, i + len_int));
-                                i_second = (int) Float.parseFloat(linea.substring(i + len_int, i + len_int * 2));
-                            } catch (Exception e) {
-                                read_index = false;
-                                break;
-                            }
-                            if (i1 >= n_con) {
-                                read_index = false;
-                                break;
-                            }
-                            ConnectionTable[i1][0] = i_first - 1;
-                            ConnectionTable[i1][1] = i_second - 1;
-                            Block_n_conne[i_first - 1]++;
-                            Block_n_conne[i_second - 1]++;
-                            i1++;
+                        t = t.substring(0, end);
+                        if (t.length() == 0) {
+                            continue;//empty line
                         }
-                        if (linea.length() < 80) {
-                            end_conne = false;
+                        int[] vals = parseIndexLine(t);
+                        if (vals == null) {
+                            idxOk = false;//not numbers (for instance "Connection information after...")
+                            break;
+                        }
+                        for (int v : vals) {
+                            if (nIdx < idx.length) {
+                                idx[nIdx++] = v;
+                            }
                         }
                     }
-                    if (i1 == n_con) {
-                        //ok, we have read all the n_con indices 
+                    if (idxOk && nIdx == idx.length) {
+                        for (int k = 0; k < n_con && idxOk; k++) {
+                            if (idx[2 * k] < 1 || idx[2 * k] > nxyz_temp || idx[2 * k + 1] < 1 || idx[2 * k + 1] > nxyz_temp) {
+                                idxOk = false;
+                            }
+                        }
                     } else {
-                        //damn, some n_con indices are missing
+                        idxOk = false;
+                    }
+                    if (idxOk) {
+                        for (int k = 0; k < n_con; k++) {
+                            ConnectionTable[k][0] = idx[2 * k] - 1;
+                            ConnectionTable[k][1] = idx[2 * k + 1] - 1;
+                            Block_n_conne[idx[2 * k] - 1]++;
+                            Block_n_conne[idx[2 * k + 1] - 1]++;
+                        }
+                        i1 = n_con;
+                    } else {
                         read_index = false;
+                        Tough2Viewer.toLogFile("MESH: the connection indices after +++ cannot be used (" + nIdx + " of " + idx.length
+                                + " integers read): the connections are found by the names of the blocks.");
                     }
                 }
                 if (read_index == false) {
@@ -7975,6 +8064,9 @@ public boolean read_TOUGHREACT_file(File file) {
 
     /** TOUGH2 output file loaded in the model (null if none): proposed by the windows that need it, e.g. the pathline computation. */
     File loadedOutputFile = null;
+    /** MESH file and tough2viewer.dat of the model in memory (null if none): proposed by the pathline computation. */
+    File loadedMeshFile = null;
+    File loadedDatFile = null;
 
     boolean readDataFile3(File file, boolean readKper, JProgressBar myProgressBar) {
         loadedOutputFile = file;
@@ -9653,7 +9745,9 @@ public boolean read_TOUGHREACT_file(File file) {
             variable_name_check();
             set_dataLoaded(true);
             set_voronoi(true);
-            Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+            if (Tough2Viewer.tough2viewerGUI != null) { //null only without window (read regression test)
+                Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+            }
             set_INIT_ROI();
             readOK = true;
         } catch (FileNotFoundException e) {
@@ -10197,6 +10291,27 @@ public boolean read_TOUGHREACT_file(File file) {
                             n_arrayFLUX[13] = 122;
                             n_arrayFLUX[14] = 134;
                             
+                        }else if(standard_reading==3)
+                        {
+                            //header "ELEM1  ELEM2  INDEX   FLOH ...": same layout of the case 2 (positions of the elements, then
+                            //the columns of the variables), with the columns of the data 3 characters further to the right.
+                            //(before this the 11 numbers of the case 3 were used as they were: the first three variables were lost,
+                            //the others were shifted and VEL(LIQ.) was never read)
+                            n_arrayFLUX = new int[15];
+                            n_arrayFLUX[0] = 3;
+                            n_arrayFLUX[1] = 8;
+                            n_arrayFLUX[2] = 10;
+                            n_arrayFLUX[3] = 15;
+                            n_arrayFLUX[5] = 22;
+                            n_arrayFLUX[6] = 35;
+                            n_arrayFLUX[7] = 48;
+                            n_arrayFLUX[8] = 61;
+                            n_arrayFLUX[9] = 74;
+                            n_arrayFLUX[10] = 87;
+                            n_arrayFLUX[11] = 100;
+                            n_arrayFLUX[12] = 113;
+                            n_arrayFLUX[13] = 125;
+                            n_arrayFLUX[14] = 137;
                         }
                         ///let's build the connection table here, one at a time for all!!!
                         n_arrayFLOWArrayList.add(n_arrayFLUX);
@@ -10719,7 +10834,9 @@ public boolean read_TOUGHREACT_file(File file) {
             variable_name_check();
             set_dataLoaded(true);
             set_voronoi(true);
-            Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+            if (Tough2Viewer.tough2viewerGUI != null) { //null only without window (read regression test)
+                Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
+            }
             set_INIT_ROI();
             readOK = true;
         } catch (FileNotFoundException e) {
@@ -11558,7 +11675,10 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         String sottostringa;
         set_ConnectionBlocks(blockIndex, conne[blockIndex][0], conne[blockIndex][1]);
         for (int i = 5 - skip_index; i < n.length - 1; i++) {
-            sottostringa = linea1.substring(n[i], n[i + 1]);
+            if (n[i] >= linea1.length()) {
+                continue;//line shorter than the columns of the table: the value stays 0
+            }
+            sottostringa = linea1.substring(n[i], Math.min(n[i + 1], linea1.length()));
             float value = -1;
             try {
                 value = Float.parseFloat(sottostringa);
@@ -12661,6 +12781,51 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         }
     }
 
+    /** Block of each sample of the regular grid, in the order of regularGridSamples (null if the grid is not regular). */
+    public int[] regularGridBlockOrder() {
+        int[] d = regularGridSize();
+        if (d == null) {
+            return null;
+        }
+        if (regOrder == null || regOrder.length != d[0] * d[1] * d[2]) {
+            buildRegularOrder();
+        }
+        return regOrder.clone();
+    }
+
+    /**
+     * Number of flow variables that can be shown as a vector in every block: TOUGH2 models with the flows of the connections,
+     * and MODFLOW models with the flows between cells. 0 if the model has no flows (for instance BOAST).
+     */
+    int vectorFlowCount() {
+        if (nxyz <= 0 || number_of_flow_variables <= 0) {
+            return 0;
+        }
+        if (modflow_model) {
+            boolean ok = VectorDataArray != null && VectorDataArray.length == nxyz && VectorDataArray[0].length > 0
+                    && VectorDataArray[0][0].length >= 3 * number_of_flow_variables && VectorModuleStatistics != null
+                    && VectorModuleStatistics.length >= number_of_flow_variables;
+            return ok ? number_of_flow_variables : 0;
+        }
+        return (FluxDataArray != null && ConnectionBlocks != null && n_connections > 0) ? number_of_flow_variables : 0;
+    }
+
+    /** Builds, if needed, the vector (x, y, z) of each block, for every flow variable and time step. */
+    boolean prepareVectorData() {
+        int n = vectorFlowCount();
+        if (n == 0) {
+            return false;
+        }
+        if (!modflow_model) {
+            boolean ready = VectorDataArray != null && VectorDataArray.length == nxyz && VectorDataArray[0].length == TimeSteps
+                    && VectorDataArray[0][0].length == 3 * n;
+            if (!ready) {
+                CreateVectorData3D();
+            }
+        }
+        return true;
+    }
+
     /** Coordinates [3][n] of the centers of the blocks of the regular grid (null if the grid is not regular). */
     public float[][] regularGridSamples() {
         int[] d = regularGridSize();
@@ -12683,6 +12848,11 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     /** Values of the actual variable at the time t in the order of regularGridSamples. */
     public float[] regularGridValues(int t) {
+        return regularGridValues(t, actualVariableToPlot);
+    }
+
+    /** Values of the variable var at the time t in the order of regularGridSamples. */
+    public float[] regularGridValues(int t, int var) {
         int[] d = regularGridSize();
         if (d == null) {
             return null;
@@ -12692,7 +12862,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         }
         float[] v = new float[regOrder.length];
         for (int i = 0; i < v.length; i++) {
-            v[i] = (float) dataArray[regOrder[i]][t][actualVariableToPlot];
+            v[i] = (float) dataArray[regOrder[i]][t][var];
         }
         return v;
     }
@@ -13302,6 +13472,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
     }
 
     public boolean read_tough2viewer_file(File file) {
+        loadedDatFile = file;
 
         FileInputStream fis;
         InputStreamReader InStrReader;

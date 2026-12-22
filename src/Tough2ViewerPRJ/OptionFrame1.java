@@ -101,6 +101,20 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 CoordinateAxes3D.applyBoundVisibility(jCheckBox23.isSelected());
             }
         });
+        // isosurfaces of the 3D windows (legacy: Action > Add isosurface, beta: toolbar button); here they are shown or hidden
+        jCheckBox25.setSelected(Tough2Viewer.dataobj.isoVisible3D);
+        jCheckBox25.setToolTipText("Shows the isosurfaces in the legacy and beta 3D windows (they are created with Action > Add isosurface or the isosurface button).");
+        jCheckBox25.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                IsoSurfaceLayer.applyVisibilityAll(jCheckBox25.isSelected());
+            }
+        });
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowActivated(java.awt.event.WindowEvent e) {//the isosurfaces can be shown also from the tree of the beta window
+                jCheckBox25.setSelected(Tough2Viewer.dataobj.isoVisible3D);
+            }
+        });
         //without a model the data of the model are empty: only the settings that do not depend on it are filled
         builtWithModel = Tough2Viewer.dataobj.get_dataLoaded();
         if (builtWithModel) {
@@ -427,6 +441,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
         jButton16 = new javax.swing.JButton();
         jCheckBox22 = new javax.swing.JCheckBox();
         jCheckBox23 = new javax.swing.JCheckBox();
+        jCheckBox25 = new javax.swing.JCheckBox();
         jPanel7 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
@@ -737,6 +752,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
 
         jCheckBox23.setText("Bound");
 
+        jCheckBox25.setText("Isosurfaces");
+
         javax.swing.GroupLayout jPanel6Layout = new javax.swing.GroupLayout(jPanel6);
         jPanel6.setLayout(jPanel6Layout);
         jPanel6Layout.setHorizontalGroup(
@@ -781,6 +798,8 @@ public class OptionFrame1 extends javax.swing.JFrame {
                 .addGap(80, 80, 80))
             .addGroup(jPanel6Layout.createSequentialGroup()
                 .addComponent(jCheckBox23)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jCheckBox25)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel6Layout.setVerticalGroup(
@@ -814,7 +833,9 @@ public class OptionFrame1 extends javax.swing.JFrame {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jCheckBox22)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jCheckBox23)
+                .addGroup(jPanel6Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jCheckBox23)
+                    .addComponent(jCheckBox25))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jButton1)
                 .addGap(32, 32, 32))
@@ -2347,6 +2368,7 @@ public class OptionFrame1 extends javax.swing.JFrame {
     private javax.swing.JCheckBox jCheckBox22;
     private javax.swing.JCheckBox jCheckBox23;
     private javax.swing.JCheckBox jCheckBox24;
+    private javax.swing.JCheckBox jCheckBox25;
     private javax.swing.JCheckBox jCheckBox3;
     private javax.swing.JCheckBox jCheckBox4;
     private javax.swing.JCheckBox jCheckBox5;

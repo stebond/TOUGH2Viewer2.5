@@ -411,8 +411,22 @@ public final class TOUGH2PathDialog extends JDialog {
     // ------------------------------------------------------------------ defaults
 
     private void fillDefaults() {
-        String wp = Tough2Viewer.dataobj == null ? null : Tough2Viewer.dataobj.get_WorkingPath();
-        File folder = wp != null && !wp.isEmpty() ? new File(wp) : LastFolders.last(KIND);
+        GlobalVariables gv = Tough2Viewer.dataobj;
+        boolean hasModel = gv != null && gv.get_dataLoaded();
+        //the folder is the one of the model in memory (its MESH or its output file); the last folder used in this window belongs to
+        //an older model and is proposed only when no model is loaded
+        File folder = null;
+        if (hasModel && !modflowMode) {
+            File ref = gv.loadedMeshFile != null && gv.loadedMeshFile.isFile() ? gv.loadedMeshFile
+                    : (gv.loadedOutputFile != null && gv.loadedOutputFile.isFile() ? gv.loadedOutputFile : null);
+            if (ref != null && ref.getAbsoluteFile().getParentFile() != null) {
+                folder = ref.getAbsoluteFile().getParentFile();
+            }
+        }
+        if (folder == null) {
+            String wp = gv == null ? null : gv.get_WorkingPath();
+            folder = wp != null && !wp.isEmpty() ? new File(wp) : (hasModel ? null : LastFolders.last(KIND));
+        }
         if (modflowMode && (folder == null || firstWithExtension(folder, ".grb") == null)) {
             File mf = LastFolders.last("MODFLOW");
             if (mf != null && mf.isDirectory()) {
@@ -422,6 +436,14 @@ public final class TOUGH2PathDialog extends JDialog {
         if (folder != null && folder.isDirectory()) {
             tfFolder.setText(folder.getAbsolutePath());
             fillFromFolder(folder);
+        }
+        if (hasModel && !modflowMode) {//the files really loaded in the model win over the ones found in the folder
+            if (gv.loadedMeshFile != null && gv.loadedMeshFile.isFile()) {
+                tfMesh.setText(gv.loadedMeshFile.getAbsolutePath());
+            }
+            if (gv.loadedDatFile != null && gv.loadedDatFile.isFile()) {
+                tfDat.setText(gv.loadedDatFile.getAbsolutePath());
+            }
         }
         //the output file already loaded in the model is the default one (the user can choose another file)
         File loaded = Tough2Viewer.dataobj == null || modflowMode ? null : Tough2Viewer.dataobj.loadedOutputFile;
@@ -435,6 +457,67 @@ public final class TOUGH2PathDialog extends JDialog {
             });
         }
         tfExe.setText(OsUtil.resolveExecutable(tfFolder.getText().trim().isEmpty() ? null : tfFolder.getText().trim(), "TOUGH2path"));
+    }
+
+    /**
+     * Writes the MESH file used by TOUGH2Path. A file that starts with ELEME is a MESH file and is copied as it is.
+     * Otherwise it is a complete TOUGH2 input file (the model was loaded from the input file that contains the mesh):
+     * only its ELEME and CONNE sections are extracted, because TOUGH2Path reads a MESH file that starts with ELEME.
+     *
+     * @return true if the sections have been extracted from a complete input file, false if the file was copied
+     */
+    static boolean writeMeshFile(File src, File dest) throws IOException {
+        List<String> in = Files.readAllLines(src.toPath(), StandardCharsets.ISO_8859_1);
+        int first = 0;
+        while (first < in.size() && in.get(first).trim().isEmpty()) {
+            first++;
+        }
+        if (first < in.size() && in.get(first).startsWith("ELEME")) {
+            Files.copy(src.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return false;
+        }
+        int iEleme = -1;
+        int iConne = -1;
+        for (int i = 0; i < in.size(); i++) {
+            String l = in.get(i);
+            if (iEleme < 0 && l.startsWith("ELEME")) {
+                iEleme = i;
+            } else if (iEleme >= 0 && l.startsWith("CONNE")) {
+                iConne = i;
+                break;
+            }
+        }
+        if (iEleme < 0) {
+            throw new IOException("The file " + src.getName() + " has no ELEME section: it is neither a MESH file nor a TOUGH2 input file with the mesh.");
+        }
+        if (iConne < 0) {
+            throw new IOException("The file " + src.getName() + " has an ELEME section but no CONNE section after it.");
+        }
+        List<String> out = new ArrayList<String>();
+        out.add("ELEME");
+        for (int i = iEleme + 1; i < iConne; i++) {
+            String l = in.get(i);
+            if (l.trim().isEmpty()) {
+                break;//end of the ELEME block
+            }
+            StringBuilder sb = new StringBuilder(l);
+            while (sb.length() < 80) {
+                sb.append(' ');//TOUGH2Path needs the 80 columns of the element line
+            }
+            out.add(sb.toString());
+        }
+        out.add("     ");
+        out.add("CONNE");
+        for (int i = iConne + 1; i < in.size(); i++) {
+            String l = in.get(i);
+            if (l.startsWith("+++") || l.length() < 70) {
+                break;//end of the CONNE block (blank line or next keyword)
+            }
+            out.add(l);
+        }
+        out.add("     ");
+        Files.write(dest.toPath(), (String.join("\r\n", out) + "\r\n").getBytes(StandardCharsets.ISO_8859_1));
+        return true;
     }
 
     /** Proposes the files of the model folder. */
@@ -977,7 +1060,9 @@ public final class TOUGH2PathDialog extends JDialog {
                     append("Run folder: " + dir.getAbsolutePath() + "\n");
                     append("Copying the input files...\n");
                     if (mesh != null) {
-                        Files.copy(mesh.toPath(), new File(dir, "MESH").toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        if (writeMeshFile(mesh, new File(dir, "MESH"))) {
+                            append("The file " + mesh.getName() + " is a complete TOUGH2 input: its ELEME and CONNE sections have been written to MESH.\n");
+                        }
                     }
                     if (dat != null) {
                         Files.copy(dat.toPath(), new File(dir, "tough2viewer.dat").toPath(), StandardCopyOption.REPLACE_EXISTING);

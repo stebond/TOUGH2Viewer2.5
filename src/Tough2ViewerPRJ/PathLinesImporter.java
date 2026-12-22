@@ -99,5 +99,9 @@ public final class PathLinesImporter {
         if (Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta != null) {
             Tough2Viewer.tough2viewerGUI.VoronoiModel3D_beta.update_model_scene();
         }
+        IsoSurfaceViewer iso = Tough2Viewer.tough2viewerGUI.isoViewer;
+        if (iso != null && iso.isDisplayable()) {
+            iso.refreshPathLines();
+        }
     }
 }

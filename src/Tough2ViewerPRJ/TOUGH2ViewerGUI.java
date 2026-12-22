@@ -77,6 +77,11 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
       
         initComponents();
         initBoastPlotsMenu();
+        jMenuItem18.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                showIsoSurfaceViewer();
+            }
+        });
 
         jLabel12.setText("          ");
         jLabel13.setText("          ");
@@ -166,6 +171,7 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItem2DCountourPlot = new javax.swing.JMenuItem();
         jMenuItem2DFlowVector = new javax.swing.JMenuItem();
         jMenuItem10 = new javax.swing.JMenuItem();
+        jMenuItem18 = new javax.swing.JMenuItem();
         jMenuStatistic = new javax.swing.JMenu();
         jMenuItemStatistic = new javax.swing.JMenuItem();
         jMenuBalla = new javax.swing.JMenuItem();
@@ -561,6 +567,9 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         });
         jMenuView.add(jMenuItem10);
 
+        jMenuItem18.setText("3DIsoSurfaceV2");
+        jMenuView.add(jMenuItem18);
+
         jMenuBar1.add(jMenuView);
 
         jMenuStatistic.setText("Analysis");
@@ -886,6 +895,24 @@ public void showInputBoxBOAST() {
 
         }
         inputBoxVoronoi.setVisible(true);
+    }
+
+    public IsoSurfaceViewer isoViewer;
+
+    /** Interactive isosurfaces (several surfaces, variable and time step changed on the fly). */
+    public void showIsoSurfaceViewer() {
+        if (Tough2Viewer.dataobj == null || !Tough2Viewer.dataobj.get_dataLoaded()) {
+            return;
+        }
+        try {
+            if (isoViewer != null) {
+                isoViewer.dispose();
+            }
+            isoViewer = new IsoSurfaceViewer();
+            isoViewer.setVisible(true);
+        } catch (Throwable ex) {
+            ErrorReporter.report(ex);
+        }
     }
 
     public void showIsoSurface3D() throws RemoteException, VisADException {
@@ -1375,6 +1402,7 @@ public void showInputBoxBOAST() {
     public javax.swing.JMenuItem jMenuItem15;
     public javax.swing.JMenuItem jMenuItem16;
     public javax.swing.JMenuItem jMenuItem17;
+    public javax.swing.JMenuItem jMenuItem18;
     public javax.swing.JMenuItem jMenuItem2;
     public javax.swing.JMenuItem jMenuItem2DCountourPlot;
     public javax.swing.JMenuItem jMenuItem2DFlowVector;

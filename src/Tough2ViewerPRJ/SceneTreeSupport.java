@@ -85,6 +85,21 @@ class SceneTreeSupport {
 
         void setPathVectorsVisible(boolean visible);
 
+        int getIsoCount();
+
+        String getIsoName(int index);
+
+        boolean isIsoVisible(int index);
+
+        void setIsoVisible(int index, boolean visible);
+
+        boolean isIsoFolderVisible();
+
+        /** Color and opacity of an isosurface (index) or of all of them (-1): the window to edit them. */
+        void editIso(int index);
+
+        void setIsoFolderVisible(boolean visible);
+
         boolean isPolylineVisible(int index);
 
         void setPolylineVisible(int index, boolean visible);
@@ -92,7 +107,7 @@ class SceneTreeSupport {
 
     private static final int ROOT = 0, BOUND = 1, AXES = 2, BLOCKS = 3,
             SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8,
-            PATH_FOLDER = 9, PATH = 10, ROCK = 11, PATH_VECTORS = 12;
+            PATH_FOLDER = 9, PATH = 10, ROCK = 11, PATH_VECTORS = 12, ISO_FOLDER = 13, ISO = 14;
 
     /** User object of every tree node. */
     private static final class Item {
@@ -146,6 +161,39 @@ class SceneTreeSupport {
                 }
             }
         });
+        tree.addMouseListener(new MouseAdapter() {//right button: edit the isosurfaces
+            @Override
+            public void mousePressed(MouseEvent e) {
+                popup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                popup(e);
+            }
+
+            private void popup(MouseEvent e) {
+                if (!e.isPopupTrigger()) {
+                    return;
+                }
+                TreePath path = tree.getPathForLocation(e.getX(), e.getY());
+                Item item = itemAt(e);
+                if (path == null || item == null || (item.kind != ISO && item.kind != ISO_FOLDER)) {
+                    return;
+                }
+                tree.setSelectionPath(path);
+                final int index = item.kind == ISO ? item.index : -1;
+                javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+                javax.swing.JMenuItem edit = new javax.swing.JMenuItem(index < 0 ? "Edit all the isosurfaces..." : "Edit isosurface...");
+                edit.addActionListener(new java.awt.event.ActionListener() {
+                    public void actionPerformed(ActionEvent ev) {
+                        host.editIso(index);
+                    }
+                });
+                menu.add(edit);
+                menu.show(tree, e.getX(), e.getY());
+            }
+        });
         tree.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -197,6 +245,14 @@ class SceneTreeSupport {
             }
             paths.add(new DefaultMutableTreeNode(new Item(PATH_VECTORS, 0, "Vectors")));
             root.add(paths);
+        }
+        int ni = host.getIsoCount();
+        if (ni > 0) {
+            DefaultMutableTreeNode isos = new DefaultMutableTreeNode(new Item(ISO_FOLDER, 0, "Isosurfaces"));
+            for (int i = 0; i < ni; i++) {
+                isos.add(new DefaultMutableTreeNode(new Item(ISO, i, host.getIsoName(i))));
+            }
+            root.add(isos);
         }
         int n = host.getSurfaceCount();
         if (n > 0) {
@@ -272,6 +328,10 @@ class SceneTreeSupport {
                 return host.isRockTypeVisible(item.index);
             case PATH_FOLDER:
                 return host.isPathLinesVisible();
+            case ISO_FOLDER:
+                return host.isIsoFolderVisible();
+            case ISO:
+                return host.isIsoFolderVisible() && host.isIsoVisible(item.index);
             case PATH:
                 return host.isPathLinesVisible() && host.isPathFileVisible(item.index);
             case PATH_VECTORS:
@@ -315,6 +375,20 @@ class SceneTreeSupport {
                 break;
             case ROCK:
                 host.setRockTypeVisible(item.index, visible);
+                break;
+            case ISO_FOLDER:
+                host.setIsoFolderVisible(visible);
+                if (visible) {
+                    for (int i = 0; i < host.getIsoCount(); i++) {
+                        host.setIsoVisible(i, true);
+                    }
+                }
+                break;
+            case ISO:
+                if (visible && !host.isIsoFolderVisible()) {
+                    host.setIsoFolderVisible(true);
+                }
+                host.setIsoVisible(item.index, visible);
                 break;
             case PATH_FOLDER:
                 host.setPathLinesVisible(visible);
