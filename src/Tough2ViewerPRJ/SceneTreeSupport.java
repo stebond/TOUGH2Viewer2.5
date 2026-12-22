@@ -100,14 +100,80 @@ class SceneTreeSupport {
 
         void setIsoFolderVisible(boolean visible);
 
+        int getSliceCount();
+
+        String getSliceName(int index);
+
+        boolean isSliceVisible(int index);
+
+        void setSliceVisible(int index, boolean visible);
+
+        boolean isSliceFolderVisible();
+
+        void setSliceFolderVisible(boolean visible);
+
+        /** Window to define a new plane (index -1) or to edit the plane index. */
+        void editSlice(int index);
+
+        void removeSlice(int index);
+
+        double getSliceOpacity(int index);
+
+        void setSliceOpacity(int index, double opacity);
+
         boolean isPolylineVisible(int index);
 
         void setPolylineVisible(int index, boolean visible);
     }
 
+    /** Right button menu of the slice planes (the folder: new plane; a plane: edit, opacity, remove). */
+    private void slicePopup(MouseEvent e, Item item) {
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+        final int index = item.kind == SLICE ? item.index : -1;
+        if (index < 0) {
+            javax.swing.JMenuItem add = new javax.swing.JMenuItem("Add plane...");
+            add.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(ActionEvent ev) {
+                    host.editSlice(-1);
+                }
+            });
+            menu.add(add);
+        } else {
+            javax.swing.JMenuItem edit = new javax.swing.JMenuItem("Edit plane...");
+            edit.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(ActionEvent ev) {
+                    host.editSlice(index);
+                }
+            });
+            menu.add(edit);
+            menu.addSeparator();
+            String[] names = {"Opaque", "Semi-transparent (50 %)", "Transparent (20 %)"};
+            final double[] values = {1.0, 0.5, 0.2};
+            for (int k = 0; k < names.length; k++) {
+                final double v = values[k];
+                javax.swing.JCheckBoxMenuItem m = new javax.swing.JCheckBoxMenuItem(names[k], Math.abs(host.getSliceOpacity(index) - v) < 0.01);
+                m.addActionListener(new java.awt.event.ActionListener() {
+                    public void actionPerformed(ActionEvent ev) {
+                        host.setSliceOpacity(index, v);
+                    }
+                });
+                menu.add(m);
+            }
+            menu.addSeparator();
+            javax.swing.JMenuItem remove = new javax.swing.JMenuItem("Remove plane");
+            remove.addActionListener(new java.awt.event.ActionListener() {
+                public void actionPerformed(ActionEvent ev) {
+                    host.removeSlice(index);
+                }
+            });
+            menu.add(remove);
+        }
+        menu.show(tree, e.getX(), e.getY());
+    }
+
     private static final int ROOT = 0, BOUND = 1, AXES = 2, BLOCKS = 3,
             SURF_FOLDER = 4, SURF = 5, POLY_FOLDER = 6, POLY = 7, COORD_AXES = 8,
-            PATH_FOLDER = 9, PATH = 10, ROCK = 11, PATH_VECTORS = 12, ISO_FOLDER = 13, ISO = 14;
+            PATH_FOLDER = 9, PATH = 10, ROCK = 11, PATH_VECTORS = 12, ISO_FOLDER = 13, ISO = 14, SLICE_FOLDER = 15, SLICE = 16;
 
     /** User object of every tree node. */
     private static final class Item {
@@ -178,10 +244,14 @@ class SceneTreeSupport {
                 }
                 TreePath path = tree.getPathForLocation(e.getX(), e.getY());
                 Item item = itemAt(e);
-                if (path == null || item == null || (item.kind != ISO && item.kind != ISO_FOLDER)) {
+                if (path == null || item == null || (item.kind != ISO && item.kind != ISO_FOLDER && item.kind != SLICE && item.kind != SLICE_FOLDER)) {
                     return;
                 }
                 tree.setSelectionPath(path);
+                if (item.kind == SLICE || item.kind == SLICE_FOLDER) {
+                    slicePopup(e, item);
+                    return;
+                }
                 final int index = item.kind == ISO ? item.index : -1;
                 javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
                 javax.swing.JMenuItem edit = new javax.swing.JMenuItem(index < 0 ? "Edit all the isosurfaces..." : "Edit isosurface...");
@@ -245,6 +315,14 @@ class SceneTreeSupport {
             }
             paths.add(new DefaultMutableTreeNode(new Item(PATH_VECTORS, 0, "Vectors")));
             root.add(paths);
+        }
+        int ns = host.getSliceCount();
+        if (ns > 0) {
+            DefaultMutableTreeNode slices = new DefaultMutableTreeNode(new Item(SLICE_FOLDER, 0, "Slice planes"));
+            for (int i = 0; i < ns; i++) {
+                slices.add(new DefaultMutableTreeNode(new Item(SLICE, i, host.getSliceName(i))));
+            }
+            root.add(slices);
         }
         int ni = host.getIsoCount();
         if (ni > 0) {
@@ -328,6 +406,10 @@ class SceneTreeSupport {
                 return host.isRockTypeVisible(item.index);
             case PATH_FOLDER:
                 return host.isPathLinesVisible();
+            case SLICE_FOLDER:
+                return host.isSliceFolderVisible();
+            case SLICE:
+                return host.isSliceFolderVisible() && host.isSliceVisible(item.index);
             case ISO_FOLDER:
                 return host.isIsoFolderVisible();
             case ISO:
@@ -375,6 +457,20 @@ class SceneTreeSupport {
                 break;
             case ROCK:
                 host.setRockTypeVisible(item.index, visible);
+                break;
+            case SLICE_FOLDER:
+                host.setSliceFolderVisible(visible);
+                if (visible) {
+                    for (int i = 0; i < host.getSliceCount(); i++) {
+                        host.setSliceVisible(i, true);
+                    }
+                }
+                break;
+            case SLICE:
+                if (visible && !host.isSliceFolderVisible()) {
+                    host.setSliceFolderVisible(true);
+                }
+                host.setSliceVisible(item.index, visible);
                 break;
             case ISO_FOLDER:
                 host.setIsoFolderVisible(visible);

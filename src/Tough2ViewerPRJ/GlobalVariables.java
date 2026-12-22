@@ -231,6 +231,7 @@ public class GlobalVariables {
     boolean axis3dvisible = true;
     boolean boundVisible3D = true; // bound (box around the blocks) in the 3D windows, saved in the .ini file
     boolean isoVisible3D = true; // isosurfaces in the 3D windows (check box of the Option window), not saved
+    boolean slicesVisible3D = true; // slice planes in the 3D windows, not saved
     boolean axisCoordVisible = true; // axes with coordinates (ParaView-like), saved in the .ini file
     int MultiSelectionLevel = 2;
     Font ScaleFont = new Font("SansSerif", Font.PLAIN, 16);
@@ -1915,6 +1916,7 @@ double max(double x, double y) {
     void XoYoZoArrayCreate(int n_blocks) {
 
         cubecontainerdone = false;//the search structure must be rebuilt for the new geometry
+        blockReach = null;
         structureChecked = false; regOrder = null;//same for the check of the regular structure of the grid
         Xo = new double[n_blocks];
         Yo = new double[n_blocks];
@@ -13145,6 +13147,69 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         stat[0] = lo <= hi ? lo : 0.0;
         stat[1] = lo <= hi ? hi : 0.0;
         return h;
+    }
+
+    private volatile float[] blockReach;//for each block, the distance to the farthest of its 6 nearest blocks
+
+    /** Builds the search structure used by {@link #sampleBlocks}: call it in the event thread before sampleBlocks runs in another thread. */
+    void prepareSampling() {
+        if (searchmethod == 0 && nxyz > 0 && Xo != null) {
+            create_cubes();
+        }
+    }
+
+    private float[] reachOfBlocks() {
+        float[] r = blockReach;
+        if (r == null && searchmethod == 0 && nxyz > 1) {
+            int k = Math.min(7, nxyz);
+            r = new float[nxyz];
+            for (int ib = 0; ib < nxyz; ib++) {
+                float[][] d = neighbord_Hipercube((float) Xo[ib], (float) Yo[ib], (float) Zo[ib], k);
+                r[ib] = d[k - 1][0];
+            }
+            blockReach = r;
+        }
+        return r;
+    }
+
+    /**
+     * Values of a variable at a time step in points of the model (x, y, z real coordinates, three numbers per point).
+     * neighbours = 1: value of the nearest block (the exact value of the cell of a Voronoi grid, like the cell data of ParaView);
+     * more: inverse distance weighted average of the nearest blocks (smooth). With clip the points that are far from every block
+     * (outside of a model that is not a box) give NaN. It does not change the state of the window, so it can run in a thread
+     * once prepareSampling() has been called.
+     */
+    float[] sampleBlocks(float[] xyz, int n, int t, int v, int neighbours, boolean clip) {
+        float[] out = new float[n];
+        if (nxyz < 1 || dataArray == null) {
+            java.util.Arrays.fill(out, Float.NaN);
+            return out;
+        }
+        int k = Math.max(1, Math.min(neighbours, nxyz));
+        float[] reach = clip ? reachOfBlocks() : null;
+        for (int p = 0; p < n; p++) {
+            float x = xyz[3 * p], y = xyz[3 * p + 1], z = xyz[3 * p + 2];
+            float[][] d = searchmethod == 0 ? neighbord_Hipercube(x, y, z, k) : neighbord_brute_force(x, y, z, k);
+            int nb = (int) d[0][1];
+            if (reach != null && d[0][0] > reach[nb]) {
+                out[p] = Float.NaN;
+                continue;
+            }
+            double val;
+            if (k == 1 || d[0][0] == 0) {
+                val = dataArray[nb][t][v];
+            } else {
+                double sum = 0, weight = 0;
+                for (int ib = 0; ib < k; ib++) {
+                    double w = 1.0 / Math.pow(d[ib][0], exp_factor_estimation);
+                    sum += dataArray[(int) d[ib][1]][t][v] * w;
+                    weight += w;
+                }
+                val = sum / weight;
+            }
+            out[p] = (float) val;
+        }
+        return out;
     }
 
     /** True when the 2D contour plot uses the values of the blocks (BOAST: regular grid of layers) and not an interpolation. */

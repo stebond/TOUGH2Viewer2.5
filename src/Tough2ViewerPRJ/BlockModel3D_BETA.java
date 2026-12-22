@@ -161,6 +161,8 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
     private PathLines3D pathNode;//pathlines of the scene (null if none)
     private IsoSurfaceLayer isoLayer;//isosurfaces of the variable shown (settings: toolbar button)
     private javax.swing.JButton jBtnIsoSurface;
+    private SlicePlaneLayer sliceLayer;//slice planes colored with the variable shown (toolbar button)
+    private javax.swing.JButton jBtnSlicePlane;
     private final javax.swing.JLabel blockInfoLabel = new javax.swing.JLabel();//information of the selected block
     //ArrayList myLocalData;
     KeyboardInput keyboard;
@@ -702,6 +704,16 @@ public class BlockModel3D_BETA extends javax.swing.JFrame {
             });
         }
         group.addChild(isoLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
+                new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
+        if (sliceLayer == null) {
+            sliceLayer = new SlicePlaneLayer();
+            sliceLayer.addListener(new Runnable() {//the list of planes changes: the tree of the scene follows it
+                public void run() {
+                    rebuildSceneTree();
+                }
+            });
+        }
+        group.addChild(sliceLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
                 new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
 
         //ending adding surface new method
@@ -2630,6 +2642,46 @@ public void pickUpBlock(int x, int y) {
                 return Tough2Viewer.dataobj.isoVisible3D;
             }
 
+            public int getSliceCount() {
+                return sliceLayer == null ? 0 : sliceLayer.planeCount();
+            }
+
+            public String getSliceName(int index) {
+                return sliceLayer.planeLabel(index);
+            }
+
+            public boolean isSliceVisible(int index) {
+                return sliceLayer.isPlaneVisible(index);
+            }
+
+            public void setSliceVisible(int index, boolean visible) {
+                sliceLayer.setPlaneVisible(index, visible);
+            }
+
+            public boolean isSliceFolderVisible() {
+                return Tough2Viewer.dataobj.slicesVisible3D;
+            }
+
+            public void setSliceFolderVisible(boolean visible) {
+                SlicePlaneLayer.applyVisibilityAll(visible);
+            }
+
+            public void editSlice(int index) {
+                SlicePlaneDialog.open(BlockModel3D_BETA.this, sliceLayer, index);
+            }
+
+            public void removeSlice(int index) {
+                sliceLayer.removePlane(index);
+            }
+
+            public double getSliceOpacity(int index) {
+                return sliceLayer.getPlaneOpacity(index);
+            }
+
+            public void setSliceOpacity(int index, double opacity) {
+                sliceLayer.setPlaneOpacity(index, opacity);
+            }
+
             public void setIsoFolderVisible(boolean visible) {
                 IsoSurfaceLayer.applyVisibilityAll(visible);
             }
@@ -2672,6 +2724,19 @@ public void pickUpBlock(int x, int y) {
             }
         });
         jToolBar3.add(jBtnIsoSurface);
+        jBtnSlicePlane = new javax.swing.JButton();
+        jBtnSlicePlane.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_slice.png")));
+        jBtnSlicePlane.setPressedIcon(new javax.swing.ImageIcon(getClass().getResource("/Tough2ViewerPRJ/resources/tb_slice_pressed.png")));
+        jBtnSlicePlane.setToolTipText("Slice planes colored with the variable shown: add and edit");
+        jBtnSlicePlane.setFocusable(false);
+        jBtnSlicePlane.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        jBtnSlicePlane.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        jBtnSlicePlane.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                SlicePlaneDialog.open(BlockModel3D_BETA.this, sliceLayer);
+            }
+        });
+        jToolBar3.add(jBtnSlicePlane);
         jToolBar3.add(jButtonOptions);
         javax.swing.JScrollPane toolScroll = new javax.swing.JScrollPane(jToolBar3,
                 javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
@@ -2740,9 +2805,17 @@ public void pickUpBlock(int x, int y) {
         return isoLayer;
     }
 
+    /** Slice planes of this window (null before the scene is built). */
+    SlicePlaneLayer getSliceLayer() {
+        return sliceLayer;
+    }
+
     public void repaint_model() {
         if (isoLayer != null) {
             isoLayer.refresh();//variable or time step changed
+        }
+        if (sliceLayer != null) {
+            sliceLayer.refresh();
         }
         if (Tough2Viewer.dataobj.use_multiProcessors) {
             //use multple processor

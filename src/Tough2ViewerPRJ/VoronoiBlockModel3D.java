@@ -93,6 +93,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
     JComboBox chooseVariable;
     JComboBox ShiftMode;
     private IsoSurfaceLayer isoLayer;//isosurfaces of the variable shown (Action > Add isosurface)
+    private SlicePlaneLayer sliceLayer;//slice planes colored with the variable shown (Action > Add planes)
     JSlider slider;
     JButton b1;
     JLabel jLabel1;
@@ -760,6 +761,11 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         }
         group.addChild(isoLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
                 new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
+        if (sliceLayer == null) {
+            sliceLayer = new SlicePlaneLayer();
+        }
+        group.addChild(sliceLayer.createNode(new double[]{Tough2Viewer.dataobj.get_xmin(), Tough2Viewer.dataobj.get_ymin(), Tough2Viewer.dataobj.get_zmin()},
+                new float[]{xmin, ymin, zmin}, riduzione, Zfactor));
 
         //ending adding surface new method
         //Adding polylines ... old method
@@ -1316,9 +1322,17 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         return isoLayer;
     }
 
+    /** Slice planes of this window (null before the scene is built). */
+    SlicePlaneLayer getSliceLayer() {
+        return sliceLayer;
+    }
+
     public void repaint_model() {
         if (isoLayer != null) {
             isoLayer.refresh();//variable or time step changed
+        }
+        if (sliceLayer != null) {
+            sliceLayer.refresh();
         }
         if (Tough2Viewer.dataobj.use_multiProcessors) {
             //use multple processor
@@ -1773,7 +1787,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
 
         panel.add(slider);
 
-        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX","Pathlines","Add isosurface"};
+        String ShiftLabels[] = {"ShiftXY", "ShiftXZ", "ShiftYZ", "ResetPositions", "Get 2D Plot", "TopView", "LeftView", "FrontView", "RightView", "BackView", "BottomView", "ParallelView", "PerspectiveView", "setVOI", "SnapShot", "FindBlocks", "ExpandZ", "QuickInfo", "RealTimeInfo", "SurfaceControl", "Directional profile", "AutoSnapShot", "SelectNeighbord", "MultipleSelection", "ModifySelection", "AdvancedBlocksSelection","ExpandX","Pathlines","Add isosurface","Add planes"};
 //                                  00          01	02              03              04           05        06           07          08           09             10               11           12               13         14            15           16          17           18                  19                   20                 21                22                  23                 24                 25                 26                  
         ShiftMode = new JComboBox(ShiftLabels);
         ShiftMode.addActionListener(this);
@@ -2184,7 +2198,9 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
                 }
             }
             //Expand X
-            else if (ShiftMode.getSelectedIndex() == 28) {//Isosurfaces settings (window shared with the Beta 3D model)
+            else if (ShiftMode.getSelectedIndex() == 29) {//Slice planes (window shared with the Beta 3D model)
+                SlicePlaneDialog.open(this, sliceLayer);
+            } else if (ShiftMode.getSelectedIndex() == 28) {//Isosurfaces settings (window shared with the Beta 3D model)
                 IsoSurfaceDialog.open(this, isoLayer);
             } else if (ShiftMode.getSelectedIndex() == 27) {//Pathlines settings (window shared with the Beta 3D model)
                 PathLinesDialog.open(this);
