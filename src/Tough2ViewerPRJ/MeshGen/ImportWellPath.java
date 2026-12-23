@@ -2870,7 +2870,7 @@ public class ImportWellPath extends javax.swing.JDialog {
         if(text==null) return;
         Tough2Viewer.toLogFile("[Well Path generator] "+text);
         jButton8ActionPerformed(null);
-        javax.swing.JOptionPane.showMessageDialog(this,text+"\nThe well points have been added again. Press 'Add' of the rings (Step 3) to make them again.");
+        javax.swing.JOptionPane.showMessageDialog(this,text+"\nThe well points have been added to the scene again with the new values.\nNow press 'Generate Points' (Step 3) to make the rings again.");
     }
 
     // ------------------------------------------------------------------ recipe of the grid (written in the log file)
