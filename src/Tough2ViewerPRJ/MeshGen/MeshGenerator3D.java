@@ -105,6 +105,12 @@ public class MeshGenerator3D extends javax.swing.JFrame {
     public ArrayList ObjectArraySurfaces;
     String FilePathString;
     boolean useWallList=false;
+    /** Set by the Well Path generator: voro.par is written with CVT=1 (Lloyd iterations). */
+    boolean cvtLloyd=false;
+    int cvtMaxIter=100;
+    /** CVT_refine_ratio and CVT_refine_radius of voro2mesh (local refinement around the well seeds, rocktype 108). 1 = no refinement. */
+    double cvtRefineRatio=1.0;
+    double cvtRefineRadius=0.0;
     ArrayList TotalLinePoints=new ArrayList();
     
     ArrayList MeshPoints=new ArrayList();//the arraylist of double array...
@@ -113,6 +119,7 @@ public class MeshGenerator3D extends javax.swing.JFrame {
         // Initialize the GUI components
         JPopupMenu.setDefaultLightWeightPopupEnabled(false);
         initComponents();
+        customizeButtons();
         this.setTitle("Mesh generator 3D");
         setup_scene_tree();
 //        jTree1.addCheckChangeEventListener(new JCheckBoxTree.CheckChangeEventListener() {
@@ -688,37 +695,95 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         if (!ensureOutputFolder()) {
             return;
         }
-        String filename=new File(OutputFolder,"in.dat").getPath();
         try {
-            FileOutputStream fos = new FileOutputStream(filename, false);
-            PrintStream ps;
-            ps = new PrintStream(fos);
-            ps.println("ID X Y Z ROCKTYPE");
-            int id=0;
-            for(int i=0;i<MeshPoints.size();i++)
-            {
-                Double[][] array=(Double[][])MeshPoints.get(i);
-                for(int j=0;j<array.length;j++)
-                {
-                    Double[] P={array[j][0],array[j][1],array[j][2],array[j][3]};
-                    String out=Integer.toString(id)+" "+Double.toString(P[0])+" "+Double.toString(P[1])+" "+Double.toString(P[2])+" "+Double.toString(P[3]);
-                    ps.println(out);
-                    id++;
-                }
-            }
-
-            ps.close();
-            fos.close();
-            String error = "File: "+filename+" created!";
-            JOptionPane.showMessageDialog(null, error);
+            writeInDat();
+            JOptionPane.showMessageDialog(null, "File: "+new File(OutputFolder,"in.dat").getPath()+" created!");
         } catch (IOException e) {
             String error = "Export_INCON-> Unable to write file";
             Tough2Viewer.toLogFile(error);
             JOptionPane.showMessageDialog(null, error);
             JOptionPane.showMessageDialog(null, e.getMessage());
         }
-        
     }//GEN-LAST:event_jButtonGenerateMesh3DActionPerformed
+
+    /** Writes in.dat (the seeds of voro2mesh) in the working folder. */
+    private void writeInDat() throws IOException
+    {
+        String filename=new File(OutputFolder,"in.dat").getPath();
+        FileOutputStream fos = new FileOutputStream(filename, false);
+        PrintStream ps = new PrintStream(fos);
+        ps.println("ID X Y Z ROCKTYPE");
+        int id=0;
+        for(int i=0;i<MeshPoints.size();i++)
+        {
+            Double[][] array=(Double[][])MeshPoints.get(i);
+            for(int j=0;j<array.length;j++)
+            {
+                double rock=array[j][3];
+                ps.println(Integer.toString(id)+" "+Double.toString(array[j][0])+" "+Double.toString(array[j][1])+" "+Double.toString(array[j][2])+" "+Double.toString(rock));
+                id++;
+            }
+        }
+        ps.close();
+        fos.close();
+    }
+
+    /** One click: writes in.dat and voro.par in the working folder, runs voro2mesh and shows its progress in a window. */
+    private void generateGrid()
+    {
+        int npoints=0;
+        for(int i=0;i<MeshPoints.size();i++)
+        {
+            npoints+=((Double[][])MeshPoints.get(i)).length;
+        }
+        if(npoints==0)
+        {
+            JOptionPane.showMessageDialog(this,"There are no seed points: add them with 'Add well points' first.");
+            return;
+        }
+        if (!ensureOutputFolder()) {
+            return;
+        }
+        try {
+            writeInDat();
+            writeVoroPar();
+        } catch (IOException e) {
+            Tough2Viewer.toLogFile("Generate grid-> Unable to write the input files: "+e);
+            JOptionPane.showMessageDialog(this,"Unable to write the input files of voro2mesh:\n"+e.getMessage());
+            return;
+        }
+        logGridRecipe(npoints);
+        Tough2ViewerPRJ.Voro2MeshRunWindow.run(this,new File(OutputFolder));
+    }
+
+    /** Writes in LogFile.txt how the grid sent to voro2mesh was obtained, so that it can be repeated. */
+    private void logGridRecipe(int npoints)
+    {
+        java.util.TreeMap<Integer,Integer> byRock=new java.util.TreeMap<Integer,Integer>();
+        for(int i=0;i<MeshPoints.size();i++)
+        {
+            Double[][] set=(Double[][])MeshPoints.get(i);
+            for(int k=0;k<set.length;k++)
+            {
+                int rt=(set[k].length>3&&set[k][3]!=null)?(int)Math.round(set[k][3]):-1;
+                Integer c=byRock.get(rt);
+                byRock.put(rt,c==null?1:c+1);
+            }
+        }
+        StringBuilder sb=new StringBuilder();
+        sb.append("[Mesh generator 3D] Generate grid\n");
+        sb.append("  output folder: ").append(OutputFolder).append("\n");
+        sb.append(String.format(java.util.Locale.US,"  domain: x %g ... %g, y %g ... %g, z %g ... %g\n",xmin,xmax,ymin,ymax,zmin,zmax));
+        sb.append("  seeds written to in.dat: ").append(npoints).append(" (by rocktype:");
+        for(java.util.Map.Entry<Integer,Integer> e:byRock.entrySet())
+        {
+            sb.append(" ").append(e.getKey()).append("=").append(e.getValue());
+        }
+        sb.append(")\n");
+        sb.append("  point sets: ").append(pointSets.size()).append("\n");
+        sb.append("  voro.par: CVT=").append(cvtLloyd?1:0).append(", CVT_max_iter=").append(cvtLloyd?cvtMaxIter:5000).append("\n");
+        Tough2Viewer.toLogFile(sb.toString());
+    }
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         awtBehavior.rotateX();
@@ -743,7 +808,20 @@ private void runvoro2mesh()throws IOException, InterruptedException {
          if (!ensureOutputFolder()) {
             return;
         }
-        
+        try {
+            writeVoroPar();
+            JOptionPane.showMessageDialog(null, "File: "+new File(OutputFolder,"voro.par").getPath()+" created!");
+        } catch (IOException e) {
+            String error = "VORO.PAR-> Unable to write file";
+            Tough2Viewer.toLogFile(error);
+            JOptionPane.showMessageDialog(null, error);
+            JOptionPane.showMessageDialog(null, e.getMessage());
+        }
+    }//GEN-LAST:event_jButton3ActionPerformed
+
+    /** Writes voro.par in the working folder. */
+    private void writeVoroPar() throws IOException
+    {
         String filename=new File(OutputFolder,"voro.par").getPath();
         ArrayList voropar=new ArrayList();
         voropar.add("!VORO:PAR Created by TOUGH2Viewer");
@@ -763,32 +841,40 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         voropar.add("check_4_duplicates=0");
         voropar.add("min_distance_from_walls=0.000000");
         voropar.add("read_rocktype=1");
-        voropar.add("CVT=0 ! CVT=1: Lloyd method;CVT=2 HBLSG method;CVT=3:mixed mode with fit triangular surface; CVT=4: alfa fixed; CVT=5: Arminjio rule; CVT=6: Metodo 3");
-        voropar.add("CVT_max_iter=5000 !maximum number of iterations");
+        voropar.add("CVT="+(cvtLloyd?"1":"0")+" ! CVT=1: Lloyd method;CVT=2 HBLSG method;CVT=3:mixed mode with fit triangular surface; CVT=4: alfa fixed; CVT=5: Arminjio rule; CVT=6: Metodo 3");
+        voropar.add("CVT_max_iter="+(cvtLloyd?Integer.toString(cvtMaxIter):"5000")+" !maximum number of iterations");
         voropar.add("i_CVT_example=20 !");
         voropar.add("cvtw_alfa=4.0 !");
+
         if(useWallList)voropar.add("add_walls=1 !");
         voropar.add("end=end");
-    try {
-            FileOutputStream fos = new FileOutputStream(filename, false);
-            PrintStream ps;
-            ps = new PrintStream(fos);
-            for(int i=0;i<voropar.size();i++)
-            {
-                String lineout=(String)voropar.get(i);
-                ps.println(lineout);
-            }
-            ps.close();
-            fos.close();
-            String error = "File: "+filename+" created!";
-            JOptionPane.showMessageDialog(null, error);
-        } catch (IOException e) {
-            String error = "VORO.PAR-> Unable to write file";
-            Tough2Viewer.toLogFile(error);
-            JOptionPane.showMessageDialog(null, error);
-            JOptionPane.showMessageDialog(null, e.getMessage());
+        FileOutputStream fos = new FileOutputStream(filename, false);
+        PrintStream ps = new PrintStream(fos);
+        for(int i=0;i<voropar.size();i++)
+        {
+            ps.println((String)voropar.get(i));
         }
-    }//GEN-LAST:event_jButton3ActionPerformed
+        ps.close();
+        fos.close();
+    }
+    /** The three steps in.dat, voro.par and run voro2mesh are made by the single button 'Generate grid'. */
+    private void customizeButtons()
+    {
+        jPanelButton.remove(jButtonGenerateMesh3D);
+        jPanelButton.remove(jButton3);
+        jPanelButton.remove(jButtonOptions);
+        jButton6.setText("Define walls (optional)");
+        javax.swing.JButton generate=new javax.swing.JButton("Generate grid");
+        generate.setToolTipText("Writes in.dat and voro.par in the working folder, runs voro2mesh and shows its progress");
+        generate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                generateGrid();
+            }
+        });
+        jPanelButton.add(generate);
+        jPanelButton.revalidate();
+        jPanelButton.repaint();
+    }
     private void SelectOutputFolder()
     {
         SelectProjectFolder SelProjFolderDialog=new SelectProjectFolder(this,true);
@@ -1256,6 +1342,23 @@ private void runvoro2mesh()throws IOException, InterruptedException {
             return;
         }
         final DefaultMutableTreeNode node = (DefaultMutableTreeNode) path.getLastPathComponent();
+        for (final PointSet ps : pointSets)
+        {
+            if (ps.node == node)
+            {
+                jTree1.setSelectionPath(path);
+                JPopupMenu pmenu = new JPopupMenu();
+                javax.swing.JMenuItem pitem = new javax.swing.JMenuItem("Remove " + ps.name);
+                pitem.addActionListener(new java.awt.event.ActionListener() {
+                    public void actionPerformed(java.awt.event.ActionEvent ev) {
+                        removePointSet(ps);
+                    }
+                });
+                pmenu.add(pitem);
+                pmenu.show(jTree1, e.getX(), e.getY());
+                return;
+            }
+        }
         SurfaceEntry found = null;
         for (SurfaceEntry s : surfaceEntries)
         {
@@ -1395,14 +1498,15 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         pointsSwitch.setCapability(Switch.ALLOW_SWITCH_WRITE);
         final PointGroup pointsToggle = new PointGroup(array, n, pointsSwitch);
         pointGroups.add(pointsToggle);
+        DefaultMutableTreeNode setNode;
         if(add_to_seeds>0)
         {
             MeshPoints.add(array);
-            add_tree_name("Seeds",new EyeTree.Item(name,pointsToggle));//hiding the seeds does not remove them from the exported mesh points
+            setNode=add_tree_name("Seeds",new EyeTree.Item(name,pointsToggle));//hiding the seeds does not remove them from the exported mesh points
         }
         else
         {
-            add_tree_name("Wells",new EyeTree.Item(name,pointsToggle));
+            setNode=add_tree_name("Wells",new EyeTree.Item(name,pointsToggle));
         }
         BranchGroup boxBranch = new BranchGroup();  
         boxBranch.setCapability(BranchGroup.ALLOW_DETACH);  
@@ -1450,7 +1554,72 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         
         pointsToggle.update();//eye and volume of interest
         objTrans.addChild(boxBranch);
+        pointSets.add(new PointSet(name,array,pointsToggle,boxBranch,setNode,add_to_seeds>0));
         return true;
+    }
+
+    /** A set of points (seeds or wells) added to the scene: what is needed to remove it. */
+    private static final class PointSet
+    {
+        final String name;
+        final Double[][] array;
+        final Object group;
+        final BranchGroup branch;
+        final DefaultMutableTreeNode node;
+        final boolean seeds;
+        PointSet(String name,Double[][] array,Object group,BranchGroup branch,DefaultMutableTreeNode node,boolean seeds)
+        {
+            this.name=name;
+            this.array=array;
+            this.group=group;
+            this.branch=branch;
+            this.node=node;
+            this.seeds=seeds;
+        }
+    }
+    private final ArrayList<PointSet> pointSets=new ArrayList<PointSet>();
+
+    /** Removes the set of points with this name (from the scene, the tree and the points of the mesh). Returns false if there is none. */
+    public boolean remove_points_set(String name)
+    {
+        PointSet found=null;
+        for(PointSet ps:pointSets)
+        {
+            if(ps.name.equals(name))
+            {
+                found=ps;
+            }
+        }
+        if(found==null)
+        {
+            return false;
+        }
+        removePointSet(found);
+        return true;
+    }
+
+    private void removePointSet(PointSet ps)
+    {
+        if(ps.branch!=null)
+        {
+            ps.branch.detach();
+        }
+        pointGroups.remove(ps.group);
+        if(ps.seeds)
+        {
+            MeshPoints.remove(ps.array);
+            ObjectArraySeeds.remove(ps.branch);
+        }
+        else
+        {
+            ObjectArrayWells.remove(ps.branch);
+        }
+        if(ps.node!=null&&ps.node.getParent()!=null)
+        {
+            ((DefaultTreeModel)jTree1.getModel()).removeNodeFromParent(ps.node);
+        }
+        pointSets.remove(ps);
+        eyeTree.refresh();
     }
     
     private boolean add_points_to_virtual_scene()

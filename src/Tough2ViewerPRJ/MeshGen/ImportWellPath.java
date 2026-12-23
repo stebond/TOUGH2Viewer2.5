@@ -57,6 +57,21 @@ public class ImportWellPath extends javax.swing.JDialog {
     Double[] cumulative_distance_estimated;
     Color3f SphereColor = new Color3f(1.0f, 1.0f, 0.0f);
     int num_structured_grid=0;
+    // Step 4 additions (built in code, not in the NetBeans form)
+    private final javax.swing.JComboBox<String> cbRadialSpacing=new javax.swing.JComboBox<String>(new String[]{"Uniform","Arithmetic","Geometric","Logarithmic"});
+    private final javax.swing.JTextField tfRadialFactor=new javax.swing.JTextField("1.5",4);
+    private final javax.swing.JCheckBox cbPreviewLog=new javax.swing.JCheckBox("log radius");
+    private RingPreview ringPreview;
+    private final javax.swing.JLabel lblTotalBlocks=new javax.swing.JLabel("Total number of blocks");
+    private final javax.swing.JTextField tfTotalBlocks=new javax.swing.JTextField("1000");
+    private final javax.swing.JButton btnCubic=new javax.swing.JButton("Recompute nx, ny, nz (cubic blocks)");
+    private final javax.swing.JCheckBox cbCVT=new javax.swing.JCheckBox("CVT (Lloyd)");
+    private final javax.swing.JLabel lblLloydIter=new javax.swing.JLabel("Lloyd iterations");
+    private final javax.swing.JTextField tfLloydIter=new javax.swing.JTextField("100");
+    private final javax.swing.JLabel lblFixedRadius=new javax.swing.JLabel("Fixed shells: growth");
+    private final javax.swing.JTextField tfFixedRadius=new javax.swing.JTextField("1.5");
+    private final javax.swing.JLabel lblFixedRadius2=new javax.swing.JLabel("up to radius [m]");
+    private final javax.swing.JTextField tfRefineRadius=new javax.swing.JTextField("auto");
     public ImportWellPath(java.awt.Frame parent, boolean modal) {
         
        // super(parent, modal);
@@ -70,6 +85,9 @@ public class ImportWellPath extends javax.swing.JDialog {
         jTextField15.setText(Float.toString(tmp.ymax));
         jTextField16.setText(Float.toString(tmp.zmin));
         jTextField17.setText(Float.toString(tmp.zmax));
+        customizeStep3();
+        customizeStep4();
+        suggestCubicBlocks();
        
 
         jTable4.addKeyListener(new KeyAdapter() {
@@ -1566,7 +1584,10 @@ public class ImportWellPath extends javax.swing.JDialog {
         float size=Float.parseFloat(jTextField3.getText());
         boolean grey=jCheckBox1.isSelected();
         String WellPointsName=jTextField22.getText()+"_Sds";
+        tmp.remove_points_set(WellPointsName);//made again with the new values
+        ensureInsideDomain(ArrayPointsEstimated,n_steps_int,"well points");
         tmp.add_points_to_virtual_scene(WellPointsName,ArrayPointsEstimated,n_steps_int,type,size,101,SphereColor,grey);
+        Tough2Viewer.toLogFile("[Well Path generator] "+recipeWell(WellPointsName));
         jButton9.setEnabled(true);
     }//GEN-LAST:event_jButton8ActionPerformed
     private double myarctan (double x, double y)
@@ -1605,6 +1626,22 @@ public class ImportWellPath extends javax.swing.JDialog {
         double r1=1.0;
         double r2=Double.parseDouble(jTextField11.getText());
         double n_radius=Integer.parseInt(jTextField10.getText());
+        final int spacingMode=cbRadialSpacing.getSelectedIndex();
+        double spacingFactor=1.0;
+        try
+        {
+            spacingFactor=Double.parseDouble(tfRadialFactor.getText().trim());
+        }
+        catch(NumberFormatException e)
+        {
+            spacingFactor=-1.0;
+        }
+        if((spacingMode==1||spacingMode==2)&&spacingFactor<=0.0)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"The factor of the radial spacing must be a positive number.");
+            return;
+        }
+        final double spacingF=spacingFactor;
         int nsector=Integer.parseInt(jTextField5.getText());
         ArrayList points=new ArrayList();
         for(int i=0;i<n_steps_int;i++)
@@ -1642,7 +1679,7 @@ public class ImportWellPath extends javax.swing.JDialog {
                 
                 for(int k = 0;k<n_radius;k++)
                 {
-                    double r=r1+(double)k*(r2-r1)/(double)n_radius;
+                    double r=radiusAt(r1,r2,k,(int)n_radius,spacingMode,spacingF);
                     double csi = 0.0;
                     double c1 = r * Math.cos((double)j / (double)nsector * Math.PI * 2.0);
                     double c2 = r * Math.sin((double)j / (double)nsector *  Math.PI * 2.0);
@@ -1676,7 +1713,25 @@ public class ImportWellPath extends javax.swing.JDialog {
         Color PointColor=jTextField19.getBackground();
         int r=PointColor.getBlue();
             boolean grey=jCheckBox2.isSelected();
+        LateralResult lat=lateralCheck();
+        if(lat.bad>0)
+        {
+            Object[] options={"Auto-adjust","Continue anyway","Cancel"};
+            int choice=javax.swing.JOptionPane.showOptionDialog(this,
+                "The well may come out interrupted: "+lateralText(lat)+".\nThe well cells (101) do not touch when the next well point is farther sideways than about half of the ring radius.\n\nAuto-adjust chooses smaller well blocks and the ring parameters for you.",
+                "Well points too far apart",javax.swing.JOptionPane.DEFAULT_OPTION,javax.swing.JOptionPane.WARNING_MESSAGE,null,options,options[0]);
+            if(choice==0)
+            {
+                autoAdjustAndRedo();
+                return;
+            }
+            if(choice!=1) return;
+            Tough2Viewer.toLogFile("[Well Path generator] WARNING: rings made with well points too far apart: "+lateralText(lat));
+        }
+        tmp.remove_points_set(pointname);//made again with the new values
+        ensureInsideDomain(ControlPointWell,points.size(),"points around the well");
         tmp.add_points_to_virtual_scene(pointname,ControlPointWell,points.size(),type,size,110,SphereColor,grey);
+        Tough2Viewer.toLogFile("[Well Path generator] "+recipeRings(pointname));
         
         
     }//GEN-LAST:event_jButton9ActionPerformed
@@ -1722,6 +1777,59 @@ public class ImportWellPath extends javax.swing.JDialog {
         double dy = (ymaxp - yminp) / ny;
         double dz = (zmaxp - zminp) / nz;
         double rmin=Double.parseDouble(jTextField9.getText());
+        final boolean cvt=cbCVT.isSelected();
+        int lloydIter=100;
+        double growth=1.5;
+        double h0=Math.cbrt(dx*dy*dz);
+        double shellRadius=h0;
+        if(cvt)
+        {
+            if(rocktype>=100)
+            {
+                javax.swing.JOptionPane.showMessageDialog(this,"With CVT the rocktype of the free points must be lower than 100 (rocktypes of 100 or more are fixed seeds).");
+                return;
+            }
+            try
+            {
+                lloydIter=Math.max(0,Integer.parseInt(tfLloydIter.getText().trim()));
+                growth=Double.parseDouble(tfFixedRadius.getText().trim());
+                String rr=tfRefineRadius.getText().trim();
+                if(!rr.equalsIgnoreCase("auto")&&!rr.isEmpty())
+                {
+                    shellRadius=Double.parseDouble(rr);
+                }
+            }
+            catch(NumberFormatException e)
+            {
+                javax.swing.JOptionPane.showMessageDialog(this,"Please check the Lloyd iterations, the growth of the shells and the radius of the last shell: they must be numbers (the radius can be 'auto').");
+                return;
+            }
+            if(growth<=1.05||shellRadius<=0.0)
+            {
+                javax.swing.JOptionPane.showMessageDialog(this,"The growth of the shells must be greater than 1.05 and the radius of the last shell must be positive.");
+                return;
+            }
+        }
+        Double[][] shells=null;
+        if(cvt)
+        {
+            shells=fixedShells(growth,shellRadius);
+            if(shells!=null&&ensureInsideDomain(shells,shells.length,"fixed shells around the well"))
+            {
+                //the domain may have been enlarged: the grid uses the new bounds
+                xminp=Double.parseDouble(jTextField12.getText());
+                xmaxp=Double.parseDouble(jTextField13.getText());
+                yminp=Double.parseDouble(jTextField14.getText());
+                ymaxp=Double.parseDouble(jTextField15.getText());
+                zminp=Double.parseDouble(jTextField16.getText());
+                zmaxp=Double.parseDouble(jTextField17.getText());
+                dx=(xmaxp-xminp)/nx;
+                dy=(ymaxp-yminp)/ny;
+                dz=(zmaxp-zminp)/nz;
+            }
+        }
+        final Double[][] shellAxis=(ArrayPointsEstimated!=null&&n_steps_int>0)?ArrayPointsEstimated:null;
+        final int shellN=n_steps_int;
         for(int i=0;i<nx;i++)
         {
             for(int j=0;j<ny;j++)
@@ -1732,12 +1840,15 @@ public class ImportWellPath extends javax.swing.JDialog {
                     double yp=(double)j*dy+dy/2.0+yminp;
                     double zp=(double)k*dz+dz/2.0+zminp;
                     boolean to_add=true;
-                    for(int ip=0;ip<num_point_wells;ip++)
+                    if(cvt&&shellAxis!=null&&nearestWell(shellAxis,shellN,xp,yp,zp)<shellRadius)
+                    {
+                        to_add=false;//inside the fixed shells: the free points stay outside
+                    }
+                    for(int ip=0;ip<num_point_wells&&to_add;ip++)
                     {
                         double xi=ControlPointWell[ip][0];
                         double yi=ControlPointWell[ip][1];
                         double zi=ControlPointWell[ip][2];
-                        double rocktype1=ControlPointWell[ip][3];
                         double dist=dist(xp,yp,zp,xi,yi,zi);
                         if(dist<rmin)
                         {
@@ -1769,8 +1880,131 @@ public class ImportWellPath extends javax.swing.JDialog {
         boolean grey=jCheckBox3.isSelected();
         num_structured_grid++;
         String meshname=jTextField23.getText();
-        tmp.add_points_to_virtual_scene(meshname,ArrayPointsMesh,points.size(),type,size,1,SphereColor,grey);
+        tmp.remove_points_set(meshname);//the same name: the mesh is made again with the new values
+        tmp.remove_points_set(meshname+"_shells");
+        tmp.remove_points_set(meshname+"_fixed");
+        boolean added=tmp.add_points_to_virtual_scene(meshname,ArrayPointsMesh,points.size(),type,size,1,SphereColor,grey);
+        tmp.cvtLloyd=cvt;
+        tmp.cvtMaxIter=lloydIter;
+        Tough2Viewer.toLogFile("[Well Path generator] "+recipeGrid(meshname,points.size(),shells==null?0:shells.length,cvt,lloydIter,growth,shellRadius));
+        tmp.cvtRefineRatio=1.0;
+        if(cvt&&added)
+        {
+            if(shells!=null&&shells.length>0)
+            {
+                tmp.add_points_to_virtual_scene(meshname+"_shells",shells,shells.length,type,size,1,new Color3f(1.0f,0.4f,0.2f),false);
+            }
+            javax.swing.JOptionPane.showMessageDialog(this,"CVT grid: "+points.size()+" free points (rocktype "+(int)rocktype+") outside the fixed shells, and "
+                +(shells==null?0:shells.length)+" fixed points in shells around the well, up to a radius of "+String.format(java.util.Locale.US,"%.4g",shellRadius)
+                +" m.\nThe well points (101), the rings of Step 3 and the shells are not moved by Lloyd.\nvoro.par will be written with CVT=1 (Lloyd, "+lloydIter+" iterations).");
+        }
     }//GEN-LAST:event_jButton10ActionPerformed
+
+    /**
+     * Fixed seeds on cylindrical shells around the well, that continue the rings of Step 3: the radius of a shell is the one
+     * of the previous shell multiplied by growth, and the spacing of its points is the distance between the two shells, so the
+     * size of the cells grows with the distance from the well. The rocktype is the one of the rings at the same point of the well.
+     */
+    private Double[][] fixedShells(double growth,double outerRadius)
+    {
+        if(ArrayPointsEstimated==null||n_steps_int<2||Derivate==null)
+        {
+            return null;
+        }
+        int n=n_steps_int;
+        double length=cumulative_distance_estimated[n-1];
+        double wellSpacing=Math.max(1.0e-6,length/(double)(n-1));
+        double r0;
+        try
+        {
+            r0=Double.parseDouble(jTextField11.getText());
+        }
+        catch(NumberFormatException e)
+        {
+            r0=10.0;
+        }
+        int per=0;
+        try
+        {
+            per=Integer.parseInt(jTextField5.getText().trim())*Integer.parseInt(jTextField10.getText().trim());
+        }
+        catch(NumberFormatException e)
+        {
+            per=0;
+        }
+        boolean ringRocktypes=ControlPointWell!=null&&per>0&&ControlPointWell.length==n*per;
+        double defaultRock=(ControlPointWell!=null&&ControlPointWell.length>0)?ControlPointWell[0][3]:110.0;
+        ArrayList out=new ArrayList();
+        double r=r0;
+        int shell=0;
+        while(true)
+        {
+            double rPrev=r;
+            r=r*growth;
+            shell++;
+            if(r>outerRadius)
+            {
+                break;
+            }
+            double spacing=r-rPrev;
+            int nAround=Math.max(6,(int)Math.round(2.0*Math.PI*r/spacing));
+            int step=Math.max(1,(int)Math.round(spacing/wellSpacing));
+            for(int i=0;i<n;i+=step)
+            {
+                double tx=Derivate[i][0],ty=Derivate[i][1],tz=Derivate[i][2];
+                double tn=Math.sqrt(tx*tx+ty*ty+tz*tz);
+                if(tn<1.0e-12)
+                {
+                    continue;
+                }
+                tx/=tn;ty/=tn;tz/=tn;
+                //a frame perpendicular to the well
+                double rx=0.0,ry=0.0,rz=1.0;
+                if(Math.abs(tz)>0.9)
+                {
+                    rx=1.0;rz=0.0;
+                }
+                double ux=ty*rz-tz*ry,uy=tz*rx-tx*rz,uz=tx*ry-ty*rx;
+                double un=Math.sqrt(ux*ux+uy*uy+uz*uz);
+                ux/=un;uy/=un;uz/=un;
+                double vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux;
+                double rock=ringRocktypes?ControlPointWell[i*per][3]:defaultRock;
+                double offset=(double)(shell+(i/step))*0.5;//the points of consecutive shells are not aligned
+                for(int j=0;j<nAround;j++)
+                {
+                    double ang=2.0*Math.PI*((double)j+offset)/(double)nAround;
+                    double c=Math.cos(ang)*r,sn=Math.sin(ang)*r;
+                    out.add(new double[]{ArrayPointsEstimated[i][0]+c*ux+sn*vx,ArrayPointsEstimated[i][1]+c*uy+sn*vy,ArrayPointsEstimated[i][2]+c*uz+sn*vz,rock});
+                }
+            }
+            if(out.size()>300000)
+            {
+                javax.swing.JOptionPane.showMessageDialog(this,"The fixed shells would have more than 300000 points: use a larger growth or a smaller radius.");
+                return null;
+            }
+        }
+        Double[][] arr=new Double[out.size()][4];
+        for(int i=0;i<out.size();i++)
+        {
+            double[] q=(double[])out.get(i);
+            for(int k=0;k<4;k++)
+            {
+                arr[i][k]=q[k];
+            }
+        }
+        return arr;
+    }
+
+    private double nearestWell(Double[][] well,int n,double x,double y,double z)
+    {
+        double best=Double.MAX_VALUE;
+        for(int i=0;i<n;i++)
+        {
+            double d=dist(x,y,z,well[i][0],well[i][1],well[i][2]);
+            if(d<best)best=d;
+        }
+        return best;
+    }
 
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
         tmp.xmin=xmin-10;
@@ -2083,7 +2317,843 @@ public class ImportWellPath extends javax.swing.JDialog {
         ny=Integer.parseInt(jTextField7.getText());
         nz=Integer.parseInt(jTextField8.getText());
         totalpoints=nx*ny*nz;
-        jLabel29.setText("Total points: "+Integer.toString(totalpoints));
+        String sizes="";
+        try
+        {
+            double lx=Double.parseDouble(jTextField13.getText())-Double.parseDouble(jTextField12.getText());
+            double ly=Double.parseDouble(jTextField15.getText())-Double.parseDouble(jTextField14.getText());
+            double lz=Double.parseDouble(jTextField17.getText())-Double.parseDouble(jTextField16.getText());
+            sizes=String.format(java.util.Locale.US,"   (dx=%.4g, dy=%.4g, dz=%.4g)",lx/nx,ly/ny,lz/nz);
+        }
+        catch(NumberFormatException e)
+        {
+            // bounds not valid yet: the block sizes are not shown
+        }
+        jLabel29.setText("Total points: "+Integer.toString(totalpoints)+sizes);
+    }
+
+    /**
+     * Number of blocks along x, y and z so that the blocks are (nearly) cubic and their total number is
+     * close to the requested one. A direction that is shorter than 1.5 block edges gets one block only,
+     * and the edge is computed again for the other directions.
+     */
+    static int[] cubicDivisions(double lx,double ly,double lz,long total)
+    {
+        double[] l={Math.abs(lx),Math.abs(ly),Math.abs(lz)};
+        int[] n={1,1,1};
+        if(total<1)total=1;
+        boolean[] one=new boolean[3];
+        double h=1.0;
+        for(int iter=0;iter<4;iter++)
+        {
+            double vol=1.0;
+            int free=0;
+            for(int d=0;d<3;d++)
+            {
+                if(!one[d]){vol*=l[d];free++;}
+            }
+            if(free==0||vol<=0.0)break;
+            h=Math.pow(vol/(double)total,1.0/free);
+            boolean changed=false;
+            for(int d=0;d<3;d++)
+            {
+                if(!one[d]&&l[d]<1.5*h){one[d]=true;changed=true;}//rounds to one block
+            }
+            if(!changed)break;
+        }
+        for(int d=0;d<3;d++)
+        {
+            n[d]=one[d]?1:Math.max(1,(int)Math.round(l[d]/h));
+        }
+        return n;
+    }
+
+    /** Sets nx, ny, nz for cubic blocks, from the bounds and from the total number of blocks written in the text field. */
+    private void suggestCubicBlocks()
+    {
+        try
+        {
+            double lx=Double.parseDouble(jTextField13.getText())-Double.parseDouble(jTextField12.getText());
+            double ly=Double.parseDouble(jTextField15.getText())-Double.parseDouble(jTextField14.getText());
+            double lz=Double.parseDouble(jTextField17.getText())-Double.parseDouble(jTextField16.getText());
+            long total=Long.parseLong(tfTotalBlocks.getText().trim());
+            int[] n=cubicDivisions(lx,ly,lz,total);
+            jTextField6.setText(Integer.toString(n[0]));
+            jTextField7.setText(Integer.toString(n[1]));
+            jTextField8.setText(Integer.toString(n[2]));
+            update_total_points();
+        }
+        catch(NumberFormatException e)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"Please check the bounds and the total number of blocks: they must be numbers.");
+        }
+    }
+
+    /**
+     * Section of the well with the rings of points that Generate Points makes around it: the well (centre), the radius of the
+     * first ring (the Diameter of the selected row of the table, or of the first one) and the rings up to R2, with the
+     * spacing chosen in the window.
+     */
+    private final class RingPreview extends javax.swing.JPanel
+    {
+        RingPreview()
+        {
+            setPreferredSize(new java.awt.Dimension(300,260));
+            setMinimumSize(new java.awt.Dimension(300,260));
+            setMaximumSize(new java.awt.Dimension(300,260));
+            setBackground(java.awt.Color.WHITE);
+            setBorder(javax.swing.BorderFactory.createLineBorder(java.awt.Color.GRAY));
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g0)
+        {
+            super.paintComponent(g0);
+            java.awt.Graphics2D g=(java.awt.Graphics2D)g0.create();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            int w=getWidth(),h=getHeight();
+            double r1,r2,f;
+            int nRad,nSec;
+            try
+            {
+                DefaultTableModel model=(DefaultTableModel)jTable3.getModel();
+                int row=jTable3.getSelectedRow();
+                if(row<0)row=0;
+                r1=Double.parseDouble(String.valueOf(model.getValueAt(row,1)));
+                r2=Double.parseDouble(jTextField11.getText().trim());
+                nRad=Integer.parseInt(jTextField10.getText().trim());
+                nSec=Integer.parseInt(jTextField5.getText().trim());
+                f=Double.parseDouble(tfRadialFactor.getText().trim());
+            }
+            catch(Exception e)
+            {
+                g.setColor(java.awt.Color.GRAY);
+                g.drawString("Check the values: they must be numbers",10,20);
+                g.dispose();
+                return;
+            }
+            if(r1<=0.0||r2<=r1||nRad<1||nSec<1)
+            {
+                g.setColor(java.awt.Color.GRAY);
+                g.drawString("Need 0 < first radius < R2, and at least one point",10,20);
+                g.dispose();
+                return;
+            }
+            int mode=cbRadialSpacing.getSelectedIndex();
+            if((mode==1||mode==2)&&f<=0.0)
+            {
+                g.setColor(java.awt.Color.GRAY);
+                g.drawString("The factor must be positive",10,20);
+                g.dispose();
+                return;
+            }
+            boolean log=cbPreviewLog.isSelected();
+            int cx=w/2,cy=(h-18)/2;
+            double half=Math.min(w/2.0,(h-18)/2.0)-8.0;
+            double rOut=r2*1.05;
+            double lo=Math.log10(r1*0.4),hi=Math.log10(rOut);
+            double[] rad=new double[nRad];
+            for(int k=0;k<nRad;k++)
+            {
+                rad[k]=radiusAt(r1,r2,k,nRad,mode,f);
+            }
+            g.setColor(new java.awt.Color(235,235,235));
+            g.drawLine(cx-(int)half,cy,cx+(int)half,cy);
+            g.drawLine(cx,cy-(int)half,cx,cy+(int)half);
+            g.setColor(java.awt.Color.LIGHT_GRAY);
+            for(int k=0;k<nRad;k++)
+            {
+                double px=pix(rad[k],log,half,rOut,lo,hi);
+                g.draw(new java.awt.geom.Ellipse2D.Double(cx-px,cy-px,2*px,2*px));
+            }
+            g.setColor(new java.awt.Color(30,80,200));
+            for(int k=0;k<nRad;k++)
+            {
+                double px=pix(rad[k],log,half,rOut,lo,hi);
+                for(int j=0;j<nSec;j++)
+                {
+                    double ang=(double)j/(double)nSec*Math.PI*2.0;
+                    double x=cx+px*Math.cos(ang),y=cy-px*Math.sin(ang);
+                    g.fill(new java.awt.geom.Ellipse2D.Double(x-1.8,y-1.8,3.6,3.6));
+                }
+            }
+            //R2: end of the rings
+            g.setColor(new java.awt.Color(200,120,0));
+            g.setStroke(new java.awt.BasicStroke(1.0f,java.awt.BasicStroke.CAP_BUTT,java.awt.BasicStroke.JOIN_MITER,10.0f,new float[]{4.0f,4.0f},0.0f));
+            double pr2=pix(r2,log,half,rOut,lo,hi);
+            g.draw(new java.awt.geom.Ellipse2D.Double(cx-pr2,cy-pr2,2*pr2,2*pr2));
+            g.setStroke(new java.awt.BasicStroke(1.0f));
+            //the well
+            g.setColor(java.awt.Color.RED);
+            g.fill(new java.awt.geom.Ellipse2D.Double(cx-3,cy-3,6,6));
+            g.setColor(java.awt.Color.BLACK);
+            String txt=String.format(java.util.Locale.US,"r: %.3g ... %.3g (R2 %.3g), %d rings x %d points",rad[0],rad[nRad-1],r2,nRad,nSec);
+            g.setFont(g.getFont().deriveFont(10.5f));
+            g.drawString(txt,6,h-6);
+            g.dispose();
+        }
+
+        private double pix(double r,boolean log,double half,double rOut,double lo,double hi)
+        {
+            if(log)
+            {
+                return Math.max(2.0,(Math.log10(Math.max(r,1.0e-12))-lo)/(hi-lo)*half);
+            }
+            return r/rOut*half;
+        }
+    }
+
+    /** Radius of the k-th point (k = 0 ... n-1) of a ring series from r1 to r2 (r2 is the end of the series, not a point). */
+    static double radiusAt(double r1,double r2,int k,int n,int mode,double f)
+    {
+        double t=(double)k/(double)n;
+        if(n>1&&k>0)
+        {
+            if(mode==1)
+            {
+                //arithmetic: steps from 1 to f, linear
+                double sum=0.0,part=0.0;
+                for(int j=0;j<n;j++)
+                {
+                    double step=1.0+(f-1.0)*(double)j/(double)(n-1);
+                    sum+=step;
+                    if(j<k)part+=step;
+                }
+                t=part/sum;
+            }
+            else if(mode==2)
+            {
+                //geometric: every step is f times the previous one
+                double sum=0.0,part=0.0;
+                for(int j=0;j<n;j++)
+                {
+                    double step=Math.pow(f,j);
+                    sum+=step;
+                    if(j<k)part+=step;
+                }
+                t=part/sum;
+            }
+            else if(mode==3&&r1>0.0&&r2>r1)
+            {
+                return r1*Math.pow(r2/r1,(double)k/(double)n);
+            }
+        }
+        return r1+t*(r2-r1);
+    }
+
+    /**
+     * Checks that the points are inside the domain of the model. If some are outside, the user is asked whether the domain
+     * can be enlarged, and in that case it is (the bounds of the Step 4 are updated too). Returns false if some points stay outside.
+     */
+    private boolean ensureInsideDomain(Double[][] pts,int n,String what)
+    {
+        if(pts==null||n<=0)
+        {
+            return true;
+        }
+        double[] mn={Double.MAX_VALUE,Double.MAX_VALUE,Double.MAX_VALUE};
+        double[] mx={-Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE};
+        for(int i=0;i<n;i++)
+        {
+            for(int k=0;k<3;k++)
+            {
+                mn[k]=Math.min(mn[k],pts[i][k]);
+                mx[k]=Math.max(mx[k],pts[i][k]);
+            }
+        }
+        double[] lo={tmp.xmin,tmp.ymin,tmp.zmin};
+        double[] hi={tmp.xmax,tmp.ymax,tmp.zmax};
+        String[] ax={"x","y","z"};
+        StringBuilder sb=new StringBuilder();
+        for(int k=0;k<3;k++)
+        {
+            if(mn[k]<lo[k])
+            {
+                sb.append("  ").append(ax[k]).append(" min: points down to ").append(String.format(java.util.Locale.US,"%.2f",mn[k])).append(" (domain ").append(String.format(java.util.Locale.US,"%.2f",lo[k])).append(")\n");
+            }
+            if(mx[k]>hi[k])
+            {
+                sb.append("  ").append(ax[k]).append(" max: points up to ").append(String.format(java.util.Locale.US,"%.2f",mx[k])).append(" (domain ").append(String.format(java.util.Locale.US,"%.2f",hi[k])).append(")\n");
+            }
+        }
+        if(sb.length()==0)
+        {
+            return true;
+        }
+        int ans=javax.swing.JOptionPane.showConfirmDialog(this,"Some of the "+what+" are outside the domain:\n"+sb
+            +"\nDo you want to enlarge the domain so that they are inside?","Domain",javax.swing.JOptionPane.YES_NO_OPTION,javax.swing.JOptionPane.WARNING_MESSAGE);
+        if(ans!=javax.swing.JOptionPane.YES_OPTION)
+        {
+            return false;
+        }
+        final double margin=1.0;
+        tmp.xmin=(float)Math.min(tmp.xmin,mn[0]-margin);
+        tmp.ymin=(float)Math.min(tmp.ymin,mn[1]-margin);
+        tmp.zmin=(float)Math.min(tmp.zmin,mn[2]-margin);
+        tmp.xmax=(float)Math.max(tmp.xmax,mx[0]+margin);
+        tmp.ymax=(float)Math.max(tmp.ymax,mx[1]+margin);
+        tmp.zmax=(float)Math.max(tmp.zmax,mx[2]+margin);
+        tmp.recompute_bounds();
+        jTextField12.setText(Float.toString(tmp.xmin));
+        jTextField13.setText(Float.toString(tmp.xmax));
+        jTextField14.setText(Float.toString(tmp.ymin));
+        jTextField15.setText(Float.toString(tmp.ymax));
+        jTextField16.setText(Float.toString(tmp.zmin));
+        jTextField17.setText(Float.toString(tmp.zmax));
+        update_total_points();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ lateral check and auto-adjust
+
+    /** Largest ratio (sideways offset of the next well point)/(radius of the first ring) accepted. */
+    private static final double LATERAL_LIMIT=0.5;
+    private javax.swing.JButton btnAutoAdjust=new javax.swing.JButton("Auto-adjust well points and rings");
+
+    /** Radius of the first ring at a given distance along the well, with the same rule as the ring generation. */
+    private static double ringRadiusFor(double distance,double[][] radius)
+    {
+        int n=radius.length;
+        if(distance<=radius[0][0]) return radius[0][1];
+        if(distance>radius[n-1][0]) return radius[n-1][1];
+        for(int ir=0;ir<n-1;ir++)
+        {
+            if(distance<=radius[ir+1][0]&&distance>radius[ir][0]) return radius[ir+1][1];
+        }
+        return radius[n-1][1];
+    }
+
+    /** Reads MeasDepth and Diameter of the Step 3 table; null if it is empty or not valid. */
+    private double[][] readRingTable()
+    {
+        try
+        {
+            DefaultTableModel m=(DefaultTableModel)jTable3.getModel();
+            if(m.getRowCount()==0) return null;
+            double[][] r=new double[m.getRowCount()][2];
+            for(int i=0;i<r.length;i++)
+            {
+                r[i][0]=Double.parseDouble(m.getValueAt(i,0).toString().trim());
+                r[i][1]=Double.parseDouble(m.getValueAt(i,1).toString().trim());
+            }
+            return r;
+        }
+        catch(RuntimeException e)
+        {
+            return null;
+        }
+    }
+
+    /** Result of {@link #lateralCheck()}: ratio per pair of consecutive well points. */
+    private static class LateralResult
+    {
+        double[] ratio=new double[0];
+        double worst=0.0;
+        int worstPair=-1;
+        int bad=0;
+        double worstOffset=0.0;
+    }
+
+    /**
+     * For every pair of consecutive well points, the sideways distance of one point from the axis (the line through the
+     * other point along its tangent) divided by the radius of the first ring. When it is larger than about one half,
+     * the two well cells (rocktype 101) do not touch in the Voronoi grid and the well is interrupted.
+     */
+    private LateralResult lateralCheck()
+    {
+        LateralResult res=new LateralResult();
+        double[][] radius=readRingTable();
+        if(radius==null||ArrayPointsEstimated==null||Derivate==null||cumulative_distance_estimated==null||n_steps_int<2) return res;
+        int n=Math.min(n_steps_int,Math.min(Derivate.length,cumulative_distance_estimated.length));
+        res.ratio=new double[n-1];
+        for(int i=0;i<n-1;i++)
+        {
+            double off=Math.max(sideways(i,i+1),sideways(i+1,i));
+            double r1=Math.min(ringRadiusFor(cumulative_distance_estimated[i],radius),ringRadiusFor(cumulative_distance_estimated[i+1],radius));
+            double ratio=r1>0.0?off/r1:0.0;
+            res.ratio[i]=ratio;
+            if(ratio>LATERAL_LIMIT) res.bad++;
+            if(ratio>res.worst)
+            {
+                res.worst=ratio;
+                res.worstPair=i;
+                res.worstOffset=off;
+            }
+        }
+        return res;
+    }
+
+    /** Distance of well point o from the line through well point k along its tangent. */
+    private double sideways(int k,int o)
+    {
+        double vx=ArrayPointsEstimated[o][0]-ArrayPointsEstimated[k][0];
+        double vy=ArrayPointsEstimated[o][1]-ArrayPointsEstimated[k][1];
+        double vz=ArrayPointsEstimated[o][2]-ArrayPointsEstimated[k][2];
+        double tx=Derivate[k][0],ty=Derivate[k][1],tz=Derivate[k][2];
+        double cx=vy*tz-vz*ty;
+        double cy=vz*tx-vx*tz;
+        double cz=vx*ty-vy*tx;
+        return Math.sqrt(cx*cx+cy*cy+cz*cz);
+    }
+
+    private String lateralText(LateralResult r)
+    {
+        if(r.ratio.length==0) return "not available";
+        return r.bad+" of "+r.ratio.length+" pairs of consecutive well points are too far apart sideways"
+            +(r.worstPair>=0?String.format(java.util.Locale.US," (worst: points %d-%d, offset %.3g m = %.2f x the first ring radius; limit %.2f)",
+                r.worstPair+1,r.worstPair+2,r.worstOffset,r.worst,LATERAL_LIMIT):"");
+    }
+
+    /** Writes the Step 2 table (strings, as the table needs them) from chunks of the well. */
+    private void fillWellTable(int[] nb,double chunk)
+    {
+        DefaultTableModel m=(DefaultTableModel)jTable4.getModel();
+        m.setRowCount(0);
+        int i=0;
+        while(i<nb.length)
+        {
+            int j=i;
+            int sum=0;
+            while(j<nb.length&&nb[j]==nb[i])
+            {
+                sum+=nb[j];
+                j++;
+            }
+            double from=i*chunk;
+            double to=j*chunk;
+            m.addRow(new Object[]{
+                String.format(java.util.Locale.US,"%.6f",from),
+                String.format(java.util.Locale.US,"%.6f",to),
+                String.format(java.util.Locale.US,"%.6f",to-from),
+                Integer.toString(sum),
+                String.format(java.util.Locale.US,"%.8f",(to-from)/sum)});
+            i=j;
+        }
+    }
+
+    /**
+     * Chooses the number of well blocks of the Step 2 table so that consecutive well points are close enough sideways
+     * (see lateralCheck), with smooth changes of the block size, and sets the ring parameters of Step 3 to match.
+     * Returns a text that describes what was done, or null if it could not be done.
+     */
+    private String autoAdjust()
+    {
+        if(ArrayPointsWell==null||num_points_path_well<2)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"Read the well path first (Step 1).");
+            return null;
+        }
+        double[][] radius=readRingTable();
+        if(radius==null)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"The table of Step 3 (MeasDepth, Diameter, Rocktype) is empty or has values that are not numbers.");
+            return null;
+        }
+        double total;
+        try
+        {
+            total=Double.parseDouble(jLabel18.getText())*0.99999;
+        }
+        catch(NumberFormatException e)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"The length of the well is not known: press the button of Step 1 that reads the points.");
+            return null;
+        }
+        double rmin=Double.MAX_VALUE,rmax=0.0;
+        for(int i=0;i<radius.length;i++)
+        {
+            rmin=Math.min(rmin,radius[i][1]);
+            rmax=Math.max(rmax,radius[i][1]);
+        }
+        //largest block of the well: about one half of the edge of the cells of the structured grid, else 50 m
+        double cap=50.0;
+        try
+        {
+            double lx=Double.parseDouble(jTextField13.getText())-Double.parseDouble(jTextField12.getText());
+            double ly=Double.parseDouble(jTextField15.getText())-Double.parseDouble(jTextField14.getText());
+            double lz=Double.parseDouble(jTextField17.getText())-Double.parseDouble(jTextField16.getText());
+            double h0=Math.cbrt(lx/nx*ly/ny*lz/nz);
+            if(h0>0.0&&!Double.isNaN(h0)) cap=0.5*h0;
+        }
+        catch(RuntimeException e)
+        {
+            cap=50.0;
+        }
+        final int MAXPOINTS=2000;
+        final int NCH=40;
+        double chunk=total/NCH;
+        int[] nb=new int[NCH];
+        for(int k=0;k<NCH;k++) nb[k]=Math.max(1,(int)Math.ceil(chunk/cap));
+        LateralResult res=null;
+        int iter;
+        for(iter=0;iter<14;iter++)
+        {
+            fillWellTable(nb,chunk);
+            jButton14ActionPerformed(null);
+            res=lateralCheck();
+            if(res.bad==0) break;
+            int[] mark=new int[NCH];
+            int idx=0;
+            int[] chunkOf=new int[n_steps_int];
+            for(int k=0;k<NCH;k++)
+            {
+                for(int b=0;b<nb[k]&&idx<n_steps_int;b++) chunkOf[idx++]=k;
+            }
+            for(int i=0;i<res.ratio.length;i++)
+            {
+                if(res.ratio[i]>LATERAL_LIMIT)
+                {
+                    mark[chunkOf[i]]=1;
+                    mark[chunkOf[i+1]]=1;
+                }
+            }
+            long newTotal=0;
+            for(int k=0;k<NCH;k++)
+            {
+                if(mark[k]==1) nb[k]=nb[k]*2;
+                newTotal+=nb[k];
+            }
+            if(newTotal>MAXPOINTS) break;
+            //the block size changes at most by a factor 2 between neighbours
+            boolean changed=true;
+            for(int pass=0;pass<NCH&&changed;pass++)
+            {
+                changed=false;
+                for(int k=0;k<NCH;k++)
+                {
+                    if(k>0&&nb[k]*2<nb[k-1]){ nb[k]=(nb[k-1]+1)/2; changed=true; }
+                    if(k<NCH-1&&nb[k]*2<nb[k+1]){ nb[k]=(nb[k+1]+1)/2; changed=true; }
+                }
+            }
+        }
+        fillWellTable(nb,chunk);
+        jButton14ActionPerformed(null);
+        res=lateralCheck();
+        //Step 3: points around the well and along the radius, logarithmic radial spacing with a ratio of about 1.6
+        double r2;
+        try
+        {
+            r2=Double.parseDouble(jTextField11.getText());
+        }
+        catch(NumberFormatException e)
+        {
+            r2=0.0;
+        }
+        if(r2<4.0*rmax) r2=4.0*rmax;
+        int nRad=(int)Math.round(Math.log(r2/rmin)/Math.log(2.0));
+        nRad=Math.max(3,Math.min(10,nRad));
+        int nSec=8;//points around the well (6 would give fewer fixed points)
+        tfFixedRadius.setText("2.0");//growth of the fixed shells of Step 4: a larger value gives far fewer fixed points
+        jTextField5.setText(Integer.toString(nSec));
+        jTextField10.setText(Integer.toString(nRad));
+        jTextField11.setText(String.format(java.util.Locale.US,"%.4g",r2));
+        cbRadialSpacing.setSelectedIndex(3);
+        String text="Auto-adjust:\n  well blocks: "+n_steps_int+" points, largest block "+String.format(java.util.Locale.US,"%.3g",cap)
+            +" m (half of the grid cell edge, or 50 m), "+jTable4.getRowCount()+" rows in the table of Step 2\n  lateral check: "+lateralText(res)
+            +"\n  rings: "+nSec+" points around the well, "+nRad+" along the radius (ratio 2 between rings), R2 = "+jTextField11.getText()+" m, logarithmic spacing; fixed shells growth of Step 4 set to 2.0\n  fixed points of the rings: "
+            +(n_steps_int*nSec*nRad)+"\n";
+        if(res.bad>0)
+        {
+            text+="  WARNING: some pairs are still too far apart (limit of "+MAXPOINTS+" well points reached). Increase the 'Diameter' of the rings in the table of Step 3, or accept a longer limit.\n";
+        }
+        if(n_steps_int>MAXPOINTS)
+        {
+            text+="  WARNING: more than "+MAXPOINTS+" well points: the grid may be very heavy.\n";
+        }
+        return text;
+    }
+
+    /** The well points and the rings made again with the new parameters (the old sets are replaced). */
+    private void autoAdjustAndRedo()
+    {
+        String text=autoAdjust();
+        if(text==null) return;
+        Tough2Viewer.toLogFile("[Well Path generator] "+text);
+        jButton8ActionPerformed(null);
+        javax.swing.JOptionPane.showMessageDialog(this,text+"\nThe well points have been added again. Press 'Add' of the rings (Step 3) to make them again.");
+    }
+
+    // ------------------------------------------------------------------ recipe of the grid (written in the log file)
+
+    private static String tableText(javax.swing.JTable t)
+    {
+        StringBuilder sb=new StringBuilder();
+        DefaultTableModel m=(DefaultTableModel)t.getModel();
+        sb.append("    columns: ");
+        for(int c=0;c<m.getColumnCount();c++)
+        {
+            sb.append(m.getColumnName(c)).append(c<m.getColumnCount()-1?" | ":"\n");
+        }
+        for(int r=0;r<m.getRowCount();r++)
+        {
+            sb.append("    row ").append(r+1).append(": ");
+            for(int c=0;c<m.getColumnCount();c++)
+            {
+                sb.append(m.getValueAt(r,c)).append(c<m.getColumnCount()-1?" | ":"\n");
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Parameters of the well (Steps 1 and 2) as they are when the well points are added to the scene. */
+    private String recipeWell(String name)
+    {
+        StringBuilder sb=new StringBuilder();
+        sb.append("Well points '").append(name).append("' (Steps 1-2):\n");
+        sb.append("  points file: ").append(FilePathString).append("  (").append(num_points_path_well).append(" points, length ").append(jLabel18.getText()).append(" m)\n");
+        sb.append("  uniform steps field (Step 2): ").append(jTextField2.getText()).append("\n");
+        sb.append("  well blocks table (Step 2, used by 'Compute well points'):\n").append(tableText(jTable4));
+        sb.append("  well points made: ").append(n_steps_int).append(", rocktype 101\n");
+        if(ArrayPointsEstimated!=null&&n_steps_int>1)
+        {
+            double max=0.0;
+            for(int i=1;i<n_steps_int;i++)
+            {
+                max=Math.max(max,dist(ArrayPointsEstimated[i][0],ArrayPointsEstimated[i][1],ArrayPointsEstimated[i][2],
+                    ArrayPointsEstimated[i-1][0],ArrayPointsEstimated[i-1][1],ArrayPointsEstimated[i-1][2]));
+            }
+            sb.append("  largest distance between consecutive well points: ").append(String.format(java.util.Locale.US,"%.3f",max)).append(" m\n");
+        }
+        return sb.toString();
+    }
+
+    private String recipeRings(String name)
+    {
+        StringBuilder sb=new StringBuilder();
+        sb.append("Rings '").append(name).append("' (Step 3):\n");
+        sb.append("  control points table (MeasDepth | Diameter, used as the radius of the first ring | Rocktype):\n").append(tableText(jTable3));
+        sb.append("  points around the well: ").append(jTextField5.getText()).append(", points along the radius: ").append(jTextField10.getText())
+          .append(", R2: ").append(jTextField11.getText()).append("\n");
+        sb.append("  radial spacing: ").append(cbRadialSpacing.getSelectedItem()).append(", factor: ").append(tfRadialFactor.getText()).append("\n");
+        sb.append("  points made: ").append(num_point_wells).append("\n");
+        return sb.toString();
+    }
+
+    private String recipeGrid(String name,int nFree,int nShells,boolean cvt,int lloydIter,double growth,double shellRadius)
+    {
+        StringBuilder sb=new StringBuilder();
+        sb.append("Structured grid '").append(name).append("' (Step 4):\n");
+        sb.append("  bounds: x ").append(jTextField12.getText()).append(" ... ").append(jTextField13.getText())
+          .append(", y ").append(jTextField14.getText()).append(" ... ").append(jTextField15.getText())
+          .append(", z ").append(jTextField16.getText()).append(" ... ").append(jTextField17.getText()).append("\n");
+        sb.append("  nx, ny, nz: ").append(jTextField6.getText()).append(", ").append(jTextField7.getText()).append(", ").append(jTextField8.getText())
+          .append("  (total number of blocks field: ").append(tfTotalBlocks.getText()).append(")\n");
+        sb.append("  d min from well points: ").append(jTextField9.getText()).append(", rocktype of the grid points: ").append(jTextField18.getText()).append("\n");
+        sb.append("  free grid points made: ").append(nFree).append("\n");
+        sb.append("  CVT (Lloyd): ").append(cvt?"yes":"no");
+        if(cvt)
+        {
+            sb.append(", Lloyd iterations ").append(lloydIter).append(", fixed shells growth ").append(growth)
+              .append(", radius of the last shell ").append(shellRadius).append(" m, fixed shell points ").append(nShells);
+        }
+        sb.append("\n");
+        return sb.toString();
+    }
+
+    /** Adds the 'Remove row' button beside 'Add row' in the table of the control points (Step 3). */
+    private void customizeStep3()
+    {
+        final javax.swing.JButton remove=new javax.swing.JButton("Remove row");
+        remove.setToolTipText("Removes the selected rows (the last row if none is selected)");
+        remove.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                if(jTable3.isEditing())
+                {
+                    jTable3.getCellEditor().stopCellEditing();
+                }
+                DefaultTableModel model=(DefaultTableModel)jTable3.getModel();
+                int[] rows=jTable3.getSelectedRows();
+                if(rows.length==0)
+                {
+                    if(model.getRowCount()>0)
+                    {
+                        model.removeRow(model.getRowCount()-1);
+                    }
+                    return;
+                }
+                for(int i=rows.length-1;i>=0;i--)
+                {
+                    model.removeRow(jTable3.convertRowIndexToModel(rows[i]));
+                }
+            }
+        });
+        javax.swing.JPanel rowButtons=new javax.swing.JPanel(new java.awt.GridLayout(1,2,6,0));
+        rowButtons.setOpaque(false);
+        cbRadialSpacing.setToolTipText("Spacing of the points along the radius: uniform; arithmetic (the steps grow linearly, the last is 'factor' times the first); "
+            +"geometric (every step is 'factor' times the previous one); logarithmic (the radii are equally spaced in log scale)");
+        tfRadialFactor.setToolTipText("Arithmetic: last step / first step. Geometric: step / previous step. Not used for uniform and logarithmic spacing");
+        javax.swing.JPanel rowSpacing=new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT,4,2));
+        rowSpacing.setOpaque(false);
+        rowSpacing.add(new javax.swing.JLabel("Radial spacing"));
+        rowSpacing.add(cbRadialSpacing);
+        rowSpacing.add(new javax.swing.JLabel("factor"));
+        rowSpacing.add(tfRadialFactor);
+        javax.swing.JPanel buttons=new javax.swing.JPanel();
+        buttons.setLayout(new javax.swing.BoxLayout(buttons,javax.swing.BoxLayout.Y_AXIS));
+        buttons.setOpaque(false);
+        rowButtons.setAlignmentX(0.0f);
+        rowSpacing.setAlignmentX(0.0f);
+        ((javax.swing.GroupLayout)jPanel5.getLayout()).replace(jButton12,buttons);
+        rowButtons.add(jButton12);//after replace(): adding it before would take it out of the layout
+        rowButtons.add(remove);
+        buttons.add(rowButtons);
+        buttons.add(rowSpacing);
+        btnAutoAdjust.setAlignmentX(0.0f);
+        btnAutoAdjust.setToolTipText("Chooses the well blocks (Step 2) and the ring parameters so that the well cells (101) stay connected");
+        btnAutoAdjust.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                autoAdjustAndRedo();
+            }
+        });
+        buttons.add(btnAutoAdjust);
+        ringPreview=new RingPreview();
+        ringPreview.setAlignmentX(0.0f);
+        cbPreviewLog.setOpaque(false);
+        cbPreviewLog.setAlignmentX(0.0f);
+        cbPreviewLog.setToolTipText("Radial axis in log scale, to see the rings close to the well");
+        buttons.add(cbPreviewLog);
+        buttons.add(ringPreview);
+        java.awt.event.ActionListener repaintPreview=new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ringPreview.repaint();
+            }
+        };
+        cbRadialSpacing.addActionListener(repaintPreview);
+        cbPreviewLog.addActionListener(repaintPreview);
+        javax.swing.event.DocumentListener dl=new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { ringPreview.repaint(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { ringPreview.repaint(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { ringPreview.repaint(); }
+        };
+        tfRadialFactor.getDocument().addDocumentListener(dl);
+        jTextField5.getDocument().addDocumentListener(dl);
+        jTextField10.getDocument().addDocumentListener(dl);
+        jTextField11.getDocument().addDocumentListener(dl);
+        jTable3.getModel().addTableModelListener(new javax.swing.event.TableModelListener() {
+            public void tableChanged(javax.swing.event.TableModelEvent e) { ringPreview.repaint(); }
+        });
+        jTable3.getSelectionModel().addListSelectionListener(new javax.swing.event.ListSelectionListener() {
+            public void valueChanged(javax.swing.event.ListSelectionEvent e) { ringPreview.repaint(); }
+        });
+    }
+
+    /** Adds to the Step 4 tab the total number of blocks, the cubic blocks button and the CVT options. */
+    private void customizeStep4()
+    {
+        btnCubic.setToolTipText("nx, ny and nz are computed so that the blocks are cubic and their number is close to the total number of blocks");
+        tfTotalBlocks.setToolTipText("Wanted total number of blocks of the structured grid (before removing the points near the well)");
+        tfLloydIter.setToolTipText("Maximum number of Lloyd iterations (CVT_max_iter)");
+        tfFixedRadius.setToolTipText("Ratio between the radii of two consecutive fixed shells around the well (> 1). The shells continue the rings of Step 3: the spacing of their points grows with the radius");
+        tfRefineRadius.setToolTipText("Radius of the last fixed shell; 'auto' = the edge of the grid cells. The free points of the Lloyd iterations stay outside it");
+        cbCVT.setToolTipText("The grid is prepared for voro2mesh with CVT=1 (Lloyd): the well seeds (rocktype 101), the rings of Step 3 and the fixed shells around them are not moved; the other points are");
+        btnCubic.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                suggestCubicBlocks();
+            }
+        });
+        javax.swing.GroupLayout l=new javax.swing.GroupLayout(jPanel6);
+        jPanel6.setLayout(l);
+        final int PS=javax.swing.GroupLayout.PREFERRED_SIZE;
+        final int DS=javax.swing.GroupLayout.DEFAULT_SIZE;
+        l.setHorizontalGroup(
+            l.createSequentialGroup()
+            .addGap(27,27,27)
+            .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(jPanel7,PS,DS,PS)
+                    .addGap(18,18,18)
+                    .addComponent(jPanel8,PS,DS,PS))
+                .addComponent(jLabel29)
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(lblTotalBlocks)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(tfTotalBlocks,PS,100,PS)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                    .addComponent(btnCubic))
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(jLabel30)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jTextField9,PS,100,PS)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                    .addComponent(jButton11))
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(jLabel39)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jTextField18,PS,100,PS))
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(cbCVT)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                    .addComponent(lblLloydIter)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(tfLloydIter,PS,60,PS)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                    .addComponent(lblFixedRadius)
+                    .addComponent(tfFixedRadius,PS,50,PS)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(lblFixedRadius2)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(tfRefineRadius,PS,60,PS))
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(jCheckBox3)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jLabel41)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jTextField21,PS,80,PS)
+                    .addGap(39,39,39)
+                    .addComponent(jLabel43)
+                    .addGap(29,29,29)
+                    .addComponent(jTextField23,PS,120,PS))
+                .addComponent(jButton10))
+            .addGap(58,58,58)
+            .addComponent(jScrollPane5,PS,336,PS)
+            .addContainerGap(283,Short.MAX_VALUE)
+        );
+        l.setVerticalGroup(
+            l.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(l.createSequentialGroup()
+                .addContainerGap(DS,Short.MAX_VALUE)
+                .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jScrollPane5,PS,297,PS)
+                    .addGroup(l.createSequentialGroup()
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING,false)
+                            .addComponent(jPanel7,DS,DS,Short.MAX_VALUE)
+                            .addComponent(jPanel8,DS,DS,Short.MAX_VALUE))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(jLabel29)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(lblTotalBlocks)
+                            .addComponent(tfTotalBlocks,PS,DS,PS)
+                            .addComponent(btnCubic))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel30)
+                            .addComponent(jTextField9,PS,DS,PS)
+                            .addComponent(jButton11))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jLabel39)
+                            .addComponent(jTextField18,PS,DS,PS))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(cbCVT)
+                            .addComponent(lblLloydIter)
+                            .addComponent(tfLloydIter,PS,DS,PS)
+                            .addComponent(lblFixedRadius)
+                            .addComponent(tfFixedRadius,PS,DS,PS)
+                            .addComponent(lblFixedRadius2)
+                            .addComponent(tfRefineRadius,PS,DS,PS))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jCheckBox3)
+                            .addComponent(jLabel41)
+                            .addComponent(jTextField21,PS,DS,PS)
+                            .addComponent(jTextField23,PS,DS,PS)
+                            .addComponent(jLabel43))
+                        .addGap(12,12,12)
+                        .addComponent(jButton10)))
+                .addContainerGap(262,Short.MAX_VALUE))
+        );
     }
     
     private boolean read_in(String fileName)
