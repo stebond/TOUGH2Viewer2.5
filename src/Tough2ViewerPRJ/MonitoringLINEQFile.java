@@ -116,6 +116,74 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
     public MonitoringLINEQFile() {
         chart_LINEQ=null;
         initComponents();
+        initFoftLists();
+    }
+    // ---- FOFT: the blocks (elements) are chosen from two lists, so that several of them (and the blocks of several
+    // simulations) can be seen at the same time
+    private javax.swing.JList<String> listFoftElem1;
+    private javax.swing.JList<String> listFoftElem2;
+    private String[] foft_elem_names = new String[0];
+    private boolean foftListsUpdating = false;
+    private static final Color[] FOFT_COLORS = {
+        Color.red, Color.blue, new Color(0, 140, 0), new Color(255, 140, 0), Color.magenta, new Color(0, 170, 190),
+        new Color(110, 60, 0), Color.gray, new Color(150, 0, 90), new Color(100, 100, 255), Color.black, new Color(120, 190, 0)};
+
+    /** Replaces the combo boxes of the blocks of the FOFT tab with lists with multiple selection. */
+    private void initFoftLists() {
+        listFoftElem1 = newFoftList("Blocks of the first variable (Ctrl or Shift to select more than one)");
+        listFoftElem2 = newFoftList("Blocks of the second variable (Ctrl or Shift to select more than one)");
+        javax.swing.JScrollPane sp1 = new javax.swing.JScrollPane(listFoftElem1);
+        javax.swing.JScrollPane sp2 = new javax.swing.JScrollPane(listFoftElem2);
+        sp1.setPreferredSize(new java.awt.Dimension(170, 95));
+        sp2.setPreferredSize(new java.awt.Dimension(170, 95));
+        try {
+            javax.swing.GroupLayout lay = (javax.swing.GroupLayout) jPanel3.getLayout();
+            lay.replace(jComboBox13, sp1);
+            lay.replace(jComboBox15, sp2);
+            jLabel17.setText("ELEME Y (one or more):");
+            jLabel15.setText("ELEME Y1 (one or more):");
+            jPanel3.revalidate();
+        } catch (RuntimeException e) {
+            Tough2Viewer.toLogFile("FOFT lists of blocks could not replace the combo boxes: " + e);
+        }
+    }
+
+    private javax.swing.JList<String> newFoftList(String tip) {
+        javax.swing.JList<String> l = new javax.swing.JList<String>();
+        l.setSelectionMode(javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        l.setVisibleRowCount(5);
+        l.setToolTipText(tip);
+        l.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
+            public void valueChanged(javax.swing.event.ListSelectionEvent e) {
+                if (!e.getValueIsAdjusting() && !foftListsUpdating) update_chart_FOFT();
+            }
+        });
+        return l;
+    }
+
+    /** Puts the names in the list, keeping the blocks that were selected; the first one if there was none. */
+    private void setFoftElementList(javax.swing.JList<String> l, String[] names) {
+        int[] old = l.getSelectedIndices();
+        foftListsUpdating = true;
+        try {
+            l.setListData(names);
+            int n = 0;
+            int[] keep = new int[old.length];
+            for (int i = 0; i < old.length; i++) {
+                if (old[i] < names.length) keep[n++] = old[i];
+            }
+            if (n > 0) {
+                l.setSelectedIndices(java.util.Arrays.copyOf(keep, n));
+            } else if (names.length > 0) {
+                l.setSelectedIndex(0);
+            }
+        } finally {
+            foftListsUpdating = false;
+        }
+    }
+
+    private int[] selectedFoftElements(javax.swing.JList<String> l) {
+        return l == null ? new int[0] : l.getSelectedIndices();
     }
     private void PrepareArrays()
     {
@@ -150,6 +218,128 @@ public class MonitoringLINEQFile extends javax.swing.JFrame {
      * Other lines (e.g. "At KCYC= n and ITER= m, IZEROD=..." written by some TOUGH2 versions)
      * and truncated lines (file being written) are discarded.
      */
+
+    // ------------------------------------------------------------------ automatic loading of a folder
+
+    /** Base names of the time series files that the window can read (TOUGH2, TOUGH3/4 and T2Well; DOFT is not read). */
+    private static final String[] SERIES_BASES = {"LINEQ", "FOFT", "COFT", "GOFT", "FFLOW", "FStatus"};
+
+    /**
+     * The file of a folder for a base name: the file with exactly that name if it is not empty, otherwise
+     * the newest not empty file whose name starts with the base name and an underscore (T2Well writes for example
+     * COFT_name and FOFT_name), without considering the case. Null if there is none.
+     */
+    static File resolveSeriesFile(File folder, String base) {
+        if (folder == null || !folder.isDirectory()) return null;
+        File exact = new File(folder, base);
+        if (exact.isFile() && exact.length() > 0) return exact;
+        File[] list = folder.listFiles();
+        if (list == null) return null;
+        File best = null;
+        String prefix = base.toLowerCase();
+        for (int i = 0; i < list.length; i++) {
+            File f = list[i];
+            if (!f.isFile() || f.length() == 0) continue;
+            String n = f.getName().toLowerCase();
+            if (n.equals(prefix) || n.startsWith(prefix + "_")) {
+                if (n.endsWith(".xlsx") || n.endsWith(".png") || n.endsWith(".csv")) continue;
+                if (best == null || f.lastModified() > best.lastModified()) best = f;
+            }
+        }
+        return best;
+    }
+
+    /** The time series files (not empty) found in a folder, in the order of SERIES_BASES. Empty list if none. */
+    public static java.util.List<File> findSeriesFiles(File folder) {
+        java.util.List<File> out = new java.util.ArrayList<File>();
+        for (int i = 0; i < SERIES_BASES.length; i++) {
+            File f = resolveSeriesFile(folder, SERIES_BASES[i]);
+            if (f != null) out.add(f);
+        }
+        return out;
+    }
+
+    /** Opens the window with all the files of a folder already loaded; null (with a message) if the folder has none. */
+    public static MonitoringLINEQFile openForFolder(File folder) {
+        java.util.List<File> found = findSeriesFiles(folder);
+        if (found.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(null,
+                    "No LINEQ, FOFT, COFT, GOFT or T2Well (FFLOW, FStatus) files with data were found in\n"
+                    + (folder == null ? "" : folder.getAbsolutePath()),
+                    "TOUGH2Viewer - time series", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            return null;
+        }
+        MonitoringLINEQFile w = new MonitoringLINEQFile();
+        w.loadFolder(folder);
+        w.setVisible(true);
+        return w;
+    }
+
+    /** Reads all the files of a folder, as "Choose File" does for the LINEQ file, without asking the user. */
+    public void loadFolder(File folder) {
+        n_folders_to_monitoring = 1;
+        PrepareArrays();
+        LINEQ_File = new File[1];
+        LINEQ_array_file = new ArrayList[1];
+        File lineq = resolveSeriesFile(folder, "LINEQ");
+        LINEQ_File[0] = lineq != null ? lineq : new File(folder, "LINEQ");
+        label.setText("Folder Selected: " + LINEQ_File[0].getAbsolutePath());
+        LINEQ_array_file[0] = lineq != null ? read_lineq_file(lineq) : null;
+        MESH_File = new File(folder, "MESH");
+        MESH_array_file = read_file(MESH_File);
+        File f = resolveSeriesFile(folder, "COFT");
+        COFT_File[0] = f != null ? f : new File(folder, "COFT");
+        COFT_array_file[0] = f != null ? read_file(f) : null;
+        f = resolveSeriesFile(folder, "FOFT");
+        FOFT_File[0] = f != null ? f : new File(folder, "FOFT");
+        FOFT_array_file[0] = f != null ? read_file(f) : null;
+        f = resolveSeriesFile(folder, "GOFT");
+        GOFT_File[0] = f != null ? f : new File(folder, "GOFT");
+        GOFT_array_file[0] = f != null ? read_file(f) : null;
+        if (LINEQ_array_file[0] != null) {
+            UpdateDataLINEQ();
+            update_chart_LINEQ();
+        }
+        prepare_eleme_conne_names();
+        if (COFT_array_file[0] != null) {
+            UpdateDataCOFT();
+            update_chart_COFT();
+        }
+        if (FOFT_array_file[0] != null) {
+            UpdateDataFOFT();
+            update_chart_FOFT();
+        }
+        if (GOFT_array_file[0] != null) {
+            UpdateDataGOFT();
+            update_chart_GOFT();
+        }
+        f = resolveSeriesFile(folder, "FFLOW");
+        FFLOW_FILE[0] = f != null ? f : new File(folder, "FFLOW");
+        FFLOW_array_file[0] = f != null ? read_file(f) : null;
+        if (FFLOW_array_file[0] != null && UpdateDataFFLOW() > 0) update_chart_FFlow();
+        f = resolveSeriesFile(folder, "FStatus");
+        FSTATUS_FILE = f != null ? f : new File(folder, "FStatus");
+        FSTATUS_array_file[0] = f != null ? read_file(f) : null;
+        if (FSTATUS_array_file[0] != null && UpdateDataFStatus() > 1) update_chart_FStatus();
+        //the tab of the first kind of file with data
+        String[] tabs = {"LINEQ", "FOFT", "COFT", "GOFT", "FFlow", "FStatus"};
+        boolean[] has = {LINEQ_array_file[0] != null, FOFT_array_file[0] != null, COFT_array_file[0] != null,
+            GOFT_array_file[0] != null, FFLOW_array_file[0] != null, FSTATUS_array_file[0] != null};
+        for (int i = 0; i < tabs.length; i++) {
+            if (has[i]) {
+                int idx = jTabbedPane1.indexOfTab(tabs[i]);
+                if (idx >= 0) jTabbedPane1.setSelectedIndex(idx);
+                break;
+            }
+        }
+        try {
+            Tough2Viewer.dataobj.MonitoringFileLINEQFolder = LINEQ_File[0].getAbsolutePath();
+            Tough2Viewer.dataobj.write_tough2viewer_settings();
+        } catch (RuntimeException ex) {
+            //the folder of the last file is only a convenience
+        }
+    }
+
     private ArrayList read_lineq_file(File file) {
         ArrayList all = read_file(file);
         if (all == null) return null;
@@ -462,24 +652,9 @@ private void UpdateDataFOFT()
         foft_vars_array.add(foft_vars_tmp);
         foft_time_array.add(foft_time_tmp);
     }
-    jComboBox13.setModel(new javax.swing.DefaultComboBoxModel(conne));
-    jComboBox15.setModel(new javax.swing.DefaultComboBoxModel(conne));
-    if(foft_elem1_selected_index<0)
-    {
-        foft_elem1_selected_index=0;
-    }
-    else
-    {
-        jComboBox14.setSelectedIndex(foft_elem1_selected_index);
-    }
-    if(foft_elem2_selected_index<0)
-    {
-        foft_elem2_selected_index=0;
-    }
-    else
-    {
-        jComboBox16.setSelectedIndex(foft_elem2_selected_index);
-    }
+    foft_elem_names=conne;
+    setFoftElementList(listFoftElem1, conne);
+    setFoftElementList(listFoftElem2, conne);
     String[] var_names=new String[n_var-2*start];
     for(int i=0;i<n_var-2*start;i++)
     {
@@ -1185,59 +1360,46 @@ private void update_chart_LINEQ()
     }
  private void update_chart_FOFT()
     {
-        
-        int n_series = n_folders_to_monitoring;
-        XYSeries[] series_var1 = new XYSeries[n_series];
-        XYSeries[] series_var2 = new XYSeries[n_series];
-        
-         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
-        {
-            
-            String VariableYName=simulationName(i_fld)+"_"+(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
-            String VariableY1Name=simulationName(i_fld)+"_"+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
-            series_var1[i_fld] = new XYSeries(VariableYName);
-            series_var2[i_fld] = new XYSeries(VariableY1Name);
-        
-        }
-        String VariableXName =(String)jComboBox13.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem();
-        if(jCheckBox15.isSelected()){
-            VariableXName=VariableXName+", "+(String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem();
-        }
-        VariableXName=VariableXName+ " Vs Time";
-        String Title =  VariableXName;
-        if(FOFT_array_file[0]==null)return;
+        if(FOFT_array_file[0]==null||foft_time_array==null||foft_vars_array==null||foft_time_array.isEmpty())return;
+        int[] el1=selectedFoftElements(listFoftElem1);
+        int[] el2=selectedFoftElements(listFoftElem2);
+        int var1=jComboBox14.getSelectedIndex();
+        int var2=jComboBox16.getSelectedIndex();
+        if(el1.length==0||var1<0)return;
+        boolean second=jCheckBox15.isSelected()&&el2.length>0&&var2>=0;
+        String y1Label=(String)jComboBox14.getSelectedItem();
+        String y2Label=(String)jComboBox16.getSelectedItem();
         XYSeriesCollection dataset_var1 = new XYSeriesCollection();
         XYSeriesCollection dataset_var2 = new XYSeriesCollection();
-        //XYSeriesCollection dataset = new XYSeriesCollection();
+        ArrayList<Integer> sim1=new ArrayList<Integer>();
+        ArrayList<Integer> sim2=new ArrayList<Integer>();
         for(int i_fld=0;i_fld<n_folders_to_monitoring;i_fld++)
         {
-            if(foft_time_array.isEmpty())return;
-            if(i_fld>=foft_time_array.size())continue;
+            if(i_fld>=foft_time_array.size()||i_fld>=foft_vars_array.size())continue;
+            if(FOFT_array_file[i_fld]==null)continue;
             double[] foft_time_tmp=(double[])foft_time_array.get(i_fld);
             double[][][] foft_vars_tmp=(double[][][])foft_vars_array.get(i_fld);
-            if(FOFT_array_file[i_fld]==null)continue;
-            int n_points=FOFT_array_file[i_fld].size()-1;
-            int conne1=jComboBox13.getSelectedIndex();
-            int conne2=jComboBox15.getSelectedIndex();
-            int var1=jComboBox14.getSelectedIndex();
-            int var2=jComboBox16.getSelectedIndex();
-
-            for(int i=0;i<n_points;i++)
+            int n_points=Math.min(FOFT_array_file[i_fld].size()-1,foft_time_tmp.length);
+            for(int k=0;k<el1.length;k++)
             {
-                series_var1[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne1][var1]);
-                series_var2[i_fld].add(foft_time_tmp[i],foft_vars_tmp[i][conne2][var2]);
+                XYSeries sr=foftSeries(i_fld,el1[k],var1,y1Label,n_points,foft_time_tmp,foft_vars_tmp);
+                if(sr!=null){dataset_var1.addSeries(sr);sim1.add(i_fld);}
             }
-            
-//            for (int i = 0; i < n_series; i++) {
-//                dataset.addSeries(series_var1[i]);
-//            }
-            dataset_var1.addSeries(series_var1[i_fld]);
-            dataset_var2.addSeries(series_var2[i_fld]);
+            if(!second)continue;
+            for(int k=0;k<el2.length;k++)
+            {
+                XYSeries sr=foftSeries(i_fld,el2[k],var2,y2Label,n_points,foft_time_tmp,foft_vars_tmp);
+                if(sr!=null){dataset_var2.addSeries(sr);sim2.add(i_fld);}
+            }
         }
+        String VariableXName=y1Label;
+        if(second)VariableXName=VariableXName+", "+y2Label;
+        VariableXName=VariableXName+ " Vs Time";
+        String Title =  VariableXName;
         chart_FOFT = ChartFactory.createXYLineChart(
                 Title,
                 VariableXName,
-                (String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem(),
+                y1Label,
                 dataset_var1,
                 org.jfree.chart.plot.PlotOrientation.VERTICAL,
                 true,
@@ -1245,33 +1407,16 @@ private void update_chart_LINEQ()
                 false);
 
         XYPlot plot = chart_FOFT.getXYPlot();
-        if(jCheckBox15.isSelected())plot.setDataset(1, dataset_var2);
-        XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer();
+        if(second)plot.setDataset(1, dataset_var2);
         double Width = Tough2Viewer.dataobj.ShapeDimension;
         double Height = Tough2Viewer.dataobj.ShapeDimension;
         Shape myNewShape = new Rectangle2D.Double(-Width, -Height, 2 * Width, 2 * Height);
-        for (int i = 0; i < n_series ; i++) {
-            renderer1.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
-            if(jCheckBox20.isSelected()&&i==0)renderer1.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
-            renderer1.setSeriesShape(i, myNewShape);
-            renderer1.setSeriesLinesVisible(i, true);
-            renderer1.setSeriesShapesVisible(i, true);
-        }
+        XYLineAndShapeRenderer renderer1 = new XYLineAndShapeRenderer();
+        styleFoftRenderer(renderer1,dataset_var1.getSeriesCount(),sim1,0,false,myNewShape);
         XYLineAndShapeRenderer renderer2 = new XYLineAndShapeRenderer();
-        for (int i = 0; i < n_series ; i++) {
-            renderer2.setSeriesStroke(i, new BasicStroke(Tough2Viewer.dataobj.LineThicness, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
-            if(jCheckBox20.isSelected()&&i==0)renderer2.setSeriesStroke(i, new BasicStroke(5.0f, BasicStroke.JOIN_ROUND, BasicStroke.JOIN_BEVEL));
-            renderer2.setSeriesShape(i, myNewShape);
-            renderer2.setSeriesLinesVisible(i, true);
-            renderer2.setSeriesShapesVisible(i, true);
-        }
-        
+        styleFoftRenderer(renderer2,dataset_var2.getSeriesCount(),sim2,dataset_var1.getSeriesCount(),true,myNewShape);
         plot.setRenderer(0,renderer1);
         plot.setRenderer(1,renderer2);
-        plot.getRendererForDataset(plot.getDataset(0)).setSeriesPaint(0, Color.red); 
-        if(jCheckBox15.isSelected())plot.getRendererForDataset(plot.getDataset(1)).setSeriesPaint(0, Color.blue);
-        
-        
         
         //renderer.setSeries
         plot.setDomainGridlinePaint(Tough2Viewer.dataobj.GridAxisColor);
@@ -1297,7 +1442,7 @@ private void update_chart_LINEQ()
         plot.setBackgroundPaint(Tough2Viewer.dataobj.PlotAreaColor);
         //
         //
-        final NumberAxis yAxis2 = new NumberAxis((String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox16.getSelectedItem());
+        final NumberAxis yAxis2 = new NumberAxis(y2Label);
         plot.setRangeAxis(1, yAxis2);
         plot.mapDatasetToRangeAxis(0, 0);
         
@@ -1312,7 +1457,7 @@ private void update_chart_LINEQ()
         }
         if(jCheckBox14.isSelected())
         {
-            LogarithmicAxis yAxis = new LogarithmicAxis((String)jComboBox15.getSelectedItem()+"_"+(String)jComboBox14.getSelectedItem());
+            LogarithmicAxis yAxis = new LogarithmicAxis(y1Label);
             //yAxis.setRange(ymin, ymax);
             plot.setRangeAxis(yAxis);
         }
@@ -1332,6 +1477,35 @@ private void update_chart_LINEQ()
         jPanel_FOFT.getParent().validate();
         jPanel_FOFT.repaint();
     }
+  /** Series of one block (element) and one variable of one simulation; null if they are not in the data. */
+  private XYSeries foftSeries(int i_fld,int elem,int var,String varName,int n_points,double[] time,double[][][] vars)
+  {
+      if(vars.length==0||elem<0||elem>=vars[0].length||var<0||var>=vars[0][elem].length)return null;
+      String eName=elem<foft_elem_names.length?foft_elem_names[elem]:Integer.toString(elem+1);
+      XYSeries sr=new XYSeries(simulationName(i_fld)+"_"+eName+"_"+varName);
+      for(int i=0;i<n_points&&i<vars.length;i++)
+      {
+          if(i>0&&time[i]==0.0)continue;//row of the array that the file did not fill
+          sr.add(time[i],vars[i][elem][var]);
+      }
+      return sr;
+  }
+  /** Colours of the series (all different), dashed line for the second variable, thick line for the first simulation if asked. */
+  private void styleFoftRenderer(XYLineAndShapeRenderer r,int n,ArrayList<Integer> sim,int colorOffset,boolean dashed,Shape shape)
+  {
+      for(int i=0;i<n;i++)
+      {
+          float w=Tough2Viewer.dataobj.LineThicness;
+          if(jCheckBox20.isSelected()&&i<sim.size()&&sim.get(i)==0)w=5.0f;
+          BasicStroke st=dashed?new BasicStroke(w,BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND,10.0f,new float[]{6.0f,4.0f},0.0f)
+                  :new BasicStroke(w,BasicStroke.CAP_ROUND,BasicStroke.JOIN_BEVEL);
+          r.setSeriesStroke(i,st);
+          r.setSeriesPaint(i,FOFT_COLORS[(colorOffset+i)%FOFT_COLORS.length]);
+          r.setSeriesShape(i,shape);
+          r.setSeriesLinesVisible(i,true);
+          r.setSeriesShapesVisible(i,true);
+      }
+  }
   private void update_chart_GOFT()
     {
         

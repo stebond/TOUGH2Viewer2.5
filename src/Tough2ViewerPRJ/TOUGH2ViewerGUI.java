@@ -58,25 +58,168 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         jMenuItemEditT4.setEnabled(on);
     }
 
-    /** "BOAST Plots" menu item (jMenuItem17): enabled only while a BOAST model is loaded. */
+    /** "BOAST" submenu of Analysis: plots of the run and curves of the saturation tables, enabled only while a BOAST model is loaded. */
+    private javax.swing.JMenu jMenuBoast;
+    private javax.swing.JMenuItem jMenuItemBoastCurves;
+
     private void initBoastPlotsMenu() {
-        jMenuItem17.setEnabled(false);
+        jMenuItem17.setText("Plots (run summary and wells)");
         jMenuItem17.setToolTipText("Plots of the run summary (.TAB) and of the wells (.WEL) of the loaded BOAST model");
         jMenuItem17.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BoastPlotsFrame.openLoaded();
             }
         });
+        jMenuItemBoastCurves = new javax.swing.JMenuItem("Curves (relative permeability and capillary pressure)");
+        jMenuItemBoastCurves.setToolTipText("Relative permeability (kro, krw, krg, krog) and capillary pressure (Pcow, Pcgo) curves of the saturation tables of the loaded BOAST model");
+        jMenuItemBoastCurves.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BoastCurvesFrame.openLoaded();
+            }
+        });
+        //the item "BOAST Plots" of the Analysis menu becomes a submenu (same position)
+        int pos = jMenuStatistic.getMenuComponentCount();
+        for (int i = 0; i < jMenuStatistic.getMenuComponentCount(); i++) {
+            if (jMenuStatistic.getMenuComponent(i) == jMenuItem17) {
+                pos = i;
+                break;
+            }
+        }
+        jMenuStatistic.remove(jMenuItem17);
+        jMenuBoast = new javax.swing.JMenu("BOAST");
+        jMenuBoast.add(jMenuItem17);
+        jMenuBoast.add(jMenuItemBoastCurves);
+        jMenuStatistic.insert(jMenuBoast, pos);
+        jMenuBoast.setEnabled(false);
+        jMenuItem17.setEnabled(false);
+        jMenuItemBoastCurves.setEnabled(false);
+    }
+
+
+    /** "TOUGH" submenu of Analysis: time series (FOFT, COFT, GOFT, ...) found in the folder of the loaded model. */
+    private javax.swing.JMenu jMenuTough;
+    private javax.swing.JMenuItem jMenuItemToughSeries;
+    private javax.swing.JMenuItem jMenuItemToughLive;
+    private javax.swing.JMenuItem jMenuItemToughCurves;
+
+    private void initToughMenu() {
+        jMenuToughInit();
+    }
+
+    private void jMenuToughInit() {
+        jMenuItemToughSeries = new javax.swing.JMenuItem("Time series and solver monitoring (FOFT, COFT, GOFT, LINEQ, T2Well)");
+        jMenuItemToughSeries.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                File folder = toughFolder();
+                if (folder == null) return;
+                myMonitoringLINEQFile = MonitoringLINEQFile.openForFolder(folder);
+            }
+        });
+        jMenuItemToughLive = new javax.swing.JMenuItem("Live monitor of the simulation log (residuals, time steps)");
+        jMenuItemToughLive.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                SimulationLogMonitor.open(toughFolder(), toughOutputFile());
+            }
+        });
+        jMenuTough = new javax.swing.JMenu("TOUGH");
+        jMenuItemToughCurves = new javax.swing.JMenuItem("Curves (relative permeability and capillary pressure, from the output file)");
+        jMenuItemToughCurves.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                OutputCurvesFrame.open(toughOutputFile(), toughFolder());
+            }
+        });
+        jMenuTough.add(jMenuItemToughCurves);
+        jMenuTough.add(jMenuItemToughSeries);
+        jMenuTough.add(jMenuItemToughLive);
+        int pos = jMenuStatistic.getMenuComponentCount();
+        for (int i = 0; i < jMenuStatistic.getMenuComponentCount(); i++) {
+            if (jMenuStatistic.getMenuComponent(i) == jMenuBoast) {
+                pos = i;
+                break;
+            }
+        }
+        jMenuStatistic.insert(jMenuTough, pos);
+        jMenuTough.addMenuListener(new javax.swing.event.MenuListener() {
+            public void menuSelected(javax.swing.event.MenuEvent e) {
+                updateToughMenu();
+            }
+            public void menuDeselected(javax.swing.event.MenuEvent e) {
+            }
+            public void menuCanceled(javax.swing.event.MenuEvent e) {
+            }
+        });
+        updateToughMenu();
+    }
+
+    /** Folder of the loaded TOUGH model (where the output and the time series files are), or null. */
+    /** The output file of the simulation loaded in the program (null if none or if it is not there any more). */
+    private File toughOutputFile() {
+        if (Tough2Viewer.dataobj == null) return null;
+        File f = Tough2Viewer.dataobj.loadedOutputFile;
+        return (f != null && f.isFile()) ? f : null;
+    }
+
+    /** Folder of the loaded output file; if no output file is loaded, the folder of the model (MESH). */
+    private File toughFolder() {
+        File out = toughOutputFile();
+        if (out != null) {
+            File parent = out.getAbsoluteFile().getParentFile();
+            if (parent != null && parent.isDirectory()) return parent;
+        }
+        if (Tough2Viewer.dataobj == null) return null;
+        String p = Tough2Viewer.dataobj.get_WorkingPath();
+        if (p == null || p.trim().isEmpty()) return null;
+        File f = new File(p);
+        return f.isDirectory() ? f : null;
+    }
+
+    /** Enables the TOUGH items according to the files that the folder of the loaded model has. */
+    public void updateToughMenu() {
+        if (jMenuItemToughSeries == null) return;
+        File folder = toughFolder();
+        java.util.List<File> logs = SimulationLogMonitor.candidates(folder, toughOutputFile());
+        jMenuItemToughLive.setEnabled(folder != null);
+        jMenuItemToughCurves.setToolTipText(toughOutputFile() == null
+                ? "Load an output file of TOUGH2/TOUGH3, or choose one: the tables are printed after \"rock properties of domain #\""
+                : "Tables of " + toughOutputFile().getName() + " (one per rock domain)");
+        if (folder == null) {
+            jMenuItemToughLive.setToolTipText("Load a model first");
+        } else if (logs.isEmpty()) {
+            jMenuItemToughLive.setToolTipText("No log file found in the folder of the model: you can choose it in the window");
+        } else {
+            StringBuilder lb = new StringBuilder("Log of the simulation: ");
+            for (int i = 0; i < logs.size() && i < 5; i++) {
+                lb.append(i > 0 ? ", " : "").append(logs.get(i).getName());
+            }
+            jMenuItemToughLive.setToolTipText(lb.toString());
+        }
+        java.util.List<File> found = folder == null ? new java.util.ArrayList<File>() : MonitoringLINEQFile.findSeriesFiles(folder);
+        boolean on = !found.isEmpty();
+        jMenuItemToughSeries.setEnabled(on);
+        if (on) {
+            StringBuilder sb = new StringBuilder("Found in the folder of the model: ");
+            for (int i = 0; i < found.size(); i++) {
+                sb.append(i > 0 ? ", " : "").append(found.get(i).getName());
+            }
+            jMenuItemToughSeries.setToolTipText(sb.toString());
+        } else {
+            jMenuItemToughSeries.setToolTipText(folder == null ? "Load a model first"
+                    : "No LINEQ, FOFT, COFT, GOFT or T2Well file with data in the folder of the model");
+        }
     }
 
     public void updateBoastPlotsMenu() {
-        jMenuItem17.setEnabled(Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.boastInput != null);
+        boolean on = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.boastInput != null;
+        jMenuItem17.setEnabled(on);
+        jMenuItemBoastCurves.setEnabled(on);
+        jMenuBoast.setEnabled(on);
     }
 
     public TOUGH2ViewerGUI() {
       
         initComponents();
         initBoastPlotsMenu();
+        initToughMenu();
         jMenuItem18.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 showIsoSurfaceViewer();

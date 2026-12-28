@@ -941,6 +941,13 @@ public class GlobalVariables {
      */
     void set_WorkingPath(String value) {
         WorkingPath = folderOf(value);
+        javax.swing.SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                if (Tough2Viewer.tough2viewerGUI != null) {
+                    Tough2Viewer.tough2viewerGUI.updateToughMenu();
+                }
+            }
+        });
     }
 
     static String folderOf(String value) {
