@@ -4,6 +4,7 @@
  */
 package Tough2ViewerPRJ.MeshGen;
 
+import Tough2ViewerPRJ.PathMemory;
 import Tough2ViewerPRJ.JoeStringUtils1;
 import Tough2ViewerPRJ.Tough2Viewer;
 import java.awt.Color;
@@ -28,12 +29,13 @@ import javax.vecmath.Color3f;
  * @author stefano.bondua
  */
 
-public class ImportWellPath extends javax.swing.JDialog {
+public class ImportWellPath extends javax.swing.JFrame {
 
     /**
      * Creates new form ImportWellPath
      */
     String FilePathString;
+    private static final String PATH_KEY_POINTS = "well_path.points_file";
     ArrayList TotalLinePoints=new ArrayList();
     float xmin=(float)1.0e20;
     float ymin=(float)1.0e20;
@@ -72,6 +74,10 @@ public class ImportWellPath extends javax.swing.JDialog {
     private final javax.swing.JTextField tfFixedRadius=new javax.swing.JTextField("1.5");
     private final javax.swing.JLabel lblFixedRadius2=new javax.swing.JLabel("up to radius [m]");
     private final javax.swing.JTextField tfRefineRadius=new javax.swing.JTextField("auto");
+    private final javax.swing.JCheckBox cbUseInDat=new javax.swing.JCheckBox("Use an existing in.dat as the grid");
+    private final javax.swing.JTextField tfInDat=new javax.swing.JTextField(30);
+    private final javax.swing.JButton btnInDat=new javax.swing.JButton("Browse...");
+    private static final String PATH_KEY_INDAT = "well_path.existing_in_dat";
     public ImportWellPath(java.awt.Frame parent, boolean modal) {
         
        // super(parent, modal);
@@ -1248,35 +1254,17 @@ public class ImportWellPath extends javax.swing.JDialog {
         pack();
     }// </editor-fold>//GEN-END:initComponents
  public void readINIPathFile() {
-
-        boolean exists = (new File(Tough2ViewerPRJ.AppFiles.path("path.ini"))).exists();
-        if (exists) {
-            File file = new File(Tough2ViewerPRJ.AppFiles.path("path.ini"));
-            FileInputStream fis = null;
-            BufferedInputStream bis = null;
-            DataInputStream dis = null;
-            String linea;
-            int num_url = 0;
-            try {
-                fis = new FileInputStream(file);
-                bis = new BufferedInputStream(fis);
-                dis = new DataInputStream(bis);
-                while (dis.available() != 0) {
-                    FilePathString = (String) dis.readLine();
-                    //was line=...
-                }
-                fis.close();
-                bis.close();
-                dis.close();
-            } catch (IOException e) {
-                //e.printStackTrace();
-                Tough2Viewer.toLogFile("Impossibile trovare il file path.ini");
-            }
-        }
+        //last points file of the well path (all the last paths are in paths.ini, see PathMemory)
+        FilePathString = PathMemory.get(PATH_KEY_POINTS);
     }
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         
-        final JFileChooser fc =new JFileChooser(FilePathString);
+        final JFileChooser fc =new JFileChooser();
+        File[] lastPath = PathMemory.forChooser(PATH_KEY_POINTS);
+        if (lastPath[0] != null) {
+            fc.setCurrentDirectory(lastPath[0]);
+            if (lastPath[1] != null) fc.setSelectedFile(lastPath[1]);
+        }
         fc.setDialogTitle("Open points file");
         int returnVal =fc.showOpenDialog(ImportWellPath.this);
 
@@ -1778,13 +1766,23 @@ public class ImportWellPath extends javax.swing.JDialog {
         double dz = (zmaxp - zminp) / nz;
         double rmin=Double.parseDouble(jTextField9.getText());
         final boolean cvt=cbCVT.isSelected();
+        ArrayList<double[]> fileSeeds=null;
+        if(cbUseInDat.isSelected())
+        {
+            fileSeeds=readInDatSeeds(tfInDat.getText().trim());
+            if(fileSeeds==null)
+            {
+                return;
+            }
+            PathMemory.put(PATH_KEY_INDAT,tfInDat.getText().trim());
+        }
         int lloydIter=100;
         double growth=1.5;
-        double h0=Math.cbrt(dx*dy*dz);
+        double h0=fileSeeds!=null?meanSpacing(fileSeeds):Math.cbrt(dx*dy*dz);
         double shellRadius=h0;
         if(cvt)
         {
-            if(rocktype>=100)
+            if(rocktype>=100&&fileSeeds==null)
             {
                 javax.swing.JOptionPane.showMessageDialog(this,"With CVT the rocktype of the free points must be lower than 100 (rocktypes of 100 or more are fixed seeds).");
                 return;
@@ -1830,7 +1828,48 @@ public class ImportWellPath extends javax.swing.JDialog {
         }
         final Double[][] shellAxis=(ArrayPointsEstimated!=null&&n_steps_int>0)?ArrayPointsEstimated:null;
         final int shellN=n_steps_int;
-        for(int i=0;i<nx;i++)
+        int removedNearWell=0;
+        if(fileSeeds!=null)
+        {
+            Double[][] all=new Double[fileSeeds.size()][4];
+            for(int i=0;i<all.length;i++)
+            {
+                for(int k=0;k<4;k++)all[i][k]=fileSeeds.get(i)[k];
+            }
+            ensureInsideDomain(all,all.length,"seeds of the existing grid");
+            //rings: farthest distance of a ring point from the well axis, to test only the seeds that can be near a ring point
+            double ringReach=0.0;
+            if(shellAxis!=null&&ControlPointWell!=null)
+            {
+                for(int ip=0;ip<num_point_wells;ip++)
+                {
+                    ringReach=Math.max(ringReach,nearestWell(shellAxis,shellN,ControlPointWell[ip][0],ControlPointWell[ip][1],ControlPointWell[ip][2]));
+                }
+            }
+            ringReach+=rmin;
+            for(double[] sd:fileSeeds)
+            {
+                double axisDist=shellAxis!=null?nearestWell(shellAxis,shellN,sd[0],sd[1],sd[2]):Double.MAX_VALUE;
+                boolean keep=true;
+                if(cvt&&axisDist<shellRadius)
+                {
+                    keep=false;
+                }
+                if(keep&&axisDist<ringReach&&ControlPointWell!=null)
+                {
+                    for(int ip=0;ip<num_point_wells;ip++)
+                    {
+                        if(dist(sd[0],sd[1],sd[2],ControlPointWell[ip][0],ControlPointWell[ip][1],ControlPointWell[ip][2])<rmin)
+                        {
+                            keep=false;
+                            break;
+                        }
+                    }
+                }
+                if(keep)points.add(sd);else removedNearWell++;
+            }
+        }
+        else for(int i=0;i<nx;i++)
         {
             for(int j=0;j<ny;j++)
             {
@@ -1873,7 +1912,7 @@ public class ImportWellPath extends javax.swing.JDialog {
             ArrayPointsMesh[i][0]=p[0];
             ArrayPointsMesh[i][1]=p[1];
             ArrayPointsMesh[i][2]=p[2];
-            ArrayPointsMesh[i][3]=rocktype;
+            ArrayPointsMesh[i][3]=p.length>3?p[3]:rocktype;
         }
         int type=1;
         float size=Float.parseFloat(jTextField21.getText());
@@ -1888,17 +1927,141 @@ public class ImportWellPath extends javax.swing.JDialog {
         tmp.cvtMaxIter=lloydIter;
         Tough2Viewer.toLogFile("[Well Path generator] "+recipeGrid(meshname,points.size(),shells==null?0:shells.length,cvt,lloydIter,growth,shellRadius));
         tmp.cvtRefineRatio=1.0;
+        if(fileSeeds!=null)
+        {
+            String msg="Grid from "+tfInDat.getText().trim()+": "+fileSeeds.size()+" seeds read, "+points.size()+" kept, "+removedNearWell+" removed near the well"
+                +(cvt?" (inside the fixed shells, radius "+String.format(java.util.Locale.US,"%.4g",shellRadius)+" m, or closer than "+rmin+" m to a ring point)":" (closer than "+rmin+" m to a ring point)")+".";
+            Tough2Viewer.toLogFile("[Well Path generator] "+msg);
+            if(!cvt)javax.swing.JOptionPane.showMessageDialog(this,msg+"\nThe seeds keep the rocktype of the file.");
+        }
         if(cvt&&added)
         {
             if(shells!=null&&shells.length>0)
             {
                 tmp.add_points_to_virtual_scene(meshname+"_shells",shells,shells.length,type,size,1,new Color3f(1.0f,0.4f,0.2f),false);
             }
-            javax.swing.JOptionPane.showMessageDialog(this,"CVT grid: "+points.size()+" free points (rocktype "+(int)rocktype+") outside the fixed shells, and "
+            if(fileSeeds==null)javax.swing.JOptionPane.showMessageDialog(this,"CVT grid: "+points.size()+" free points (rocktype "+(int)rocktype+") outside the fixed shells, and "
                 +(shells==null?0:shells.length)+" fixed points in shells around the well, up to a radius of "+String.format(java.util.Locale.US,"%.4g",shellRadius)
                 +" m.\nThe well points (101), the rings of Step 3 and the shells are not moved by Lloyd.\nvoro.par will be written with CVT=1 (Lloyd, "+lloydIter+" iterations).");
         }
     }//GEN-LAST:event_jButton10ActionPerformed
+
+    /**
+     * Either the controls of the structured grid (bounds, points along x, y and z, total number of blocks, rocktype) or the ones
+     * of the existing in.dat are active. What the two ways have in common (distance from the well, CVT, fixed shells, size and
+     * name of the seeds) stays active.
+     */
+    private void updateGridMode()
+    {
+        boolean file=cbUseInDat.isSelected();
+        tfInDat.setEnabled(file);
+        btnInDat.setEnabled(file);
+        setEnabledDeep(jPanel7,!file);
+        setEnabledDeep(jPanel8,!file);
+        lblTotalBlocks.setEnabled(!file);
+        tfTotalBlocks.setEnabled(!file);
+        btnCubic.setEnabled(!file);
+        jLabel29.setEnabled(!file);
+        jLabel39.setEnabled(!file);
+        jTextField18.setEnabled(!file);
+    }
+
+    private static void setEnabledDeep(java.awt.Component c,boolean enabled)
+    {
+        c.setEnabled(enabled);
+        if(c instanceof java.awt.Container)
+        {
+            for(java.awt.Component k:((java.awt.Container)c).getComponents())
+            {
+                setEnabledDeep(k,enabled);
+            }
+        }
+    }
+
+    private void chooseInDat()
+    {
+        javax.swing.JFileChooser fc=new javax.swing.JFileChooser();
+        File[] last=PathMemory.forChooser(PATH_KEY_INDAT);
+        if(last[0]!=null)
+        {
+            fc.setCurrentDirectory(last[0]);
+            if(last[1]!=null)fc.setSelectedFile(last[1]);
+        }
+        fc.setDialogTitle("in.dat of the existing grid (ID X Y Z ROCKTYPE)");
+        if(fc.showOpenDialog(this)==javax.swing.JFileChooser.APPROVE_OPTION)
+        {
+            tfInDat.setText(fc.getSelectedFile().getAbsolutePath());
+            PathMemory.put(PATH_KEY_INDAT,tfInDat.getText());
+        }
+    }
+
+    /** Seeds {x,y,z,rocktype} of an in.dat (ID X Y Z ROCKTYPE; lines without the ID are accepted); null, with a message, if it cannot be used. */
+    private ArrayList<double[]> readInDatSeeds(String fileName)
+    {
+        File f=new File(fileName);
+        if(fileName.isEmpty()||!f.isFile())
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"Choose the in.dat of the existing grid (Browse...).");
+            return null;
+        }
+        ArrayList<double[]> out=new ArrayList<double[]>();
+        try
+        {
+            java.io.BufferedReader br=new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(f),"ISO-8859-1"));
+            try
+            {
+                String line;
+                while((line=br.readLine())!=null)
+                {
+                    java.util.StringTokenizer st=new java.util.StringTokenizer(line);
+                    int n=st.countTokens();
+                    if(n<4||n>6)continue;
+                    double[] v=new double[n];
+                    try
+                    {
+                        for(int i=0;i<n;i++)v[i]=Double.parseDouble(st.nextToken());
+                    }
+                    catch(NumberFormatException e)
+                    {
+                        continue;//header or comment
+                    }
+                    out.add(n>=5?new double[]{v[1],v[2],v[3],v[4]}:new double[]{v[0],v[1],v[2],v[3]});
+                }
+            }
+            finally
+            {
+                br.close();
+            }
+        }
+        catch(IOException e)
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"Unable to read "+f.getName()+": "+e.getMessage());
+            return null;
+        }
+        if(out.isEmpty())
+        {
+            javax.swing.JOptionPane.showMessageDialog(this,"No seeds found in "+f.getName()+". The lines must be: ID X Y Z ROCKTYPE.");
+            return null;
+        }
+        return out;
+    }
+
+    /** Mean spacing of the seeds: cube root of the volume of their bounding box per seed. */
+    private static double meanSpacing(ArrayList<double[]> seeds)
+    {
+        double[] mn={Double.MAX_VALUE,Double.MAX_VALUE,Double.MAX_VALUE};
+        double[] mx={-Double.MAX_VALUE,-Double.MAX_VALUE,-Double.MAX_VALUE};
+        for(double[] s:seeds)
+        {
+            for(int k=0;k<3;k++)
+            {
+                mn[k]=Math.min(mn[k],s[k]);
+                mx[k]=Math.max(mx[k],s[k]);
+            }
+        }
+        double vol=Math.max(1.0e-12,(mx[0]-mn[0])*(mx[1]-mn[1])*(mx[2]-mn[2]));
+        return Math.cbrt(vol/(double)seeds.size());
+    }
 
     /**
      * Fixed seeds on cylindrical shells around the well, that continue the rings of Step 3: the radius of a shell is the one
@@ -3046,6 +3209,20 @@ public class ImportWellPath extends javax.swing.JDialog {
         tfFixedRadius.setToolTipText("Ratio between the radii of two consecutive fixed shells around the well (> 1). The shells continue the rings of Step 3: the spacing of their points grows with the radius");
         tfRefineRadius.setToolTipText("Radius of the last fixed shell; 'auto' = the edge of the grid cells. The free points of the Lloyd iterations stay outside it");
         cbCVT.setToolTipText("The grid is prepared for voro2mesh with CVT=1 (Lloyd): the well seeds (rocktype 101), the rings of Step 3 and the fixed shells around them are not moved; the other points are");
+        cbUseInDat.setToolTipText("The seeds of an existing grid (in.dat of voro2mesh: ID X Y Z ROCKTYPE) are used instead of the structured grid; the seeds near the well are removed and the well seeds, the rings and the shells are added to it");
+        tfInDat.setToolTipText("in.dat of the existing grid");
+        String lastInDat=PathMemory.get(PATH_KEY_INDAT);
+        if(lastInDat!=null) tfInDat.setText(lastInDat);
+        cbUseInDat.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                updateGridMode();
+            }
+        });
+        btnInDat.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                chooseInDat();
+            }
+        });
         btnCubic.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 suggestCubicBlocks();
@@ -3080,6 +3257,12 @@ public class ImportWellPath extends javax.swing.JDialog {
                     .addComponent(jLabel39)
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                     .addComponent(jTextField18,PS,100,PS))
+                .addGroup(l.createSequentialGroup()
+                    .addComponent(cbUseInDat)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(tfInDat,PS,300,PS)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(btnInDat))
                 .addGroup(l.createSequentialGroup()
                     .addComponent(cbCVT)
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -3136,6 +3319,11 @@ public class ImportWellPath extends javax.swing.JDialog {
                             .addComponent(jTextField18,PS,DS,PS))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(cbUseInDat)
+                            .addComponent(tfInDat,PS,DS,PS)
+                            .addComponent(btnInDat))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(l.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(cbCVT)
                             .addComponent(lblLloydIter)
                             .addComponent(tfLloydIter,PS,DS,PS)
@@ -3154,6 +3342,7 @@ public class ImportWellPath extends javax.swing.JDialog {
                         .addComponent(jButton10)))
                 .addContainerGap(262,Short.MAX_VALUE))
         );
+        updateGridMode();
     }
     
     private boolean read_in(String fileName)
@@ -3242,21 +3431,7 @@ public class ImportWellPath extends javax.swing.JDialog {
         }
     }
  public void toINIPathFile() {
-        String strFilePath = Tough2ViewerPRJ.AppFiles.path("path.ini");
-        try {
-            // Open an output stream
-            FileOutputStream fos = new FileOutputStream(strFilePath, true);
-            PrintStream ps;
-            // Print a line of text
-            ps = new PrintStream(fos);
-            ps.println(FilePathString);
-            fos.close();
-        } // Catches any error conditions
-        catch (IOException e) {
-            String output = "Unable to write file";
-            Tough2Viewer.toLogFile(output);
-            System.exit(-1);
-        }
+        PathMemory.put(PATH_KEY_POINTS, FilePathString);
     }
     /**
      * @param args the command line arguments

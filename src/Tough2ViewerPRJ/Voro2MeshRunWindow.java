@@ -41,10 +41,17 @@ public final class Voro2MeshRunWindow extends JDialog {
     private long t0;
     private Timer clock;
     private int lastIter = -1;
+    private int[] wellRocks;
 
     /** Opens the window and starts voro2mesh in dir. */
     public static void run(Component parent, File dir) {
+        run(parent, dir, null);
+    }
+
+    /** Same, and when the run is over checks the cells of the well (the rocktypes of the well seeds) in the new MESH. */
+    public static void run(Component parent, File dir, int[] wellRocks) {
         Voro2MeshRunWindow w = new Voro2MeshRunWindow(parent, dir);
+        w.wellRocks = wellRocks;
         w.setVisible(true);
         w.start();
     }
@@ -221,9 +228,18 @@ public final class Voro2MeshRunWindow extends JDialog {
                     + ").\nSee the messages in this window and voro2mesh.log in the folder.", "VORO2MESH", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        String checkText = "";
+        boolean checkOk = true;
+        if (wellRocks != null && wellRocks.length > 0) {
+            WellMeshCheck.Result wc = WellMeshCheck.check(dir, wellRocks);
+            checkText = "\n\n" + wc.text();
+            checkOk = wc.ok();
+            append("\n" + wc.text() + "\n");
+            Tough2Viewer.toLogFile(WellMeshCheck.forLog(wc));
+        }
         Object[] opts = {"Load and show in 3D", "Load in memory", "Do not load"};
-        int k = JOptionPane.showOptionDialog(this, "Grid ready: " + mesh.getAbsolutePath() + "\nLoad it now as the grid of the current model?",
-                "VORO2MESH", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
+        int k = JOptionPane.showOptionDialog(this, "Grid ready: " + mesh.getAbsolutePath() + checkText + "\n\nLoad it now as the grid of the current model?",
+                "VORO2MESH", JOptionPane.DEFAULT_OPTION, checkOk ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE, null, opts, opts[0]);
         if (k == 0 || k == 1) {
             if (!dat.isFile() || dat.lastModified() < t0 - 2000) {
                 append("tough2viewer.dat was not written by this run: the grid cannot be shown.\n");

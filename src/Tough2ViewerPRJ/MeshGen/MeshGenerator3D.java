@@ -753,7 +753,25 @@ private void runvoro2mesh()throws IOException, InterruptedException {
             return;
         }
         logGridRecipe(npoints);
-        Tough2ViewerPRJ.Voro2MeshRunWindow.run(this,new File(OutputFolder));
+        Tough2ViewerPRJ.Voro2MeshRunWindow.run(this,new File(OutputFolder),wellRocktypes());
+    }
+
+    /** Rocktypes of the well points added with the Well Path generator (the sets named *_Sds), to check the well in the grid. */
+    private int[] wellRocktypes()
+    {
+        java.util.TreeSet<Integer> rocks=new java.util.TreeSet<Integer>();
+        for(PointSet ps:pointSets)
+        {
+            if(!ps.seeds||!ps.name.endsWith("_Sds")) continue;
+            for(int k=0;k<ps.array.length;k++)
+            {
+                if(ps.array[k].length>3&&ps.array[k][3]!=null) rocks.add((int)Math.round(ps.array[k][3]));
+            }
+        }
+        int[] out=new int[rocks.size()];
+        int i=0;
+        for(Integer r:rocks) out[i++]=r;
+        return out;
     }
 
     /** Writes in LogFile.txt how the grid sent to voro2mesh was obtained, so that it can be repeated. */
@@ -793,13 +811,35 @@ private void runvoro2mesh()throws IOException, InterruptedException {
         awtBehavior.rotateZ();
     }//GEN-LAST:event_jButton2ActionPerformed
 
+    /** The Well Path generator window (a window of its own, with its button in the taskbar): there is only one at a time. */
+    private ImportWellPath wellPathWindow=null;
+
+    @Override
+    public void dispose()
+    {
+        if(wellPathWindow!=null)
+        {
+            wellPathWindow.dispose();//it works on the points of this window: it does not stay open alone
+            wellPathWindow=null;
+        }
+        super.dispose();
+    }
+
     private void jButtonAddPointsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonAddPointsActionPerformed
-    ImportWellPath importDialog=new ImportWellPath(this,true);
+    if(wellPathWindow!=null&&wellPathWindow.isDisplayable())
+    {
+        //already open: bring it back (it may be behind other windows or minimized)
+        wellPathWindow.setExtendedState(java.awt.Frame.NORMAL);
+        wellPathWindow.setVisible(true);
+        wellPathWindow.toFront();
+        wellPathWindow.requestFocus();
+        return;
+    }
+    wellPathWindow=new ImportWellPath(this,true);
     int x=this.getLocationOnScreen().x+this.getWidth();
     int y=this.getLocationOnScreen().y;
-    
-    importDialog.setLocation(x, y);
-    importDialog.setVisible(true);
+    wellPathWindow.setLocation(x, y);
+    wellPathWindow.setVisible(true);
     
 
     }//GEN-LAST:event_jButtonAddPointsActionPerformed
