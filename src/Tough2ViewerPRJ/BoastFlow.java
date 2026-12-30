@@ -11,8 +11,8 @@ import java.util.List;
 /**
  * Flow vectors of a BOAST3 model at the centre of the blocks, from the flow file (.FLO) written by BOAST3_UNIBO.EXE (version 2).
  * Every face of the file has the velocity of oil, water and free gas, positive from block 1 (lower I, J or K) to block 2 (one number
- * per face along the axis of the face). The vector at the centre of a block is the mean of the velocities of its faces along each
- * axis (x: I, y: J, z: K), the same reconstruction used by TOUGH2Path: a block with only one face along an axis uses that face.
+ * per face along the axis of the face). The vector at the centre of a block is the mean of the velocities of its two faces along each
+ * axis (x: I, y: J, z: K), the same reconstruction used by TOUGH2Path: a face that does not exist (edge of the model) has no flow.
  * The z axis of the viewer points up and K increases with the depth, so the vertical component has the opposite sign.
  * Lengths in ft, velocities in ft/D, times in days.
  */
@@ -123,10 +123,11 @@ final class BoastFlow {
         }
         for (int b = 0; b < nb; b++) {
             for (int a = 0; a < 3; a++) {
-                int n = cnt[b * 3 + a];
-                if (n > 1) {
+                //mean of the two faces along the axis; a face that does not exist (edge of the model, inactive neighbour) has no flow:
+                //the sum is always divided by 2, as TOUGH2Path does and as the viewer does for TOUGH2 (flow / (2 d) per connection)
+                if (cnt[b * 3 + a] > 0) {
                     for (int v = 0; v < 6; v++) {
-                        sum[b * 18 + v * 3 + a] /= n;
+                        sum[b * 18 + v * 3 + a] /= 2f;
                     }
                 }
             }

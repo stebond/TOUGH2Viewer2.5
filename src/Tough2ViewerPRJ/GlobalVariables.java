@@ -12299,7 +12299,15 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         }
     }
 
+    /** True when the vectors in VectorDataArray are the BOAST ones at the centre of the blocks (loadBoastFlow). */
+    boolean isBoastFlowLoaded() {
+        return FLOW_name_eos == BoastFlow.NAMES && VectorDataArray != null;
+    }
+
     void CreateVectorData3D() {
+        if (isBoastFlowLoaded()) {
+            return;//BOAST has no connection table: the vectors are already computed from the .FLO file, do not overwrite them
+        }
 
         VectorDataArray = new float[nxyz][TimeSteps][number_of_flow_variables * 3];
         for (int ic = 0; ic < nxyz; ic++) {
@@ -12858,13 +12866,13 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
 
     /**
      * Number of flow variables that can be shown as a vector in every block: TOUGH2 models with the flows of the connections,
-     * and MODFLOW models with the flows between cells. 0 if the model has no flows (for instance BOAST).
+     * and MODFLOW models with the flows between cells. 0 if the model has no flows (BOAST has them only with a .FLO file next to the output).
      */
     int vectorFlowCount() {
         if (nxyz <= 0 || number_of_flow_variables <= 0) {
             return 0;
         }
-        if (modflow_model) {
+        if (modflow_model || isBoastFlowLoaded()) {//MODFLOW and BOAST have the vectors of the blocks, no connection table
             boolean ok = VectorDataArray != null && VectorDataArray.length == nxyz && VectorDataArray[0].length > 0
                     && VectorDataArray[0][0].length >= 3 * number_of_flow_variables && VectorModuleStatistics != null
                     && VectorModuleStatistics.length >= number_of_flow_variables;
@@ -12879,7 +12887,7 @@ int intersect3D_RayTriangle2(Point3d P1, Point3d P0, Vector3d T[], Point3d I, Ve
         if (n == 0) {
             return false;
         }
-        if (!modflow_model) {
+        if (!modflow_model && !isBoastFlowLoaded()) {
             boolean ready = VectorDataArray != null && VectorDataArray.length == nxyz && VectorDataArray[0].length == TimeSteps
                     && VectorDataArray[0][0].length == 3 * n;
             if (!ready) {

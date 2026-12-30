@@ -121,7 +121,11 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
     TransformGroup BoxTransGrp[];
     Color3f colore[];
     double lenghtVector;
-    double lenghtVector_old;
+    double lenghtVector_old;//value of the option "Vector length" used for lenghtVector
+    /** Length of the vectors that follows the spacing of the blocks (scene units). */
+    double lenghtVectorAuto;
+    /** Value of the option "Vector length" that gives the automatic length. */
+    private static final double OPTION_LENGTH_AUTO = 0.1;
     float riduzione;
     float campo = 2.0f;
     float xmin, xmax, ymin, ymax, zmin, zmax;
@@ -268,7 +272,24 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         } else if (myindexY.size() != 0) {
             lenghtVector = (ymax - ymin) / ((double) myindexY.size());
         }
-        lenghtVector_old = lenghtVector;
+        if (Tough2Viewer.dataobj.isBoastFlowLoaded()) {
+            //BOAST: the layers are thin (a few tens of ft against thousands of ft in plan), so the length that follows the spacing of
+            //the blocks along z is a dot: the length follows the smaller spacing in plan
+            double dxy = Double.MAX_VALUE;
+            if (!myindexX.isEmpty()) {
+                dxy = Math.min(dxy, (xmax - xmin) / (myindexX.size() + 1.0));
+            }
+            if (!myindexY.isEmpty()) {
+                dxy = Math.min(dxy, (ymax - ymin) / (myindexY.size() + 1.0));
+            }
+            if (dxy < Double.MAX_VALUE) {
+                lenghtVector = dxy;
+            }
+        }
+        lenghtVectorAuto = lenghtVector;
+        //the option "Vector length" of the 3D Flow model tab: 0.1 (the default) is the automatic length, 1 is ten times longer...
+        lenghtVector = lenghtVectorAuto * Tough2Viewer.dataobj.get_VectorFlowLenght() / OPTION_LENGTH_AUTO;
+        lenghtVector_old = Tough2Viewer.dataobj.get_VectorFlowLenght();
 
         for (int i_b = 0; i_b < nxyz; i_b++) {
             double xo = (double) ((Tough2Viewer.dataobj.get_Xo(i_b) - Tough2Viewer.dataobj.get_xmin()) * riduzione + xmin);
@@ -566,7 +587,8 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
             performLenghtModification = false;
         } else {
             performLenghtModification = true;
-            lenghtVector_old = lenghtVector;
+            lenghtVector_old = Tough2Viewer.dataobj.get_VectorFlowLenght();
+            lenghtVector = lenghtVectorAuto * lenghtVector_old / OPTION_LENGTH_AUTO;//the option was read but never used before
         }
 
         colore = Tough2Viewer.dataobj.getColo3fscale();

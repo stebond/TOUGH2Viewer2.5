@@ -44,6 +44,9 @@ final class SeedGenerator {
     private int connectionsWithoutFlow;
     /** BOAST: blocks with at least one face where the chosen phase flows (null if not known). */
     private boolean[] blockFlow;
+    /** BOAST: times of the .FLO file (days) and, for each, the blocks where the chosen phase flows in that time step. */
+    private final List<Double> boastTimes = new ArrayList<Double>();
+    private final List<boolean[]> stepFlow = new ArrayList<boolean[]>();
     /** True when there is no MESH file (MODFLOW): every face between two blocks is a connection. */
     private boolean allConnected;
     private final double[] domainMin = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
@@ -92,6 +95,7 @@ final class SeedGenerator {
         try (BufferedReader r = Files.newBufferedReader(flo.toPath(), StandardCharsets.ISO_8859_1)) {
             String l;
             String sec = "";
+            boolean[] cur = null;
             while ((l = r.readLine()) != null) {
                 if (l.isEmpty() || l.charAt(0) == '#') {
                     continue;
@@ -103,6 +107,9 @@ final class SeedGenerator {
                 }
                 if (l.startsWith("TIME")) {
                     sec = "";
+                    g.boastTimes.add(Double.parseDouble(l.substring(4).trim().split("\\s+")[0]));
+                    cur = new boolean[g.cells.size()];
+                    g.stepFlow.add(cur);
                     continue;
                 }
                 if (l.startsWith("WELLS")) {
@@ -144,6 +151,10 @@ final class SeedGenerator {
                         nonZero.add(kk);
                         flowing.add(a);
                         flowing.add(b);
+                        if (cur != null) {
+                            cur[a] = true;
+                            cur[b] = true;
+                        }
                     }
                 }
             }
@@ -168,11 +179,38 @@ final class SeedGenerator {
         return g;
     }
 
-    /** Centre of every block (BOAST), or only of the blocks where the phase flows. */
+    /** BOAST: times (days) of the .FLO file, one per output time step. */
+    static List<Double> boastTimes(File flo) throws IOException {
+        List<Double> out = new ArrayList<Double>();
+        try (BufferedReader r = Files.newBufferedReader(flo.toPath(), StandardCharsets.ISO_8859_1)) {
+            String l;
+            while ((l = r.readLine()) != null) {
+                if (l.startsWith("TIME")) {
+                    out.add(Double.parseDouble(l.substring(4).trim().split("\\s+")[0]));
+                }
+            }
+        } catch (NumberFormatException ex) {
+            throw new IOException(flo.getName() + ": a TIME line is not understood.");
+        }
+        return out;
+    }
+
+    /** BOAST: number of time steps read by readBoast. */
+    int boastSteps() {
+        return stepFlow.size();
+    }
+
+    /** Centre of every block (BOAST), or only of the blocks where the phase flows (in any time step). */
     List<double[]> centres(boolean onlyFlowing) {
+        return centres(onlyFlowing, -1);
+    }
+
+    /** Same, but with the flow of one time step (0 = first, -1 = any time step). A step outside the file gives no block. */
+    List<double[]> centres(boolean onlyFlowing, int step) {
+        boolean[] flow = step < 0 ? blockFlow : (step < stepFlow.size() ? stepFlow.get(step) : new boolean[cells.size()]);
         List<double[]> out = new ArrayList<double[]>();
         for (int i = 0; i < cells.size(); i++) {
-            if (!onlyFlowing || blockFlow == null || blockFlow[i]) {
+            if (!onlyFlowing || flow == null || flow[i]) {
                 out.add(cells.get(i).c.clone());
             }
         }

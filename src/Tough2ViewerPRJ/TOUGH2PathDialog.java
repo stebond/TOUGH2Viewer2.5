@@ -81,6 +81,13 @@ public final class TOUGH2PathDialog extends JDialog {
     private final JTextField tfVmin = new JTextField("1e-30", 9);
     private final JTextField tfTmax = new JTextField("1e55", 9);
     private final JTextField tfT0 = new JTextField("0", 9);
+    /** BOAST: slider with the output time steps of the .FLO file; it sets the starting time (the beginning of the step). */
+    private final javax.swing.JSlider slStep = new javax.swing.JSlider(1, 1, 1);
+    private final JLabel lbStep = new JLabel(" ");
+    private final JLabel lbT0 = new JLabel("starting_time (s)");
+    private final JLabel lbTmax = new JLabel("time_max (s)");
+    private java.util.List<Double> stepTimes = new java.util.ArrayList<Double>();
+    private boolean stepAdjusting = false;
     private final JComboBox<String> cmbMethod = new JComboBox<String>(new String[]{"Heun", "Runge-Kutta"});
     private final JTextField tfToler1 = new JTextField("0.01", 9);
     private final JTextField tfTolerArea = new JTextField("0.02", 9);
@@ -118,7 +125,7 @@ public final class TOUGH2PathDialog extends JDialog {
     private final JCheckBox cbBoastLast = new JCheckBox("Use only the last output time of the flows (default: all the output times)", false);
     private final List<Component> grpBoast = new ArrayList<Component>();//only for BOAST models
     private JPanel centresPanel;
-    private final JCheckBox cbCentresFlow = new JCheckBox("only the blocks where the phase flows", true);
+    private final JCheckBox cbCentresFlow = new JCheckBox("only the blocks where the phase flows at the time step of the starting time", true);
     private final JLabel lbAround2d = new JLabel();
     private final JLabel lbUnit2d = new JLabel("m");
     private final JLabel lbUnit3d = new JLabel("m");
@@ -273,8 +280,58 @@ public final class TOUGH2PathDialog extends JDialog {
         addRow(pa, r++, "", cbAuto, new JLabel("auto_adapt_dx_min"));
         addRow(pa, r++, "Maximum iterations", spIter, new JLabel("max_iter"));
         addRow(pa, r++, "Minimum velocity", tfVmin, new JLabel("v_min (m/s): the path ends below it"));
-        addRow(pa, r++, "Maximum time", tfTmax, new JLabel("time_max (s)"));
-        addRow(pa, r++, "Starting time", tfT0, new JLabel("starting_time (s)"));
+        addRow(pa, r++, "Maximum time", tfTmax, lbTmax);
+        JPanel t0p = new JPanel(new BorderLayout(6, 0));
+        t0p.add(tfT0, BorderLayout.WEST);
+        t0p.add(slStep, BorderLayout.CENTER);
+        t0p.add(lbStep, BorderLayout.EAST);
+        slStep.setToolTipText("Output time step of the BOAST flow file: sets the starting time to the beginning of the step, so the first flow used is the one of the step");
+        slStep.setSnapToTicks(true);
+        slStep.addChangeListener(new javax.swing.event.ChangeListener() {
+            public void stateChanged(javax.swing.event.ChangeEvent e) {
+                if (stepAdjusting || stepTimes.isEmpty()) {
+                    return;
+                }
+                int k = slStep.getValue();
+                stepAdjusting = true;
+                tfT0.setText(plain(k <= 1 ? Math.min(0.0, stepTimes.get(0)) : stepTimes.get(k - 2)));
+                stepAdjusting = false;
+                updateStepLabel();
+            }
+        });
+        tfT0.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                syncSliderFromStart();
+            }
+
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                syncSliderFromStart();
+            }
+
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                syncSliderFromStart();
+            }
+        });
+        tfFlo.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                loadStepTimes();
+            }
+
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                loadStepTimes();
+            }
+
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                loadStepTimes();
+            }
+        });
+        cbBoastLast.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                slStep.setEnabled(stepTimes.size() > 1 && !cbBoastLast.isSelected());
+                updateStepLabel();
+            }
+        });
+        addRow(pa, r++, "Starting time", t0p, lbT0);
         addRow(pa, r++, "Tolerance on directions", tfToler1, new JLabel("toler1"));
         addRow(pa, r++, "Tolerance on face areas", tfTolerArea, new JLabel("toler_area_face"));
         addRow(pa, r++, "Distance from the domain", tfTolerDom, new JLabel("toler_distance_domain"));
@@ -374,6 +431,13 @@ public final class TOUGH2PathDialog extends JDialog {
         lbUnit2d.setText(lu);
         lbUnit3d.setText(lu);
         centresPanel.setVisible(boastMode);
+        slStep.setVisible(boastMode);
+        lbStep.setVisible(boastMode);
+        lbT0.setText(boastMode ? "starting_time (days)" : "starting_time (s)");
+        lbTmax.setText(boastMode ? "time_max (days)" : "time_max (s)");
+        if (boastMode) {
+            loadStepTimes();
+        }
         around2dPanel.setVisible(true);
         around3dPanel.setVisible(boastMode || !mf || t != 0);//a 2D model has one layer: no sphere
         revalidate();
@@ -752,6 +816,96 @@ public final class TOUGH2PathDialog extends JDialog {
         return geometry;
     }
 
+    /** Step (from 1) of the .FLO file whose flow is the first one used from the starting time; -1 if the starting time is after the last step. */
+    private int stepFromStart() {
+        int n = stepTimes.size();
+        if (n == 0) {
+            return -1;
+        }
+        if (cbBoastLast.isSelected()) {
+            return n;//only the last output time is used
+        }
+        double t0 = 0;
+        try {
+            t0 = Double.parseDouble(tfT0.getText().trim().replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            return 1;
+        }
+        for (int k = 1; k <= n; k++) {
+            double lo = k == 1 ? Math.min(0.0, stepTimes.get(0)) : stepTimes.get(k - 2);
+            if (t0 < lo) {
+                return 1;
+            }
+            if (t0 >= lo && t0 < stepTimes.get(k - 1)) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    private void updateStepLabel() {
+        int n = stepTimes.size();
+        if (n == 0) {
+            lbStep.setText("no time steps");
+            return;
+        }
+        int k = stepFromStart();
+        lbStep.setText(k > 0 ? "step " + k + "/" + n + ", flow of t = " + plain(stepTimes.get(k - 1)) + " d" : "after the last time step");
+    }
+
+    /** The slider follows the starting time typed by hand. */
+    private void syncSliderFromStart() {
+        if (stepAdjusting || stepTimes.isEmpty()) {
+            return;
+        }
+        int k = stepFromStart();
+        if (k > 0 && k != slStep.getValue()) {
+            stepAdjusting = true;
+            slStep.setValue(k);
+            stepAdjusting = false;
+        }
+        updateStepLabel();
+    }
+
+    /** Reads the output times of the .FLO file (in the background: the file can be large) and sets the range of the slider. */
+    private void loadStepTimes() {
+        if (!boastMode) {
+            return;
+        }
+        final File f = new File(tfFlo.getText().trim());
+        if (tfFlo.getText().trim().isEmpty() || !f.isFile()) {
+            stepTimes = new java.util.ArrayList<Double>();
+            slStep.setEnabled(false);
+            updateStepLabel();
+            return;
+        }
+        new Thread() {
+            public void run() {
+                java.util.List<Double> t;
+                try {
+                    t = SeedGenerator.boastTimes(f);
+                } catch (IOException ex) {
+                    t = new java.util.ArrayList<Double>();
+                }
+                final java.util.List<Double> times = t;
+                SwingUtilities.invokeLater(new Runnable() {
+                    public void run() {
+                        if (!f.equals(new File(tfFlo.getText().trim()))) {
+                            return;//the file was changed meanwhile
+                        }
+                        stepTimes = times;
+                        stepAdjusting = true;
+                        slStep.setMaximum(Math.max(1, times.size()));
+                        slStep.setEnabled(times.size() > 1 && !cbBoastLast.isSelected());
+                        stepAdjusting = false;
+                        syncSliderFromStart();
+                        updateStepLabel();
+                    }
+                });
+            }
+        }.start();
+    }
+
     /** BOAST: row with the button that adds one seed point at the centre of every block of the model. */
     private JPanel seedsCentres() {
         JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
@@ -772,9 +926,14 @@ public final class TOUGH2PathDialog extends JDialog {
     private void addSeedsCentres() {
         try {
             SeedGenerator g = geometry();
-            List<double[]> pts = g.centres(cbCentresFlow.isSelected());
+            if (stepTimes.isEmpty()) {
+                stepTimes = SeedGenerator.boastTimes(new File(tfFlo.getText().trim()));
+            }
+            int step = stepFromStart();//the blocks with flow are the ones of the time step of the starting time
+            List<double[]> pts = g.centres(cbCentresFlow.isSelected(), step > 0 ? step - 1 : g.boastSteps());
             if (pts.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No block where the phase " + cmbBoastPhase.getSelectedItem() + " flows.", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, step > 0 ? "No block where the phase " + cmbBoastPhase.getSelectedItem() + " flows at the time step " + step
+                        + " (starting time " + tfT0.getText().trim() + ")." : "The starting time is after the last output time of the .FLO file.", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             if (pts.size() > 5000 && JOptionPane.showConfirmDialog(this, pts.size() + " seed points: the computation can be long. Add them?", "TOUGH2Path",
@@ -797,7 +956,7 @@ public final class TOUGH2PathDialog extends JDialog {
             String old = taSeeds.getText();
             taSeeds.setText(old + (old.isEmpty() || old.endsWith("\n") ? "" : "\n") + text);
             append("Centre of the blocks: " + added + " seed points added (" + pts.size() + " blocks"
-                    + (cbCentresFlow.isSelected() ? " with flow of " + cmbBoastPhase.getSelectedItem() : "") + ").\n");
+                    + (cbCentresFlow.isSelected() ? " with flow of " + cmbBoastPhase.getSelectedItem() + " at step " + step + "/" + stepTimes.size() : "") + ").\n");
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
         } catch (IOException ex) {
