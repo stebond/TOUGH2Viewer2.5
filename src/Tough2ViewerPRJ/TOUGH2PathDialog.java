@@ -43,6 +43,8 @@ import javax.swing.SwingUtilities;
  * output file with the velocities between the blocks), the seed points and the parameters; every run is made in a new sub-folder of
  * the folder of the model (yyyy_MM_dd_HH_mm_ss_Tough2Path) where the input files, the parameters (TOUGH2Path.par), the log and the
  * results stay. At the end the pathlines (VTP file) are loaded in the 3D views.
+ * With a BOAST model loaded the window asks for the inter-block flow file (.FLO) written by BOAST3_UNIBO (TOUGH2Path 2.1, Grid_Type=4);
+ * the lengths are kept in feet (boast_units=1) so that the seed points and the pathlines are in the coordinates of the BOAST model.
  */
 public final class TOUGH2PathDialog extends JDialog {
 
@@ -106,7 +108,20 @@ public final class TOUGH2PathDialog extends JDialog {
     private final JTextField tfTopPk = new JTextField("RCH,EVT", 14);
     private final JTextField tfPlaneZ = new JTextField(9);
     private final JTextField tfWel = new JTextField(46);
+    //BOAST model loaded in the viewer: the window asks for the .FLO file of BOAST3_UNIBO instead of the TOUGH2 ones
+    private final boolean boastMode;
+    private final JTextField tfFlo = new JTextField(46);
+    private final JComboBox<String> cmbBoastPhase = new JComboBox<String>(new String[]{"Oil", "Water", "Free gas"});
+    private final JComboBox<String> cmbBoastVel = new JComboBox<String>(new String[]{
+        "Pore velocity: Darcy / (porosity x saturation), as VEL of TOUGH2", "Darcy velocity / constant porosity (below)", "Darcy velocity (no porosity)"});
+    private final JTextField tfBoastPor = new JTextField("0.2", 9);
+    private final JCheckBox cbBoastLast = new JCheckBox("Use only the last output time of the flows (default: all the output times)", false);
+    private final List<Component> grpBoast = new ArrayList<Component>();//only for BOAST models
+    private JPanel centresPanel;
+    private final JCheckBox cbCentresFlow = new JCheckBox("only the blocks where the phase flows", true);
     private final JLabel lbAround2d = new JLabel();
+    private final JLabel lbUnit2d = new JLabel("m");
+    private final JLabel lbUnit3d = new JLabel("m");
     private final JLabel lbAround3d = new JLabel();
     private JPanel around2dPanel;
     private JPanel around3dPanel;
@@ -122,6 +137,7 @@ public final class TOUGH2PathDialog extends JDialog {
     private TOUGH2PathDialog(Window owner) {
         super(owner, "Pathline computation (TOUGH2Path)", ModalityType.MODELESS);
         modflowMode = Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.modflow_model;
+        boastMode = !modflowMode && Tough2Viewer.dataobj != null && Tough2Viewer.dataobj.boastInput != null;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         buildGui();
         fillDefaults();
@@ -154,6 +170,11 @@ public final class TOUGH2PathDialog extends JDialog {
         addRow(in, r++, "Grid file (.grb)", tfGrb, browseFile(tfGrb, "MODFLOW 6 binary grid file (.grb)"), grpMf);
         addRow(in, r++, "Flows file (.cbc)", tfCbc, browseFile(tfCbc, "MODFLOW 6 cell-by-cell budget file (.cbc, with FLOW-JA-FACE)"), grpMf);
         addRow(in, r++, "Cell geometry (.v3d)", tfV3d, browseFile(tfV3d, "Geometry of the polyhedra (.v3d) written by VORO2MESH"), grpV3d);
+        addRow(in, r++, "BOAST flow file (.FLO)", tfFlo, browseFile(tfFlo, "Inter-block flow file (.FLO) written by BOAST3_UNIBO"), grpBoast);
+        addRow(in, r++, "Phase", cmbBoastPhase, new JLabel("boast_phase: the paths follow the flow of this phase"), grpBoast);
+        addRow(in, r++, "Velocity", cmbBoastVel, null, grpBoast);
+        addRow(in, r++, "Porosity", tfBoastPor, new JLabel("boast_porosity (only for the constant porosity)"), grpBoast);
+        addRow(in, r++, "", cbBoastLast, null, grpBoast);
         addRow(in, r++, "MESH file", tfMesh, browseFile(tfMesh, "MESH file of the simulation"), grpT2);//not needed by MODFLOW 6
         addRow(in, r++, "tough2viewer.dat", tfDat, browseFile(tfDat, "tough2viewer.dat (geometry of the blocks)"), grpMesh);
         JPanel outButtons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
@@ -198,6 +219,9 @@ public final class TOUGH2PathDialog extends JDialog {
         seedsSouth.add(around2d, sc);
         sc.gridy = 2;
         seedsSouth.add(around3d, sc);
+        sc.gridy = 3;
+        centresPanel = seedsCentres();
+        seedsSouth.add(centresPanel, sc);
         seeds.add(seedsSouth, BorderLayout.SOUTH);
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -323,9 +347,10 @@ public final class TOUGH2PathDialog extends JDialog {
     private void applyMode() {
         int t = cmbMfType.getSelectedIndex();
         boolean mf = modflowMode;
-        setVisibleAll(grpT2, !mf);
+        setVisibleAll(grpT2, !mf && !boastMode);
         setVisibleAll(grpMf, mf);
-        setVisibleAll(grpMesh, !mf || t != 2);
+        setVisibleAll(grpBoast, boastMode);
+        setVisibleAll(grpMesh, (!mf || t != 2) && !boastMode);
         setVisibleAll(grpV3d, mf && t == 2);
         setVisibleAll(grpMf2d, mf && t == 0);
         if (mf) {
@@ -337,7 +362,20 @@ public final class TOUGH2PathDialog extends JDialog {
             lbAround2d.setText("WEL rate > 0, circle in plan: points");
             lbAround3d.setText("WEL rate > 0, sphere: points");
         }
-        around3dPanel.setVisible(!mf || t != 0);//a 2D model has one layer: no sphere
+        if (boastMode) {
+            setTitle("Pathline computation (TOUGH2Path, BOAST3, lengths in ft, times in days)");
+            cmbGener.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[]{
+                "Only the points above", "Points above + centre of each injection block of the phase (WELLS of the .FLO file)"}));
+            cbEnding.setText("Stop the paths at ending points (file with x y z r in ft, one line per seed point)");
+            lbAround2d.setText("Injection blocks of the phase (WELLS), circle in plan: points");
+            lbAround3d.setText("Injection blocks of the phase (WELLS), sphere: points");
+        }
+        String lu = boastMode ? "ft" : "m";
+        lbUnit2d.setText(lu);
+        lbUnit3d.setText(lu);
+        centresPanel.setVisible(boastMode);
+        around2dPanel.setVisible(true);
+        around3dPanel.setVisible(boastMode || !mf || t != 0);//a 2D model has one layer: no sphere
         revalidate();
         repaint();
     }
@@ -457,6 +495,33 @@ public final class TOUGH2PathDialog extends JDialog {
             });
         }
         tfExe.setText(OsUtil.resolveExecutable(tfFolder.getText().trim().isEmpty() ? null : tfFolder.getText().trim(), "TOUGH2path"));
+        if (boastMode) {
+            fillFromBoastFolder(folder != null ? folder : (gv.boastInputFile != null ? gv.boastInputFile.getAbsoluteFile().getParentFile() : null));
+        }
+    }
+
+    /**
+     * BOAST: proposes the .FLO file of the run of the model loaded in the viewer: same name as the output file that is loaded
+     * (CASE_UNIBO.OUT gives CASE_UNIBO.FLO), otherwise the first .FLO file of the folder.
+     */
+    private void fillFromBoastFolder(File dir) {
+        if (dir == null || !dir.isDirectory()) {
+            return;
+        }
+        GlobalVariables gv = Tough2Viewer.dataobj;
+        if (gv != null && gv.boastOutputFile != null) {
+            String n = gv.boastOutputFile.getName();
+            int dot = n.lastIndexOf('.');
+            File same = new File(gv.boastOutputFile.getAbsoluteFile().getParentFile(), (dot > 0 ? n.substring(0, dot) : n) + ".FLO");
+            if (same.isFile()) {
+                tfFlo.setText(same.getAbsolutePath());
+                return;
+            }
+        }
+        File first = firstWithExtension(dir, ".flo");
+        if (first != null) {
+            tfFlo.setText(first.getAbsolutePath());
+        }
     }
 
     /**
@@ -522,6 +587,9 @@ public final class TOUGH2PathDialog extends JDialog {
 
     /** Proposes the files of the model folder. */
     private void fillFromFolder(File dir) {
+        if (boastMode) {
+            fillFromBoastFolder(dir);
+        }
         if (modflowMode) {
             fillFromModflowFolder(dir);
         }
@@ -657,7 +725,7 @@ public final class TOUGH2PathDialog extends JDialog {
         p.add(auto);
         p.add(new JLabel("or"));
         p.add(tf);
-        p.add(new JLabel("m"));
+        p.add(sphere ? lbUnit3d : lbUnit2d);
         p.add(bt);
         return p;
     }
@@ -666,6 +734,9 @@ public final class TOUGH2PathDialog extends JDialog {
         if (modflowMode) {
             return modflowGeometry();
         }
+        if (boastMode) {
+            return boastGeometry();
+        }
         File mesh = needFile(tfMesh.getText(), "The MESH file");
         File dat = needFile(tfDat.getText(), "tough2viewer.dat");
         String key = mesh.getAbsolutePath() + "|" + mesh.lastModified() + "|" + dat.getAbsolutePath() + "|" + dat.lastModified();
@@ -673,6 +744,75 @@ public final class TOUGH2PathDialog extends JDialog {
             setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
             try {
                 geometry = SeedGenerator.read(mesh, dat);
+                geometryKey = key;
+            } finally {
+                setCursor(java.awt.Cursor.getDefaultCursor());
+            }
+        }
+        return geometry;
+    }
+
+    /** BOAST: row with the button that adds one seed point at the centre of every block of the model. */
+    private JPanel seedsCentres() {
+        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        JButton bt = new JButton("Add the centre of every block");
+        bt.setToolTipText("One seed point at the centre of every block of the BOAST grid (GRID section of the .FLO file)");
+        bt.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                addSeedsCentres();
+            }
+        });
+        p.add(new JLabel("BOAST grid, one point per block:"));
+        p.add(cbCentresFlow);
+        p.add(bt);
+        return p;
+    }
+
+    /** Adds to the seed points the centre of every block of the BOAST model (ft). */
+    private void addSeedsCentres() {
+        try {
+            SeedGenerator g = geometry();
+            List<double[]> pts = g.centres(cbCentresFlow.isSelected());
+            if (pts.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "No block where the phase " + cmbBoastPhase.getSelectedItem() + " flows.", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            if (pts.size() > 5000 && JOptionPane.showConfirmDialog(this, pts.size() + " seed points: the computation can be long. Add them?", "TOUGH2Path",
+                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+            java.util.Set<String> present = new java.util.HashSet<String>();
+            for (String l : taSeeds.getText().split("\\r?\\n")) {
+                present.add(l.trim());
+            }
+            StringBuilder text = new StringBuilder("# centre of every block (" + pts.size() + " blocks), ft\n");
+            int added = 0;
+            for (double[] p : pts) {
+                String line = plain(Math.round(p[0] * 1e4) / 1e4) + " " + plain(Math.round(p[1] * 1e4) / 1e4) + " " + plain(Math.round(p[2] * 1e4) / 1e4);
+                if (present.add(line)) {
+                    text.append(line).append('\n');
+                    added++;
+                }
+            }
+            String old = taSeeds.getText();
+            taSeeds.setText(old + (old.isEmpty() || old.endsWith("\n") ? "" : "\n") + text);
+            append("Centre of the blocks: " + added + " seed points added (" + pts.size() + " blocks"
+                    + (cbCentresFlow.isSelected() ? " with flow of " + cmbBoastPhase.getSelectedItem() : "") + ").\n");
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "TOUGH2Path", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    /** BOAST: blocks (boxes, ft) from the GRID section of the .FLO file; the faces where the chosen phase never flows are avoided. */
+    private SeedGenerator boastGeometry() throws IOException {
+        File flo = needFile(tfFlo.getText(), "The BOAST flow file (.FLO)");
+        String key = "BO|" + flo.getAbsolutePath() + "|" + flo.lastModified() + "|" + cmbBoastPhase.getSelectedIndex();
+        if (geometry == null || !key.equals(geometryKey)) {
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+            try {
+                geometry = SeedGenerator.readBoast(flo, cmbBoastPhase.getSelectedIndex() + 1);
                 geometryKey = key;
             } finally {
                 setCursor(java.awt.Cursor.getDefaultCursor());
@@ -758,12 +898,16 @@ public final class TOUGH2PathDialog extends JDialog {
     /** Adds to the seed points the circle (2D) or the sphere (3D) around every block with a positive GENER rate. */
     private void addSeedsAround(boolean sphere) {
         try {
-            File gener = needFile(modflowMode ? tfWel.getText() : tfGener.getText(), modflowMode ? "The injection file (.wel)" : "The GENER file");
+            File gener = boastMode ? needFile(tfFlo.getText(), "The BOAST flow file (.FLO)")
+                    : needFile(modflowMode ? tfWel.getText() : tfGener.getText(), modflowMode ? "The injection file (.wel)" : "The GENER file");
             SeedGenerator g = geometry();
-            String velInfo = modflowMode ? "" : loadVelocities(g);
-            java.util.Map<String, Double> inj = modflowMode ? modflowInjectors(gener, g.size()) : SeedGenerator.injectors(gener);
+            String velInfo = modflowMode || boastMode ? "" : loadVelocities(g);
+            java.util.Map<String, Double> inj = boastMode ? SeedGenerator.boastInjectors(gener, cmbBoastPhase.getSelectedIndex() + 1)
+                    : modflowMode ? modflowInjectors(gener, g.size()) : SeedGenerator.injectors(gener);
+            String unit = boastMode ? "ft" : "m";
             if (inj.isEmpty()) {
-                JOptionPane.showMessageDialog(this, (modflowMode ? "No cell with a positive rate in " : "No GENER block with a positive rate in ") + gener.getName() + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, boastMode ? "No block injects the phase " + cmbBoastPhase.getSelectedItem() + " in " + gener.getName() + "."
+                        : (modflowMode ? "No cell with a positive rate in " : "No GENER block with a positive rate in ") + gener.getName() + ".", "TOUGH2Path", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             int n = ((Number) (sphere ? spSphereN : spCircleN).getValue()).intValue();
@@ -782,13 +926,13 @@ public final class TOUGH2PathDialog extends JDialog {
             for (String name : inj.keySet()) {
                 int b = g.indexOf(name);
                 if (b < 0) {
-                    report.append(modflowMode ? "Cell " : "Block ").append(name).append(modflowMode ? " of the well file is not in tough2viewer.dat.\n" : " of GENER is not in the MESH file.\n");
+                    report.append(modflowMode ? "Cell " : "Block ").append(name).append(boastMode ? " of WELLS is not in the GRID section.\n" : modflowMode ? " of the well file is not in tough2viewer.dat.\n" : " of GENER is not in the MESH file.\n");
                     continue;
                 }
-                double radius = auto ? (sphere ? g.maxSide(b) : g.planSide(b)) : fixed;
+                double radius = auto ? (sphere ? (boastMode ? g.sides(b)[2] : g.maxSide(b)) : g.planSide(b)) : fixed;//BOAST: layers are thin, the sphere radius is the thickness of the block
                 List<double[]> pts = sphere ? g.sphere(b, n, radius) : g.circle(b, n, radius);
                 text.append("# ").append(sphere ? "sphere" : "circle").append(" around ").append(name).append(": radius ").append(plain(Math.round(radius * 1e4) / 1e4))
-                        .append(" m, ").append(pts.size()).append(" of ").append(n).append(" points inside the domain\n");
+                        .append(" ").append(unit).append(", ").append(pts.size()).append(" of ").append(n).append(" points inside the domain\n");
                 int added = 0;
                 for (double[] p : pts) {
                     String line = plain(Math.round(p[0] * 1e4) / 1e4) + " " + plain(Math.round(p[1] * 1e4) / 1e4) + " " + plain(Math.round(p[2] * 1e4) / 1e4);
@@ -799,7 +943,7 @@ public final class TOUGH2PathDialog extends JDialog {
                 }
                 total += added;
                 report.append("Block ").append(name).append(": ").append(pts.size()).append(" of ").append(n).append(" points inside the domain (radius ")
-                        .append(plain(Math.round(radius * 1e4) / 1e4)).append(" m).\n");
+                        .append(plain(Math.round(radius * 1e4) / 1e4)).append(" ").append(unit).append(").\n");
             }
             if (total > 0) {
                 String old = taSeeds.getText();
@@ -945,10 +1089,24 @@ public final class TOUGH2PathDialog extends JDialog {
             b.append("modflow_ending_packages=").append(tfEndPk.getText().trim()).append("\n");
             b.append("modflow_top_packages=").append(tfTopPk.getText().trim()).append("\n");
             b.append("modflow_time_steps=").append(cbLastStep.isSelected() ? 1 : 0).append("\n");
+        } else if (boastMode) {
+            double por = num(tfBoastPor, "The porosity");
+            if (cmbBoastVel.getSelectedIndex() == 1 && por <= 0) {
+                throw new IllegalArgumentException("The porosity must be greater than 0.");
+            }
+            b.append("Grid_Type=4\n");
+            b.append("boast_flo_file=").append(new File(tfFlo.getText().trim()).getName()).append("\n");
+            b.append("boast_phase=").append(cmbBoastPhase.getSelectedIndex() + 1).append("\n");
+            b.append("boast_velocity=").append(cmbBoastVel.getSelectedIndex()).append("\n");
+            b.append("boast_porosity=").append(por).append("\n");
+            b.append("boast_time_steps=").append(cbBoastLast.isSelected() ? 1 : 0).append("\n");
+            b.append("boast_units=1\n");//feet: the coordinates of the BOAST model of the viewer
         } else {
             b.append("Grid_Type=0\n");
         }
-        b.append("title_work=pathlines\n");
+        //BOAST: the files are named after the phase (Oil_T2Path.vtp, Water_T2Path.vtp, Gas_T2Path.vtp) and so is the entry of the scene tree.
+        //TOUGH2Path adds one "_" to title_work, so the VTP suffix has no leading underscore here.
+        b.append("title_work=").append(boastMode ? new String[]{"Oil", "Water", "Gas"}[cmbBoastPhase.getSelectedIndex()] : "pathlines").append("\n");
         b.append("t2path_vtp_file=").append(vtpFile).append("\n");
         b.append("integration_method=").append(cmbMethod.getSelectedIndex()).append("\n");
         b.append("dx_min=").append(num(tfDx, "The integration step")).append("\n");
@@ -967,7 +1125,7 @@ public final class TOUGH2PathDialog extends JDialog {
         b.append("vtp_output_spacing=").append(num(tfSpacing, "The spacing of the VTP points")).append("\n");
         b.append("gener_seeds=").append(cmbGener.getSelectedIndex()).append("\n");
         b.append("use_ending_seed_points=").append(cbEnding.isSelected() ? 1 : 0).append("\n");
-        if (!modflowMode) {
+        if (!modflowMode && !boastMode) {
             b.append("number_of_line_to_skip_after_measurement_units=").append(scanResult.linesToSkip).append("\n");
         }
         b.append("int_compute_analytical_path=0\n");
@@ -1002,11 +1160,11 @@ public final class TOUGH2PathDialog extends JDialog {
 
     private void start(final boolean run) {
         final File base;
-        final File mesh, dat, out, gener, ending, grb, cbc, v3d;
+        final File mesh, dat, out, gener, ending, grb, cbc, v3d, flo;
         final List<String> seeds;
         final String headerDat;
         final String par;
-        final String vtpFile = "_T2Path.vtp";
+        final String vtpFile = boastMode ? "T2Path.vtp" : "_T2Path.vtp";
         try {
             if (tfFolder.getText().trim().isEmpty() || !new File(tfFolder.getText().trim()).isDirectory()) {
                 throw new IllegalArgumentException("Choose the folder of the model.");
@@ -1016,19 +1174,20 @@ public final class TOUGH2PathDialog extends JDialog {
             grb = modflowMode ? needFile(tfGrb.getText(), "The grid file (.grb)") : null;
             cbc = modflowMode ? needFile(tfCbc.getText(), "The flows file (.cbc)") : null;
             v3d = d3 ? needFile(tfV3d.getText(), "The cell geometry file (.v3d)") : null;
-            mesh = modflowMode ? null : needFile(tfMesh.getText(), "The MESH file");
-            dat = d3 ? null : needFile(tfDat.getText(), "tough2viewer.dat");
-            out = modflowMode ? null : needFile(tfOut.getText(), "The TOUGH2 output file");
-            gener = modflowMode || tfGener.getText().trim().isEmpty() ? null : needFile(tfGener.getText(), "The GENER file");
+            flo = boastMode ? needFile(tfFlo.getText(), "The BOAST flow file (.FLO)") : null;
+            mesh = modflowMode || boastMode ? null : needFile(tfMesh.getText(), "The MESH file");
+            dat = d3 || boastMode ? null : needFile(tfDat.getText(), "tough2viewer.dat");
+            out = modflowMode || boastMode ? null : needFile(tfOut.getText(), "The TOUGH2 output file");
+            gener = modflowMode || boastMode || tfGener.getText().trim().isEmpty() ? null : needFile(tfGener.getText(), "The GENER file");
             ending = cbEnding.isSelected() ? needFile(tfEnding.getText(), "The ending points file") : null;
             seeds = seedLines();
             if (seeds.isEmpty() && cmbGener.getSelectedIndex() == 0) {
-                throw new IllegalArgumentException(modflowMode ? "Give at least one seed point, or add the injection cells." : "Give at least one seed point, or add the points of the GENER blocks.");
+                throw new IllegalArgumentException(modflowMode || boastMode ? "Give at least one seed point, or add the injection cells." : "Give at least one seed point, or add the points of the GENER blocks.");
             }
-            if (!modflowMode && cmbGener.getSelectedIndex() > 0 && gener == null) {
+            if (!modflowMode && !boastMode && cmbGener.getSelectedIndex() > 0 && gener == null) {
                 throw new IllegalArgumentException("The seed points of the GENER blocks need the GENER file.");
             }
-            if (modflowMode) {
+            if (modflowMode || boastMode) {
                 headerDat = null;
             } else {
                 if (!checkOutput(false) || cmbVel.getSelectedIndex() < 0) {
@@ -1073,6 +1232,9 @@ public final class TOUGH2PathDialog extends JDialog {
                     if (grb != null) {
                         Files.copy(grb.toPath(), new File(dir, grb.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
                         Files.copy(cbc.toPath(), new File(dir, cbc.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    if (flo != null) {
+                        Files.copy(flo.toPath(), new File(dir, flo.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
                     }
                     if (v3d != null) {
                         Files.copy(v3d.toPath(), new File(dir, v3d.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -1171,6 +1333,17 @@ public final class TOUGH2PathDialog extends JDialog {
                 return "The flows file (.cbc) does not match the grid file: they come from different simulations, or there are inactive cells.";
             case 113:
                 return "The porosity must be greater than 0.";
+            case 120:
+                return "The BOAST flow file (.FLO) must be given.";
+            case 121:
+                return "The BOAST flow file (.FLO) cannot be opened.";
+            case 122:
+            case 123:
+            case 124:
+                return "The flow file (.FLO) is not valid or is from an old BOAST3_UNIBO: run BOAST3_UNIBO again with the version that writes the GRID, WELLS and porosity columns (2026-12-29 or later).";
+            case 125:
+            case 126:
+                return "Phase or velocity option not valid, or porosity not greater than 0.";
             case 4:
                 return "The ending points file is missing or its number of points differs from the number of seed points (or switch off the ending points).";
             case 6:

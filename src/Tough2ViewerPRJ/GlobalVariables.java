@@ -11078,6 +11078,59 @@ public boolean read_TOUGHREACT_file(File file) {
     
     
     
+    /**
+     * BOAST: flow vectors at the centre of the blocks (mean of the velocities of the faces, see BoastFlow) from the .FLO file with the
+     * same name as the output file (CASE_UNIBO.OUT: CASE_UNIBO.FLO), written by BOAST3_UNIBO.EXE. Six variables: pore velocity and Darcy
+     * velocity of oil, water and free gas, in ft/D. Every time of the output file takes the closest time of the .FLO file.
+     * Without the file (or with the old format) the flow vectors are not available.
+     */
+    void loadBoastFlow(File out) {
+        FluxFound = false;
+        try {
+            String n = out.getName();
+            int dot = n.lastIndexOf('.');
+            String base = dot > 0 ? n.substring(0, dot) : n;
+            File flo = null;
+            for (String ext : new String[]{".FLO", ".flo", ".Flo"}) {
+                File c = new File(out.getAbsoluteFile().getParentFile(), base + ext);
+                if (c.isFile()) {
+                    flo = c;
+                    break;
+                }
+            }
+            if (flo == null) {
+                Tough2Viewer.toLogFile("BOAST flow vectors: no " + base + ".FLO next to the output file.");
+                return;
+            }
+            BoastFlow bf = BoastFlow.read(flo, nx, ny, nz);
+            int nv = BoastFlow.NAMES.length;
+            VectorDataArray = new float[nxyz][TimeSteps][nv * 3];
+            VectorModuleStatistics = new float[nv];
+            for (int t = 0; t < TimeSteps; t++) {
+                float[] vec = bf.vectors.get(bf.closestTime(get_Times(t)));
+                for (int b = 0; b < nxyz; b++) {
+                    for (int k = 0; k < nv * 3; k++) {
+                        VectorDataArray[b][t][k] = vec[b * nv * 3 + k];
+                    }
+                    for (int v = 0; v < nv; v++) {
+                        double x = VectorDataArray[b][t][v * 3], y = VectorDataArray[b][t][v * 3 + 1], z = VectorDataArray[b][t][v * 3 + 2];
+                        VectorModuleStatistics[v] = (float) Math.max(Math.sqrt(x * x + y * y + z * z), (double) VectorModuleStatistics[v]);
+                    }
+                }
+            }
+            String[] um = new String[nv];
+            java.util.Arrays.fill(um, "ft/D");
+            set_variables_FLOW(BoastFlow.NAMES);
+            set_variables_UMFLOW(um);
+            FlowOrVel = new int[nv];//all velocities
+            FluxFound = true;
+            Tough2Viewer.toLogFile("BOAST flow vectors from " + flo.getName() + ": " + bf.times.size() + " times, " + nv + " variables.");
+        } catch (IOException | RuntimeException ex) {
+            FluxFound = false;
+            Tough2Viewer.toLogFile("BOAST flow vectors not available: " + ex.getMessage());
+        }
+    }
+
     boolean readDataFile_boast(File file, final JProgressBar myProgressBar) {
         if (boastInput == null || nxyz == 0) {
             javax.swing.SwingUtilities.invokeLater(new Runnable() {
@@ -11159,6 +11212,7 @@ public boolean read_TOUGHREACT_file(File file) {
         Tough2Viewer.dataobj.time_UM = " days";
         Tough2Viewer.dataobj.set_dataLoaded(true);
         Tough2Viewer.dataobj.set_voronoi(true);
+        loadBoastFlow(file);//flow vectors from the .FLO file next to the output file, if there is one (enables the 3D flow vectors)
         Tough2Viewer.tough2viewerGUI.UpdateFileInformation();
         Tough2Viewer.dataobj.set_INIT_ROI();
         boastOutputFile = file;

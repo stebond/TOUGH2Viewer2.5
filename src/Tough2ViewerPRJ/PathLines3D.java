@@ -54,16 +54,20 @@ final class PathLines3D extends Group {
         }
         for (int f = 0; f < files.size(); f++) {
             PathLineData d = files.get(f);
-            if (d.nLines() == 0) {
+            int nValid = d.nDrawableLines();
+            if (nValid == 0) {
                 fileSwitch.addChild(new Group());//keeps the index of the file
                 vectorSwitch.addChild(new Group());
                 continue;
             }
             int total = 0;
-            int[] counts = new int[d.nLines()];
-            for (int i = 0; i < counts.length; i++) {
-                counts[i] = d.lines[i].length;
-                total += counts[i];
+            int[] counts = new int[nValid];
+            int ic = 0;
+            for (int[] line : d.lines) {
+                if (line.length >= 2) {//a strip with fewer than 2 vertices is an error of Java 3D and would hide the lines of all the files
+                    counts[ic++] = line.length;
+                    total += line.length;
+                }
             }
             double[] val = colorKey == null ? null : d.pointValues(colorKey);
             float[] fc = FILE_COLORS[f % FILE_COLORS.length];
@@ -72,6 +76,9 @@ final class PathLines3D extends Group {
             Point3f p = new Point3f();
             Color3f c = new Color3f(fc[0], fc[1], fc[2]);
             for (int[] line : d.lines) {
+                if (line.length < 2) {
+                    continue;
+                }
                 for (int pt : line) {
                     p.x = (float) ((d.xyz[3 * pt] - real[0]) * scale + scene[0]);
                     p.y = (float) ((d.xyz[3 * pt + 1] - real[1]) * scale + scene[1]);

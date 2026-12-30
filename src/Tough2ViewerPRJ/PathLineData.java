@@ -55,6 +55,20 @@ final class PathLineData {
         return lines.length;
     }
 
+    /**
+     * Lines that can be drawn: at least two points. A path that does not leave its seed point (closed boundary, no flow) has one
+     * point and Java 3D refuses a strip with fewer than two vertices.
+     */
+    int nDrawableLines() {
+        int n = 0;
+        for (int[] l : lines) {
+            if (l.length >= 2) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** Extent x min, x max, y min, y max, z min, z max of the points. */
     double[] bounds() {
         double[] b = {1e300, -1e300, 1e300, -1e300, 1e300, -1e300};

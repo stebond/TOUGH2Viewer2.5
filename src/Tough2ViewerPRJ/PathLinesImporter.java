@@ -54,7 +54,14 @@ public final class PathLinesImporter {
         try {
             for (File f : files) {
                 try {
-                    loaded.add(PathLineData.read(f));
+                    PathLineData pd = PathLineData.read(f);
+                    if (pd.nDrawableLines() == 0) {//e.g. every seed point is on a closed boundary: nothing to draw, nothing added to the scene
+                        Tough2Viewer.toLogFile("Pathlines " + f.getName() + ": no line with at least 2 points");
+                        failed.append("  ").append(f.getName()).append(": no valid pathline (every path stays in its seed point: closed boundary, immobile phase or no flow). ")
+                                .append("Move the seed points or choose another phase.\n");
+                    } else {
+                        loaded.add(pd);
+                    }
                 } catch (IOException | RuntimeException ex) {
                     Tough2Viewer.toLogFile("Pathlines " + f.getName() + ": " + ex);
                     failed.append("  ").append(f.getName()).append(": ").append(ex.getMessage()).append("\n");
@@ -69,7 +76,8 @@ public final class PathLinesImporter {
             StringBuilder msg = new StringBuilder();
             double[] box = {d.get_xmin(), d.get_xmax(), d.get_ymin(), d.get_ymax(), d.get_zmin(), d.get_zmax()};
             for (PathLineData p : loaded) {
-                msg.append(p.name).append(": ").append(p.nLines()).append(" lines, ").append(p.nPoints).append(" points; data: ");
+                msg.append(p.name).append(": ").append(p.nDrawableLines()).append(" lines")
+                        .append(p.nDrawableLines() < p.nLines() ? " (" + (p.nLines() - p.nDrawableLines()) + " more with one point not drawn)" : "").append(", ").append(p.nPoints).append(" points; data: ");
                 msg.append(String.join(", ", p.colorNames())).append("\n");
                 double[] b = p.bounds();
                 boolean outside = b[1] < box[0] || b[0] > box[1] || b[3] < box[2] || b[2] > box[3] || b[5] < box[4] || b[4] > box[5];

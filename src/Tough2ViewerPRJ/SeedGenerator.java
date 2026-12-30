@@ -42,6 +42,8 @@ final class SeedGenerator {
     /** Connections with a velocity different from zero in at least one printout; null when the velocities were not loaded. */
     private Set<Long> flowing;
     private int connectionsWithoutFlow;
+    /** BOAST: blocks with at least one face where the chosen phase flows (null if not known). */
+    private boolean[] blockFlow;
     /** True when there is no MESH file (MODFLOW): every face between two blocks is a connection. */
     private boolean allConnected;
     private final double[] domainMin = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
@@ -72,6 +74,178 @@ final class SeedGenerator {
             g.names.add(String.valueOf(i + 1));
         }
         return g;
+    }
+
+    /**
+     * BOAST3: the blocks are the boxes of the GRID section of the .FLO file (lengths in ft, z = elevation) and are named "I,J,K".
+     * All the faces between two blocks are connections; a face where the chosen phase (1 oil, 2 water, 3 free gas) never flows in the
+     * FACES sections is avoided, like the faces without velocity of TOUGH2.
+     */
+    static SeedGenerator readBoast(File flo, int phase) throws IOException {
+        SeedGenerator g = new SeedGenerator();
+        g.allConnected = true;
+        Map<String, Integer> index = new HashMap<String, Integer>();
+        Set<Long> nonZero = new HashSet<Long>();
+        Set<Long> seen = new HashSet<Long>();
+        Set<Integer> flowing = new HashSet<Integer>();
+        int col = 7 + phase;//QO, QW, QGF of the FACES lines: tokens 8, 9, 10
+        try (BufferedReader r = Files.newBufferedReader(flo.toPath(), StandardCharsets.ISO_8859_1)) {
+            String l;
+            String sec = "";
+            while ((l = r.readLine()) != null) {
+                if (l.isEmpty() || l.charAt(0) == '#') {
+                    continue;
+                }
+                if (l.startsWith("GRID")) {
+                    sec = "GRID";
+                    r.readLine();//column names
+                    continue;
+                }
+                if (l.startsWith("TIME")) {
+                    sec = "";
+                    continue;
+                }
+                if (l.startsWith("WELLS")) {
+                    sec = "WELLS";
+                    r.readLine();
+                    continue;
+                }
+                if (l.startsWith("FACES")) {
+                    sec = "FACES";
+                    r.readLine();
+                    continue;
+                }
+                if (sec.equals("GRID")) {
+                    String[] t = l.split(",");
+                    if (t.length < 9) {
+                        continue;
+                    }
+                    double[] v = new double[6];
+                    for (int k = 0; k < 6; k++) {
+                        v[k] = Double.parseDouble(t[3 + k].trim());
+                    }
+                    String name = boastName(t[0], t[1], t[2]);
+                    index.put(name, g.cells.size());
+                    g.names.add(name);
+                    g.cells.add(box(v));
+                } else if (sec.equals("FACES")) {
+                    String[] t = l.split(",");
+                    if (t.length <= col) {
+                        continue;
+                    }
+                    Integer a = index.get(boastName(t[0], t[1], t[2]));
+                    Integer b = index.get(boastName(t[3], t[4], t[5]));
+                    if (a == null || b == null) {
+                        continue;
+                    }
+                    long kk = key(a, b);
+                    seen.add(kk);
+                    if (Double.parseDouble(t[col].trim()) != 0.0) {
+                        nonZero.add(kk);
+                        flowing.add(a);
+                        flowing.add(b);
+                    }
+                }
+            }
+        }
+        if (g.cells.isEmpty()) {
+            throw new IOException(flo.getName() + ": no GRID section (file written by an old BOAST3_UNIBO.EXE: run the case again with the new one).");
+        }
+        for (Cell c : g.cells) {
+            for (int k = 0; k < 3; k++) {
+                g.domainMin[k] = Math.min(g.domainMin[k], c.min[k]);
+                g.domainMax[k] = Math.max(g.domainMax[k], c.max[k]);
+            }
+        }
+        g.blockFlow = new boolean[g.cells.size()];
+        for (int b : flowing) {
+            g.blockFlow[b] = true;
+        }
+        if (!nonZero.isEmpty()) {
+            g.flowing = nonZero;
+            g.connectionsWithoutFlow = seen.size() - nonZero.size();
+        }
+        return g;
+    }
+
+    /** Centre of every block (BOAST), or only of the blocks where the phase flows. */
+    List<double[]> centres(boolean onlyFlowing) {
+        List<double[]> out = new ArrayList<double[]>();
+        for (int i = 0; i < cells.size(); i++) {
+            if (!onlyFlowing || blockFlow == null || blockFlow[i]) {
+                out.add(cells.get(i).c.clone());
+            }
+        }
+        return out;
+    }
+
+    private static String boastName(String i, String j, String k) {
+        return Integer.parseInt(i.trim()) + "," + Integer.parseInt(j.trim()) + "," + Integer.parseInt(k.trim());
+    }
+
+    /** Box xmin xmax ymin ymax zmin zmax: the six planes with the outward normals. */
+    private static Cell box(double[] v) {
+        Cell c = new Cell();
+        for (int k = 0; k < 3; k++) {
+            c.min[k] = v[2 * k];
+            c.max[k] = v[2 * k + 1];
+            c.c[k] = 0.5 * (v[2 * k] + v[2 * k + 1]);
+        }
+        c.planePoint = new double[6][];
+        c.normal = new double[6][];
+        for (int k = 0; k < 3; k++) {
+            double[] nl = new double[3];
+            double[] nh = new double[3];
+            nl[k] = -1;
+            nh[k] = 1;
+            double[] pl = c.c.clone();
+            double[] ph = c.c.clone();
+            pl[k] = c.min[k];
+            ph[k] = c.max[k];
+            c.normal[2 * k] = nl;
+            c.planePoint[2 * k] = pl;
+            c.normal[2 * k + 1] = nh;
+            c.planePoint[2 * k + 1] = ph;
+        }
+        return c;
+    }
+
+    /**
+     * BOAST3: blocks that inject the phase (1 oil, 2 water, 3 gas) in the WELLS sections of the .FLO file (production is positive, so
+     * injection is negative). Returns the names "I,J,K" with the largest injection rate found (absolute value).
+     */
+    static Map<String, Double> boastInjectors(File flo, int phase) throws IOException {
+        Map<String, Double> out = new LinkedHashMap<String, Double>();
+        int col = 2 + phase;//QO, QW, QG: tokens 3, 4, 5
+        try (BufferedReader r = Files.newBufferedReader(flo.toPath(), StandardCharsets.ISO_8859_1)) {
+            String l;
+            boolean in = false;
+            while ((l = r.readLine()) != null) {
+                if (l.startsWith("WELLS")) {
+                    in = true;
+                    r.readLine();
+                    continue;
+                }
+                if (l.startsWith("TIME") || l.startsWith("FACES") || l.startsWith("GRID")) {
+                    in = false;
+                    continue;
+                }
+                if (!in || l.isEmpty() || l.charAt(0) == '#') {
+                    continue;
+                }
+                String[] t = l.split(",");
+                if (t.length <= col) {
+                    continue;
+                }
+                double q = Double.parseDouble(t[col].trim());
+                if (q < 0) {
+                    String name = boastName(t[0], t[1], t[2]);
+                    Double old = out.get(name);
+                    out.put(name, old == null ? -q : Math.max(old, -q));
+                }
+            }
+        }
+        return out;
     }
 
     /** Number of blocks. */
