@@ -1145,10 +1145,78 @@ public class InputBoxBOAST extends javax.swing.JDialog {
         int returnVal = fc.showOpenDialog(InputBoxBOAST.this);
 
         if (returnVal == JFileChooser.APPROVE_OPTION) {//start IF
-            read_mesh(LastFolders.selected(LastFolders.BOAST, fc));
+            File mesh = LastFolders.selected(LastFolders.BOAST, fc);
+            read_mesh(mesh);
+            offerOutputFile(mesh);
         }//END IF
 
         return true;
+    }
+
+    /**
+     * After the BOAST input file (.SIM) has been read, looks for output files (.OUT) in
+     * the same folder: one file is proposed directly, with more than one the user chooses
+     * which to load. Answering no (or closing the dialog) leaves the choice to the user,
+     * who can use the "Open simulated" button.
+     */
+    private void offerOutputFile(File sim) {
+        if (Tough2Viewer.dataobj.boastInput == null) {
+            return; // the input file was not read
+        }
+        File dir = sim.getAbsoluteFile().getParentFile();
+        File[] found = dir == null ? null : dir.listFiles(new java.io.FileFilter() {
+            public boolean accept(File f) {
+                return f.isFile() && f.getName().toUpperCase().endsWith(".OUT");
+            }
+        });
+        if (found == null || found.length == 0) {
+            return;
+        }
+        String base = sim.getName();
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) {
+            base = base.substring(0, dot);
+        }
+        final String simBase = base.toUpperCase();
+        // files with the same name as the .SIM first, then alphabetical
+        java.util.Arrays.sort(found, new java.util.Comparator<File>() {
+            public int compare(File a, File b) {
+                boolean sa = a.getName().toUpperCase().startsWith(simBase + ".");
+                boolean sb = b.getName().toUpperCase().startsWith(simBase + ".");
+                if (sa != sb) {
+                    return sa ? -1 : 1;
+                }
+                return a.getName().compareToIgnoreCase(b.getName());
+            }
+        });
+        File chosen = null;
+        if (found.length == 1) {
+            int r = JOptionPane.showConfirmDialog(this,
+                    "The output file " + found[0].getName() + " has been found in the same folder.\nLoad it now?",
+                    "BOAST output file", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            if (r == JOptionPane.YES_OPTION) {
+                chosen = found[0];
+            }
+        } else {
+            String[] names = new String[found.length];
+            for (int i = 0; i < found.length; i++) {
+                names[i] = found[i].getName();
+            }
+            Object sel = JOptionPane.showInputDialog(this,
+                    found.length + " output files have been found in the same folder.\nChoose the one to load (Cancel to choose it later):",
+                    "BOAST output file", JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+            if (sel != null) {
+                for (File f : found) {
+                    if (f.getName().equals(sel)) {
+                        chosen = f;
+                        break;
+                    }
+                }
+            }
+        }
+        if (chosen != null) {
+            read_output_file(chosen);
+        }
     }
 
     /** Reads the BOAST input file (the mesh) and puts the model in the history. */
