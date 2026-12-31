@@ -900,7 +900,26 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         inputWellsBox.setVisible(true);
     }
 
+    /** Opens the 3D block model; a floating progress indicator is shown until the first image has been drawn. */
     public void showModel3DVoronoi() {
+        if (!Tough2Viewer.dataobj.get_dataLoaded()) {
+            return;
+        }
+        if (VoronoiModel3D == null) {
+            LoadingIndicator.runWithIndicator(this, "Building the 3D view of the model...", new Runnable() {
+                public void run() {
+                    showModel3DVoronoiNow();
+                    if (VoronoiModel3D == null) {
+                        LoadingIndicator.closeCurrent();//the window could not be built
+                    }
+                }
+            });
+        } else {
+            VoronoiModel3D.setVisible(true);
+        }
+    }
+
+    private void showModel3DVoronoiNow() {
         if (Tough2Viewer.dataobj.get_dataLoaded()) {
             if (VoronoiModel3D == null) {
                 MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
@@ -938,6 +957,24 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         }
     }
 public void showModel3DVoronoi_beta() {
+        if (!Tough2Viewer.dataobj.get_dataLoaded()) {
+            return;
+        }
+        if (VoronoiModel3D_beta == null) {
+            LoadingIndicator.runWithIndicator(this, "Building the 3D view of the model...", new Runnable() {
+                public void run() {
+                    showModel3DVoronoi_betaNow();
+                    if (VoronoiModel3D_beta == null) {
+                        LoadingIndicator.closeCurrent();
+                    }
+                }
+            });
+        } else {
+            VoronoiModel3D_beta.setVisible(true);
+        }
+    }
+
+    private void showModel3DVoronoi_betaNow() {
         if (Tough2Viewer.dataobj.get_dataLoaded()) {
             if (VoronoiModel3D_beta == null) {
                 MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
@@ -1005,11 +1042,20 @@ public void showModel3DVoronoi_beta() {
     public void showFluxModel3DArrow() {
         if (Tough2Viewer.dataobj.get_dataLoaded()) {
             if (FluxModel3DWindowArrow == null) {
-
-                FluxModel3DWindowArrow = new FluxModel3DArrow();
-
+                LoadingIndicator.runWithIndicator(this, "Building the 3D flow view...", new Runnable() {
+                    public void run() {
+                        try {
+                            FluxModel3DWindowArrow = new FluxModel3DArrow();
+                            FluxModel3DWindowArrow.setVisible(true);
+                        } catch (RuntimeException ex) {
+                            LoadingIndicator.closeCurrent();
+                            throw ex;
+                        }
+                    }
+                });
+            } else {
+                FluxModel3DWindowArrow.setVisible(true);
             }
-            FluxModel3DWindowArrow.setVisible(true);
         }
     }
 
@@ -1054,15 +1100,20 @@ public void showInputBoxBOAST() {
         if (Tough2Viewer.dataobj == null || !Tough2Viewer.dataobj.get_dataLoaded()) {
             return;
         }
-        try {
-            if (isoViewer != null) {
-                isoViewer.dispose();
-            }
-            isoViewer = new IsoSurfaceViewer();
-            isoViewer.setVisible(true);
-        } catch (Throwable ex) {
-            ErrorReporter.report(ex);
+        if (isoViewer != null) {
+            isoViewer.dispose();
         }
+        LoadingIndicator.runWithIndicator(this, "Building the isosurface view...", new Runnable() {
+            public void run() {
+                try {
+                    isoViewer = new IsoSurfaceViewer();
+                    isoViewer.setVisible(true);
+                } catch (Throwable ex) {
+                    LoadingIndicator.closeCurrent();
+                    ErrorReporter.report(ex);
+                }
+            }
+        });
     }
 
     public void showIsoSurface3D() throws RemoteException, VisADException {

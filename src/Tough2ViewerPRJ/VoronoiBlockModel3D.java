@@ -243,7 +243,7 @@ public class VoronoiBlockModel3D extends javax.swing.JFrame implements ActionLis
         contentPane.setLayout(new BorderLayout());
         GraphicsConfiguration config = SimpleUniverse.getPreferredConfiguration();
 
-        ModelCanvas3D = new Canvas3D(config);
+        ModelCanvas3D = new FirstFrameCanvas3D(config);
         
         keyboard = new KeyboardInput();
         ModelCanvas3D.addKeyListener(keyboard);

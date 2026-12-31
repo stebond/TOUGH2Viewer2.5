@@ -687,7 +687,7 @@ public class FluxModel3DArrow extends javax.swing.JFrame implements
         old_value_normalize = Tough2Viewer.dataobj.get_normalizeVector();
         Container contentPane = getContentPane();
         setLayout(new BorderLayout());
-        Canvas3D c = new Canvas3D(SimpleUniverse.getPreferredConfiguration());
+        Canvas3D c = new FirstFrameCanvas3D(SimpleUniverse.getPreferredConfiguration());
 //	add("Center", c);
 
         JPanel Test = new JPanel();

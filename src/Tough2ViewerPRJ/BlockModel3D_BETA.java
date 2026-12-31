@@ -3128,7 +3128,7 @@ public void pickUpBlock(int x, int y) {
 	GraphicsConfiguration config =
 	    SimpleUniverse.getPreferredConfiguration();
 
-	Canvas3D c = new Canvas3D(config);
+	Canvas3D c = new FirstFrameCanvas3D(config);
 
 	ModelUniverse = new SimpleUniverse(c);
 

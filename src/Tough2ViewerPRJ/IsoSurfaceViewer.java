@@ -303,7 +303,7 @@ public class IsoSurfaceViewer extends JFrame {
 
     private void buildScene() {
         GraphicsConfiguration gc = SimpleUniverse.getPreferredConfiguration();
-        canvas = new Canvas3D(gc);
+        canvas = new FirstFrameCanvas3D(gc);
         canvas.setPreferredSize(new Dimension(760, 700));
         universe = new SimpleUniverse(canvas);
         BranchGroup root = new BranchGroup();
