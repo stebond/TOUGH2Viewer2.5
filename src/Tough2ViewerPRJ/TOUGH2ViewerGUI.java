@@ -220,6 +220,13 @@ public class TOUGH2ViewerGUI extends javax.swing.JFrame {
         initComponents();
         initBoastPlotsMenu();
         initToughMenu();
+        javax.swing.JMenuItem miWellRefine = new javax.swing.JMenuItem("Well refinement of a regular grid (Voronoi)...");
+        miWellRefine.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                WellRefineDialog.open(TOUGH2ViewerGUI.this);
+            }
+        });
+        jMenu3.add(miWellRefine);
         jMenuItem18.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 showIsoSurfaceViewer();

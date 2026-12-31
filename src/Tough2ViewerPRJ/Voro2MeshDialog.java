@@ -143,6 +143,7 @@ public final class Voro2MeshDialog extends JDialog {
     private final JButton btRun = new JButton("Make the grid");
     private final JButton btWrite = new JButton("Write the input files only");
     private final JButton btClose = new JButton("Close");
+    private final JButton btImport = new JButton("Import voro.par...");
     private volatile Process process;
 
     private Voro2MeshDialog(Window owner) {
@@ -294,6 +295,13 @@ public final class Voro2MeshDialog extends JDialog {
                 dispose();
             }
         });
+        btImport.setToolTipText("Read the voro.par of another run and fill the windows with its values (the other keys go to 'More voro.par lines' of the Output tab).");
+        btImport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                importPar();
+            }
+        });
+        bottom.add(btImport);
         bottom.add(btWrite);
         bottom.add(btRun);
         bottom.add(btClose);
@@ -1054,6 +1062,329 @@ public final class Voro2MeshDialog extends JDialog {
         }
         done.insert(0, "voro.par\n");
         return done.toString();
+    }
+
+    // ------------------------------------------------------------------ import of voro.par
+
+    /** Values of a voro.par: the keys are not case sensitive; the keys that are read are marked. */
+    private static final class ParValues {
+        final Map<String, String> values = new LinkedHashMap<String, String>();
+        final Map<String, String> original = new LinkedHashMap<String, String>();
+        final java.util.Set<String> used = new java.util.HashSet<String>();
+
+        String get(String key) {
+            String k = key.toLowerCase(Locale.ROOT);
+            used.add(k);
+            return values.get(k);
+        }
+
+        boolean on(String key) {
+            String v = get(key);
+            return v != null && (v.equals("1") || v.equalsIgnoreCase(".true.") || v.equalsIgnoreCase("true"));
+        }
+
+        void ignore(String... keys) {
+            for (String k : keys) {
+                used.add(k.toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
+    private static String clean(String v) {
+        String t = v.trim();
+        if (t.length() >= 2 && (t.startsWith("'") && t.endsWith("'") || t.startsWith("\"") && t.endsWith("\""))) {
+            t = t.substring(1, t.length() - 1).trim();
+        }
+        return t.replaceAll("(?<=[0-9.])[dD](?=[+-]?[0-9])", "e");//Fortran exponent
+    }
+
+    private static int toInt(String v) {
+        return (int) Math.round(Double.parseDouble(clean(v)));
+    }
+
+    private void importPar() {
+        File f = choose("voro.par of another run", false);
+        if (f == null) {
+            return;
+        }
+        try {
+            importPar(f);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Import voro.par", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    /** Fills the windows with the values of a voro.par; the keys that the windows do not have go to "More voro.par lines". */
+    private void importPar(File f) throws IOException {
+        ParValues pv = new ParValues();
+        BufferedReader r = new BufferedReader(new FileReader(f));
+        try {
+            String l;
+            while ((l = r.readLine()) != null) {
+                String t = l.trim();
+                int c = t.indexOf('!');
+                if (c >= 0) {
+                    t = t.substring(0, c).trim();
+                }
+                int e = t.indexOf('=');
+                if (e > 0) {
+                    String key = t.substring(0, e).trim();
+                    pv.values.put(key.toLowerCase(Locale.ROOT), t.substring(e + 1).trim());
+                    pv.original.put(key.toLowerCase(Locale.ROOT), key);
+                }
+            }
+        } finally {
+            r.close();
+        }
+        if (pv.values.isEmpty()) {
+            throw new IOException("No key=value line in " + f.getName() + ".");
+        }
+        File dir = f.getAbsoluteFile().getParentFile();
+        StringBuilder said = new StringBuilder();
+        StringBuilder warn = new StringBuilder();
+        String[] lk = {"x_min", "x_max", "y_min", "y_max", "z_min", "z_max"};
+        for (int i = 0; i < 6; i++) {
+            String v = pv.get(lk[i]);
+            if (v != null) {
+                tfLim[i].setText(clean(v));
+            }
+        }
+        //domain limited by planes
+        if (pv.on("add_walls")) {
+            File wl = new File(dir, "wallsList.dat");
+            if (wl.isFile()) {
+                cbHull.setSelected(true);
+                cmbHull.setSelectedIndex(ConvexHullWalls.PLANES);
+                tfHull.setText(wl.getAbsolutePath());
+                said.append("convex volume: ").append(wl.getAbsolutePath()).append("\n");
+            } else {
+                warn.append("add_walls=1 but wallsList.dat is not in ").append(dir).append(" (the convex volume is not set)\n");
+            }
+        } else {
+            cbHull.setSelected(false);
+        }
+        boolean conf = pv.on("conforming_voronoi");
+        pv.ignore("verbose", "write_tough2viewer_dat", "write_boundary_surface", "modflow6_prefix", "end", "conforming_surfaces_file");
+        try {
+            if (!conf) {
+                tabs.setSelectedIndex(0);
+                String v = pv.get("read_rocktype");
+                cbRock.setSelected(pv.on("read_rocktype"));
+                if (pv.get("check_4_duplicates") != null) {
+                    cbDup.setSelected(pv.on("check_4_duplicates"));
+                }
+                File in = new File(dir, "in.dat");
+                if (in.isFile()) {
+                    tfSeeds.setText(in.getAbsolutePath());
+                    cbRandSeeds.setSelected(false);
+                    said.append("seed points file: ").append(in.getAbsolutePath()).append("\n");
+                } else {
+                    warn.append("in.dat is not in ").append(dir).append(" (choose the seed points file)\n");
+                }
+                int code = 0;
+                if (pv.get("CVT") != null) {
+                    code = toInt(pv.get("CVT"));
+                }
+                int idx = -1;
+                for (int i = 0; i < CVT_CODE.length; i++) {
+                    if (CVT_CODE[i] == code) {
+                        idx = i;
+                    }
+                }
+                if (idx >= 0) {
+                    cmbCvt.setSelectedIndex(idx);
+                } else {
+                    cmbCvt.setSelectedIndex(0);
+                    pv.used.remove("cvt");//kept in the extra lines
+                    warn.append("CVT=").append(code).append(" is not in the window: kept in 'More voro.par lines'\n");
+                }
+                if (pv.get("CVT_max_iter") != null) {
+                    spIter.setValue(toInt(pv.get("CVT_max_iter")));
+                }
+                if (pv.get("CVT_Lloyd_stop_criteria") != null) {
+                    tfStop.setText(clean(pv.get("CVT_Lloyd_stop_criteria")));
+                }
+                if (pv.get("i_CVT_example") != null) {
+                    spDensity.setValue(toInt(pv.get("i_CVT_example")));
+                }
+                if (pv.get("cvtw_alfa") != null) {
+                    tfAlfa.setText(clean(pv.get("cvtw_alfa")));
+                }
+                if (pv.get("min_density_value") != null) {
+                    tfMinDens.setText(clean(pv.get("min_density_value")));
+                }
+                if (pv.get("Lp_energy_degree") != null) {
+                    spLp.setValue(toInt(pv.get("Lp_energy_degree")));
+                }
+                if (pv.get("lloyd_optimization_n_solution") != null) {
+                    spSol.setValue(toInt(pv.get("lloyd_optimization_n_solution")));
+                }
+                if (pv.get("n_laplace_iterations") != null) {
+                    spLap.setValue(toInt(pv.get("n_laplace_iterations")));
+                }
+                if (pv.get("CVT_refine_ratio") != null) {
+                    tfRefRatio.setText(clean(pv.get("CVT_refine_ratio")));
+                }
+                if (pv.get("CVT_refine_radius") != null) {
+                    tfRefRadius.setText(clean(pv.get("CVT_refine_radius")));
+                }
+                File dm = new File(dir, "density_map.dat");
+                if (dm.isFile() && (code == 14 || (pv.values.get("i_cvt_example") != null && toInt(pv.values.get("i_cvt_example")) >= 21))) {
+                    tfMap.setText(dm.getAbsolutePath());
+                }
+                boolean ply = pv.on("assign_rocktye_by_ply_surfaces");
+                cbPly.setSelected(ply);
+                cbCut.setSelected(pv.on("cut_blocks_up_down"));
+                plyModel.setRowCount(0);
+                if (ply) {
+                    File lf = new File(dir, "PLY_FileList.dat");
+                    if (lf.isFile()) {
+                        for (String n : readNames(lf)) {
+                            plyModel.addRow(new Object[]{resolve(dir, n)});
+                        }
+                        said.append("closed surfaces for the rock types: ").append(plyModel.getRowCount()).append("\n");
+                    } else {
+                        warn.append("PLY_FileList.dat is not in ").append(dir).append("\n");
+                    }
+                }
+            } else {
+                tabs.setSelectedIndex(1);
+                pv.ignore("CVT", "read_rocktype", "check_4_duplicates", "conforming_read_indat");
+                if (pv.get("conforming_n_points") != null) {
+                    spN.setValue(toInt(pv.get("conforming_n_points")));
+                }
+                if (pv.get("conforming_max_iter") != null) {
+                    spCIter.setValue(toInt(pv.get("conforming_max_iter")));
+                }
+                if (pv.get("conforming_conv_tol") != null) {
+                    tfCTol.setText(clean(pv.get("conforming_conv_tol")));
+                }
+                if (pv.get("conforming_auto_limits") != null) {
+                    cbAuto.setSelected(pv.on("conforming_auto_limits"));
+                }
+                if (pv.get("conforming_lambda") != null) {
+                    tfLambda.setText(clean(pv.get("conforming_lambda")));
+                }
+                if (pv.get("conforming_mu") != null) {
+                    tfMu.setText(clean(pv.get("conforming_mu")));
+                }
+                if (pv.get("conforming_nu") != null) {
+                    tfNu.setText(clean(pv.get("conforming_nu")));
+                }
+                if (pv.get("conforming_tau") != null) {
+                    tfTau.setText(clean(pv.get("conforming_tau")));
+                }
+                if (pv.get("conforming_lloyd_iter") != null) {
+                    spLloyd.setValue(toInt(pv.get("conforming_lloyd_iter")));
+                }
+                if (pv.get("conforming_surface_samples") != null) {
+                    spSamples.setValue(toInt(pv.get("conforming_surface_samples")));
+                }
+                if (pv.get("conforming_seed") != null) {
+                    spRandom.setValue(toInt(pv.get("conforming_seed")));
+                }
+                if (pv.get("conforming_threads") != null) {
+                    spThreads.setValue(toInt(pv.get("conforming_threads")));
+                }
+                if (pv.get("conforming_surface_pairs") != null) {
+                    cbPairs.setSelected(pv.on("conforming_surface_pairs"));
+                }
+                if (pv.get("conforming_rocktype_offset") != null) {
+                    spOffset.setValue(toInt(pv.get("conforming_rocktype_offset")));
+                }
+                tfStart.setText("");
+                if (pv.values.get("conforming_read_indat") != null && pv.values.get("conforming_read_indat").equals("1")) {
+                    File in = new File(dir, "in.dat");
+                    if (in.isFile()) {
+                        tfStart.setText(in.getAbsolutePath());
+                    } else {
+                        warn.append("conforming_read_indat=1 but in.dat is not in ").append(dir).append("\n");
+                    }
+                }
+                surfModel.setRowCount(0);
+                String sf = pv.values.get("conforming_surfaces_file");
+                File sl = new File(dir, sf == null ? "ConformingSurfaces.dat" : clean(sf));
+                if (sl.isFile()) {
+                    for (String n : readNames(sl)) {
+                        String[] t = n.split(",");
+                        surfModel.addRow(new Object[]{surfModel.getRowCount(), resolve(dir, t[0].trim()),
+                            t.length > 2 ? t[1].trim() : "", t.length > 2 ? t[2].trim() : ""});
+                    }
+                    said.append("surfaces: ").append(surfModel.getRowCount()).append("\n");
+                } else {
+                    warn.append("The list of surfaces ").append(sl.getName()).append(" is not in ").append(dir).append("\n");
+                }
+            }
+        } catch (NumberFormatException ex) {
+            throw new IOException("A value of " + f.getName() + " is not a number: " + ex.getMessage());
+        }
+        //output
+        if (pv.get("block_names_format") != null) {
+            int v = toInt(pv.get("block_names_format"));
+            cmbNames.setSelectedIndex(v == 1 ? 1 : 0);
+        }
+        try {
+            if (pv.get("len_char_eleme_name") != null) {
+                spLen.setValue(Math.max(5, Math.min(9, toInt(pv.get("len_char_eleme_name")))));
+            }
+            if (pv.get("offset_rocktype_boundary") != null) {
+                spBoundOffset.setValue(Math.max(0, toInt(pv.get("offset_rocktype_boundary"))));
+            }
+        } catch (NumberFormatException ex) {
+            warn.append("A numeric value of the output is not valid: ").append(ex.getMessage()).append("\n");
+        }
+        if (pv.get("two_digit") != null) {
+            cbTwoDigit.setSelected(pv.on("two_digit"));
+        }
+        cbVtu.setSelected(pv.on("print_vtkXML_file"));
+        cbBoundInfo.setSelected(pv.on("write_boundary_info"));
+        cbInfVol.setSelected(pv.on("assign_infinite_volume_to_boundary"));
+        cbPflotran.setSelected(pv.on("write_pflotran_grid"));
+        cbModflow.setSelected(pv.on("generate_modflow6_full3d"));
+        //what the windows do not have
+        StringBuilder extra = new StringBuilder();
+        int nExtra = 0;
+        for (Map.Entry<String, String> en : pv.values.entrySet()) {
+            if (!pv.used.contains(en.getKey())) {
+                extra.append(pv.original.get(en.getKey())).append('=').append(en.getValue()).append('\n');
+                nExtra++;
+            }
+        }
+        taExtra.setText(extra.toString());
+        updateEnabled();
+        append("Imported " + f.getAbsolutePath() + ": " + (conf ? "number of points and surfaces" : "seed points file") + " mode, "
+                + (pv.values.size() - nExtra) + " keys set in the windows, " + nExtra + " kept in 'More voro.par lines' (tab Output)\n" + said + warn);
+        if (warn.length() > 0) {
+            JOptionPane.showMessageDialog(this, "Imported with notes:\n" + warn, "Import voro.par", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    /** Non-empty lines of a list file. */
+    private static List<String> readNames(File f) throws IOException {
+        List<String> out = new ArrayList<String>();
+        BufferedReader r = new BufferedReader(new FileReader(f));
+        try {
+            String l;
+            while ((l = r.readLine()) != null) {
+                String t = l.trim();
+                if (!t.isEmpty() && !t.startsWith("!") && !t.startsWith("#")) {
+                    out.add(t);
+                }
+            }
+        } finally {
+            r.close();
+        }
+        return out;
+    }
+
+    /** Full path of a file named in a list: relative to the folder of the list if it is there. */
+    private static String resolve(File dir, String name) {
+        File a = new File(name);
+        if (a.isAbsolute()) {
+            return a.getPath();
+        }
+        File b = new File(dir, name);
+        return b.isFile() ? b.getAbsolutePath() : name;
     }
 
     // ------------------------------------------------------------------ run
